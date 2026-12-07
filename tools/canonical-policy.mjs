@@ -2,6 +2,10 @@
 const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const check=(v,m)=>{if(!v)throw Error(m)};
 export function labelsFor(master,company,role,repoKey,policy){
+ check(policy?.schemaVersion===1&&policy.compatibleTemplateVersion===master.templateVersion,"Canonical policy version mismatch");
+ const types=policy.roleAllowedTypes?.[role.key];
+ check(Array.isArray(types)&&new Set(types).size===types.length&&types.every(t=>master.types.some(x=>x.name===t))&&(role.workflows.length>0||types.length===0),"Invalid role/type policy: "+role.key);
+ check(role.workflows.every(k=>master.workflows.some(w=>w.key===k)),"Unknown role workflow");
  const out=new Map();const add=(name,color,description)=>out.set(name,{name,color,description});
  for(const key of role.workflows){const w=master.workflows.find(x=>x.key===key);add("workflow:"+key,"5319E7","Workflow: "+w.name);for(const s of w.stages)add("stage:"+slug(s),"1D76DB","Canonical stage: "+s)}
  if(role.workflows.length){for(const t of master.types){if(!policy.roleAllowedTypes[role.key].includes(t.name))continue;add("type:"+slug(t.name),"0E8A16","Logical work type: "+t.name)}
