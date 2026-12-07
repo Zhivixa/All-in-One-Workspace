@@ -5,6 +5,9 @@ import {createHash} from "node:crypto";
 import {createInterface} from "node:readline/promises";
 import {pathToFileURL} from "node:url";
 import {stdin,stdout} from "node:process";
+import {mkdirSync,writeFileSync,appendFileSync} from "node:fs";
+import {homedir} from "node:os";
+import {join} from "node:path";
 
 const SOURCE="Zhivixa/All-in-One-Workspace";
 const SOURCE_ID="1487068031";
@@ -14,7 +17,7 @@ const same=(a,b)=>typeof a==="string"&&typeof b==="string"&&a.toLowerCase()===b.
 const id=x=>/^[1-9][0-9]*$/.test(String(x??""));
 const pretty=x=>JSON.stringify(x,null,2)+"\n";
 export function parseArgs(args){
- const opts={sourceCommit:DEFAULT_COMMIT,prefix:"aio-poc-",apply:false,runValidation:false,deploy:false};
+ const opts={sourceCommit:DEFAULT_COMMIT,prefix:"aio-poc-",apply:false,runValidation:false,deploy:false,reset:false,redeploy:false};
  const names={"--organization":"organization","--organization-id":"organizationId","--source-commit":"sourceCommit","--prefix":"prefix","--resume-repository-id":"resumeRepositoryId"};
  const seen=new Set();
  for(let i=0;i<args.length;i++){
@@ -22,6 +25,8 @@ export function parseArgs(args){
   if(key==="--apply")opts.apply=true;
   else if(key==="--run-validation")opts.runValidation=true;
   else if(key==="--deploy")opts.deploy=true;
+  else if(key==="--reset")opts.reset=true;
+  else if(key==="--redeploy")opts.redeploy=true;
   else {assert(Object.hasOwn(names,key)&&i+1<args.length,"Unknown or incomplete argument: "+key);opts[names[key]]=args[++i]}
  }
  assert(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(opts.organization??""),"Valid --organization required");
@@ -30,7 +35,13 @@ export function parseArgs(args){
  assert(/^[a-z0-9]+(?:-[a-z0-9]+)*-$/.test(opts.prefix),"Isolation prefix required");
  assert(!opts.resumeRepositoryId||id(opts.resumeRepositoryId),"Invalid resume ID");
  assert(!opts.runValidation||opts.apply,"--run-validation requires --apply");
- // --deploy alone is a read-only full deployment preflight; writes require --apply.
+ assert(!(opts.reset&&opts.redeploy),"Choose reset or redeploy, not both");
+ if(opts.reset||opts.redeploy){
+  assert(!opts.deploy&&!opts.runValidation,"Reset/redeploy cannot be combined with deploy or run-validation");
+  assert(opts.resumeRepositoryId,"Reset/redeploy requires an existing verified bootstrap ID");
+  assert(isDisposableResetTarget(opts),"Reset/redeploy is limited to isolated sandbox organizations and the aio-poc- prefix");
+ }
+ // --deploy, --reset and --redeploy alone are read-only preflight modes.
  return opts;
 }
 export function blobSha(content){const b=Buffer.from(content,"utf8");return createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex")}
@@ -151,7 +162,7 @@ async function interactiveArgs(){
    assert(answer===String(r.id),"Resume not approved. No resources changed.");
    options.push("--resume-repository-id",answer);
   }
-  // Default interactive path prints the full plan and then requests exact target confirmation.
+  // Keep the established default install/resume path; destructive modes are explicit CLI switches.
   options.push("--apply","--run-validation","--deploy");
   return options;
  }finally{rl.close()}
@@ -198,6 +209,7 @@ function readState(o,bootstrap){
 function saveState(o,bootstrap,state){
  const target=o.organization+"/company-config";
  const content=pretty(state.data);
+ if(state.sha===blobSha(content))return;
  const body={message:"Record verified AIO installation receipts",content:Buffer.from(content).toString("base64"),branch:bootstrap.default_branch};
  if(state.sha)body.sha=state.sha;
  const r=api("repos/"+target+"/contents/"+STATE_PATH,"PUT",body);
@@ -517,6 +529,152 @@ function deployCompany(o,bootstrap,files,plan,state){
  for(const p of s.pending)console.log("PENDING: "+p);
 }
 
+
+/** Disposable-only reset. No production reset, no organization or bootstrap deletion. */
+export function isDisposableResetTarget(o){
+ return /-sandbox$/i.test(o.organization??"")&&o.prefix==="aio-poc-"&&id(o.organizationId)&&o.organizationId!=="362847975";
+}
+export function buildResetPlan(o,bootstrap,plan,state,live){
+ assert(isDisposableResetTarget(o),"Reset target is not an isolated sandbox");
+ assert(state?.data&&state.data.organizationId===o.organizationId&&state.data.bootstrapId===String(bootstrap.id)&&state.data.sourceCommit===o.sourceCommit&&state.data.prefix===o.prefix,"Reset registry identity mismatch");
+ const s=state.data;
+ const exact=(defs,bindings,items,name,identity)=>{
+  assert(Object.keys(bindings).length===defs.length&&defs.every(d=>Object.hasOwn(bindings,d.key)),"Incomplete or extra registry bindings");
+  const result=defs.map(d=>{
+   const found=bindCheck(items,bindings,d.key,name(d),identity);
+   assert(found,"Missing bound resource");
+   return {key:d.key,id:String(identity(found)),name:name(d)};
+  });
+  assert(new Set(result.map(r=>r.id)).size===result.length,"Duplicate bound identity");
+  return result;
+ };
+ const repositories=exact(plan.company.repositories.filter(r=>r.role!=="company-config"),s.repositories,live.repositories,r=>r.name,x=>x.id);
+ const teams=exact(plan.blueprint.teams,s.teams,live.teams,t=>o.prefix+t.key,x=>x.id);
+ const projects=exact(plan.company.projects,s.projects,live.projects,p=>p.title,x=>x.id);
+ assert(live.repositories.length===repositories.length+1&&live.repositories.some(r=>r.name==="company-config"&&String(r.id)===String(bootstrap.id)),"Unrelated repository or missing bootstrap; reset refused");
+ assert(live.teams.length===teams.length&&live.projects.length===projects.length,"Unrelated team or project; reset refused");
+ return {schemaVersion:1,organization:o.organization,organizationId:o.organizationId,bootstrapId:String(bootstrap.id),sourceCommit:o.sourceCommit,registrySha:state.sha,repositories,teams,projects};
+}
+function resetInventory(o,bootstrap,plan,state){
+ const org=o.organization,actual=api("orgs/"+org),p=orgProjects(org);
+ assert(String(actual.id)===o.organizationId&&same(actual.login,org)&&p.owner===actual.node_id,"Reset organization identity mismatch");
+ assert(actual.default_repository_permission==="none","Organization base permission must already be none");
+ const live={repositories:inventory(org),teams:listRest("orgs/"+org+"/teams"),projects:p.all};
+ const result=buildResetPlan(o,bootstrap,plan,state,live);
+ const repoNodes=new Set(Object.values(state.data.repositories).map(r=>r.nodeId));
+ const summaries={repositories:[],teams:[],projects:[]},blockers=[];
+ for(const r of result.repositories){
+  const target=org+"/"+r.name,actualRepo=api("repos/"+target);
+  verifyPrivateRepo(actualRepo,o,r.name,{id:r.id});
+  const head=branchCommit(target,actualRepo),branches=listRest("repos/"+target+"/branches"),tags=listRest("repos/"+target+"/tags");
+  const issues=listRest("repos/"+target+"/issues?state=all");
+  const releases=listRest("repos/"+target+"/releases");
+  const role=plan.blueprint.repositoryRoles.find(x=>x.key===state.data.repositories[r.key].role);
+  assert(role,"Unknown registered repository role");
+  const comments=listRest("repos/"+target+"/issues/comments");
+  const running=["queued","in_progress","waiting","requested","pending"].some(status=>api("repos/"+target+"/actions/runs?status="+status+"&per_page=1").total_count>0);
+  if(running)blockers.push("Active Actions run: "+r.name);
+  // Only the untouched sample branches and explicitly synthetic acceptance issues may be discarded.
+  if(branches.length!==1||branches[0].name!==actualRepo.default_branch||tags.length||releases.length)blockers.push("Non-sample branches, tags or releases: "+r.name);
+  if(issues.some(i=>i.pull_request||!/^\\[AIO-AC-[0-9]+\\]/.test(i.title??"")||!/^Synthetic acceptance fixture/.test(i.body??"")))blockers.push("Non-fixture work item: "+r.name);
+  if(comments.length)blockers.push("Issue comments require manual backup/review: "+r.name);
+  summaries.repositories.push({...r,head:head.sha,tree:head.tree.sha,branches:branches.map(b=>({name:b.name,sha:b.commit.sha})),issueCount:issues.length,issues:issues.map(i=>({id:i.id,number:i.number,title:i.title,body:i.body,state:i.state,labels:i.labels.map(l=>l.name)}))});
+ }
+ for(const t of result.teams){
+  const current=api("orgs/"+org+"/teams/"+encodeURIComponent(t.name));
+  assert(String(current.id)===t.id&&current.privacy==="secret","Reset team drift: "+t.name);
+  const attached=listRest("orgs/"+org+"/teams/"+encodeURIComponent(t.name)+"/repos");
+  assert(attached.every(r=>result.repositories.some(x=>x.id===String(r.id))),"Team has unrelated repository");
+  const members=listRest("orgs/"+org+"/teams/"+encodeURIComponent(t.name)+"/members");
+  if(members.length)blockers.push("Team has members; remove only after manual review: "+t.name);
+  summaries.teams.push({...t,repositories:attached.map(r=>String(r.id)).sort(),members:members.map(m=>m.login).sort()});
+ }
+ for(const x of result.projects){
+  const current=readProject(x.id,p.owner);assert(current.title===x.name,"Project title changed");
+  const structure=projectStructure(x.id,p.owner);
+  assert(structure.repositories.nodes.every(r=>repoNodes.has(r.id)),"Project links an unrelated repository");
+  const count=gql("query($id:ID!){node(id:$id){... on ProjectV2{items(first:1){totalCount}}}}",{id:x.id}).node.items.totalCount;
+  if(count!==0)blockers.push("Nonempty project requires manual backup/review: "+x.name);
+  summaries.projects.push({...x,itemCount:count,fields:current.fields.nodes,links:structure.repositories.nodes.map(r=>r.id).sort(),views:structure.views.nodes});
+ }
+ return {...result,summaries,blockers};
+}
+function resetDigest(plan){return createHash("sha256").update(pretty(plan)).digest("hex")}
+function writeResetJournal(plan,state){
+ const root=join(homedir(),".aio-workspace-reset");
+ mkdirSync(root,{recursive:true,mode:0o700});
+ const file=join(root,"reset-"+plan.organizationId+"-"+Date.now()+".jsonl");
+ writeFileSync(file,JSON.stringify({event:"planned",at:new Date().toISOString(),plan,registry:state.data})+"\\n",{flag:"wx",mode:0o600});
+ return (event,resource)=>appendFileSync(file,JSON.stringify({event,at:new Date().toISOString(),resource})+"\\n",{mode:0o600});
+}
+async function runReset(o,bootstrap,files,plan,state){
+ assert(bootstrap&&state,"Reset requires a complete existing installation registry");
+ // Ensure bootstrap remains an exact reviewed source installation before any deletion.
+ const manifest=buildManifest(JSON.parse(files.get("examples/deployment-repositories.example.json")),o,o.organization,[],String(bootstrap.id));
+ files.set("config/deployment/repositories.json",pretty(manifest));
+ const current=treeMap(o.organization+"/company-config",branchCommit(o.organization+"/company-config",bootstrap).tree.sha);
+ current.delete(STATE_PATH);
+ assert(additions(current,files).length===0,"Bootstrap files missing; reset refused");
+ verifyFiles(current,files);
+ const org=o.organization;
+ const preview=resetInventory(o,bootstrap,plan,state),digest=resetDigest(preview);
+ console.log("RESET PLAN (company-config and organization preserved):");
+ for(const kind of ["projects","repositories","teams"])for(const item of preview[kind])console.log("  DELETE "+kind+" "+item.name+" ("+item.id+")");
+ console.log("Plan SHA-256: "+digest);
+ for(const b of preview.blockers)console.log("BLOCKED: "+b);
+ if(!o.apply){console.log("PLAN ONLY: no resources changed.");return}
+ assert(!preview.blockers.length,"Reset blocked; resolve listed items before any deletion");
+ assert(stdin.isTTY,"Interactive reset confirmation required");
+ const rl=createInterface({input:stdin,output:stdout});let answer;
+ const phrase=(o.redeploy?"REDEPLOY ":"RESET ")+org+"/"+o.organizationId+" "+digest;
+ try{
+  console.log("WARNING: permanent deletion of disposable sample projects, repositories and teams. Local journal is metadata only, not a restorable full backup. Back up externally if needed. Stop all other writers.");
+  answer=await rl.question("Type "+phrase+" to authorize: ");
+ }finally{rl.close()}
+ assert(answer===phrase,"Reset confirmation mismatch; no deletion");
+ ghInteractive(["auth","refresh","--hostname","github.com","--scopes","delete_repo"]);
+ const fresh=readState(o,bootstrap);assert(fresh?.sha===state.sha,"Registry changed; reset cancelled");
+ assert(resetDigest(resetInventory(o,bootstrap,plan,fresh))===digest,"Reset plan changed; review again");
+ const schema=gql("query { __schema { mutationType { fields { name } } } }").__schema;
+ assert(schema?.mutationType?.fields?.some(f=>f.name==="deleteProjectV2"),"Project deletion unavailable");
+ const journal=writeResetJournal(preview,state);
+ console.log("Local reset journal saved under "+join(homedir(),".aio-workspace-reset")+"; protect it as private data.");
+ try{
+  for(const x of preview.projects){
+   const live=orgProjects(org);assert(live.all.some(p=>p.id===x.id&&p.title===x.name&&!p.public),"Project identity changed");
+   journal("delete-request",x);
+   mutation("deleteProjectV2","DeleteProjectV2Input",{projectId:x.id},"clientMutationId");
+   assert(!orgProjects(org).all.some(p=>p.id===x.id||p.title===x.name),"Project deletion not verified");
+   journal("deleted",x);
+  }
+  for(const x of preview.repositories){
+   const target=org+"/"+x.name,r=api("repos/"+target);
+   verifyPrivateRepo(r,o,x.name,{id:x.id});
+   assert(branchCommit(target,r).sha===preview.summaries.repositories.find(y=>y.id===x.id).head,"Repository head changed");
+   journal("delete-request",x);
+   api("repos/"+target,"DELETE");
+   assert(!inventory(org).some(r=>String(r.id)===x.id||same(r.name,x.name)),"Repository deletion not verified");
+   journal("deleted",x);
+  }
+  for(const x of preview.teams){
+   const endpoint="orgs/"+org+"/teams/"+encodeURIComponent(x.name),t=api(endpoint);
+   assert(String(t.id)===x.id&&t.privacy==="secret","Team identity changed");
+   assert(listRest(endpoint+"/members").length===0&&listRest(endpoint+"/repos").length===0,"Team acquired access or members");
+   journal("delete-request",x);
+   api(endpoint,"DELETE");
+   assert(!listRest("orgs/"+org+"/teams").some(t=>String(t.id)===x.id||t.slug===x.name),"Team deletion not verified");
+   journal("deleted",x);
+  }
+  assert(inventory(org).length===1&&listRest("orgs/"+org+"/teams").length===0&&orgProjects(org).all.length===0,"Reset final inventory mismatch");
+  const latest=readState(o,bootstrap);assert(latest?.sha===state.sha,"Registry changed during reset");
+  state.data={schemaVersion:1,organizationId:o.organizationId,bootstrapId:String(bootstrap.id),sourceCommit:o.sourceCommit,prefix:o.prefix,repositories:{},teams:{},projects:{},pending:[]};
+  saveState(o,bootstrap,state);
+  journal("reset-completed",{bootstrapId:String(bootstrap.id)});
+  console.log("RESET VERIFIED: bootstrap preserved; sample resources removed.");
+  if(o.redeploy){preflightDeployment(o,bootstrap,plan,state);deployCompany(o,bootstrap,files,plan,state);journal("redeploy-completed",{bootstrapId:String(bootstrap.id)});}
+ }catch(e){journal("stopped",{message:String(e.message??e)});throw Error("Reset/redeploy stopped. Do not retry blindly; reconcile local journal and live registry. "+e.message)}
+}
+
 async function main(){
  assert(Number(process.versions.node.split(".")[0])>=20,"Node.js 20 or newer required");
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])assert(!process.env[k],"Remove token/debug environment overrides; use gh browser login.");
@@ -533,9 +691,11 @@ async function main(){
   bootstrap=api("repos/"+target);verifyRepo(bootstrap,o);
  }else assert(!o.resumeRepositoryId,"Bound repository missing; do not recreate");
  const files=readSource(o);
- let state=o.deploy&&bootstrap?readState(o,bootstrap):null;
- const deployment=o.deploy?companyPlan(files,o):null;
+ const resetting=o.reset||o.redeploy;
+ let state=(o.deploy||resetting)&&bootstrap?readState(o,bootstrap):null;
+ const deployment=(o.deploy||resetting)?companyPlan(files,o):null;
  if(deployment)validateDeploymentAssets(files,deployment);
+ if(resetting){await runReset(o,bootstrap,files,deployment,state);return}
  if(state){
   for(const r of deployment.company.repositories.filter(r=>r.role!=="company-config")){const found=bindCheck(repos,state.data.repositories,r.key,r.name,x=>x.id);if(found)verifyPrivateRepo(api("repos/"+o.organization+"/"+r.name),o,r.name,state.data.repositories[r.key])}
  }
