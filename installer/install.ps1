@@ -10,10 +10,11 @@ param(
     [switch]$RunValidation,
     [switch]$Deploy,
     [switch]$Reset,
-    [switch]$Redeploy
+    [switch]$Redeploy,
+    [switch]$AllowOwnerOnlyTeams
 )
 $ErrorActionPreference = 'Stop'
-$engineUrl = 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/ce1323c9be2fb278ad995992a8791de765348a1a/installer/bootstrap.mjs'
+$engineUrl = 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/893b950a6cfab652b68f3540d67cefec670d181d/installer/bootstrap.mjs'
 if ($PSVersionTable.PSVersion.Major -lt 5 -or $env:OS -ne 'Windows_NT') { throw 'Use Windows PowerShell 5.1+ on Windows, or the Bash installer on Unix.' }
 foreach ($name in @('GH_TOKEN','GITHUB_TOKEN','GH_ENTERPRISE_TOKEN','GHE_TOKEN','GH_DEBUG')) {
     if ([Environment]::GetEnvironmentVariable($name)) { throw "Remove $name from this session before installation." }
@@ -130,7 +131,7 @@ try {
     $engine = Join-Path $work 'bootstrap.mjs'
     Invoke-WebRequest -UseBasicParsing -Uri $engineUrl -OutFile $engine -ErrorAction Stop
     $arguments = @($engine)
-    if ($Organization -or $OrganizationId -or $Apply -or $RunValidation -or $Deploy -or $Reset -or $Redeploy -or $SourceCommit -or $ResumeRepositoryId -or $Prefix -ne 'aio-poc-') {
+    if ($Organization -or $OrganizationId -or $Apply -or $RunValidation -or $Deploy -or $Reset -or $Redeploy -or $AllowOwnerOnlyTeams -or $SourceCommit -or $ResumeRepositoryId -or $Prefix -ne 'aio-poc-') {
         if (-not $Organization -or -not $OrganizationId) { throw 'Advanced mode requires Organization and OrganizationId; omit all options for interactive mode.' }
         $arguments += @('--organization',$Organization,'--organization-id',$OrganizationId,'--prefix',$Prefix)
         if ($SourceCommit) { $arguments += @('--source-commit',$SourceCommit) }
@@ -140,6 +141,7 @@ try {
         if ($Deploy) { $arguments += '--deploy' }
         if ($Reset) { $arguments += '--reset' }
         if ($Redeploy) { $arguments += '--redeploy' }
+        if ($AllowOwnerOnlyTeams) { $arguments += '--allow-owner-only-teams' }
     }
     & node @arguments
     if ($LASTEXITCODE -ne 0) { throw "Installer stopped (exit $LASTEXITCODE). Review the reported reason before retrying." }
