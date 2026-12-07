@@ -22,20 +22,21 @@ export function auditUpgradePlan(context,audits,restore=false){
   const decision=state==="UNKNOWN"?"BLOCK_UNKNOWN_CONTENT":a.content===desired?"NO_CHANGE":a.active?"BLOCK_ACTIVE_RUN":"REPLACE_EXACT_AUDIT";
   return {key:r.key,id:r.id,name:r.name,head:a.head,sha:a.sha,state,active:a.active,decision,desired};
  });
- return {schemaVersion:1,version:"canonical-audit-v1",mode:restore?"RESTORE_LEGACY":"UPGRADE",identity:labels.identity,repositories,ready:repositories.filter(r=>r.decision==="REPLACE_EXACT_AUDIT").length,blocked:repositories.filter(r=>r.decision.startsWith("BLOCK")).length};
+ return {schemaVersion:1,version:"canonical-audit-v1",mode:restore?"RESTORE_LEGACY":"UPGRADE",identity:labels.identity,inventory:labels.repositories.map(r=>({key:r.key,current:r.current,issues:r.issues})),repositories,ready:repositories.filter(r=>r.decision==="REPLACE_EXACT_AUDIT").length,blocked:repositories.filter(r=>r.decision.startsWith("BLOCK")).length};
 }
 export async function executeAuditUpgrade(preview,adapter){
  const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  const expected=structuredClone(preview);
  const receipts=[];
  check(!expected.repositories.some(r=>r.decision==="BLOCK_UNKNOWN_CONTENT"),"Unrecognized workflow content; manual review required");
+ check(eq(await adapter.read(),expected),"Audit plan changed before execution");
  for(const r of preview.repositories.filter(x=>x.decision==="REPLACE_EXACT_AUDIT")){
-  check(eq(await adapter.read(),expected),"Audit plan changed; stop and reconcile");
+  check(eq(await adapter.read(r.key),expected),"Audit plan changed; stop and reconcile");
   const receipt=await adapter.replace(r);
   check(receipt&&typeof receipt.head==="string"&&typeof receipt.sha==="string"&&receipt.head!==r.head&&receipt.sha!==r.sha,"Invalid audit write receipt");
   const e=expected.repositories.find(x=>x.key===r.key);
   e.head=receipt.head;e.sha=receipt.sha;e.state=preview.mode==="RESTORE_LEGACY"?"LEGACY":"CANONICAL";e.decision="NO_CHANGE";expected.ready--;
-  check(eq(await adapter.read(),expected),"Audit readback mismatch; stop and reconcile");
+  check(eq(await adapter.read(r.key),expected),"Audit readback mismatch; stop and reconcile");
   receipts.push({repositoryId:r.id,key:r.key,before:r.sha,after:receipt.sha,commit:receipt.head});
  }
  check(eq(await adapter.read(),expected),"Final audit inventory changed; refresh");
