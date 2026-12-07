@@ -17,17 +17,59 @@ All-in-One Workspace Core is independent of ChatGPT. Install from a local shell 
 | Windows | PowerShell 7.2+, Node.js 20+, current GitHub CLI (`gh`) |
 | Linux, Ubuntu, macOS and compatible Unix | Bash, Node.js 20+, current GitHub CLI, curl |
 
-Install prerequisites from [PowerShell](https://learn.microsoft.com/powershell/scripting/install/installing-powershell), [Node.js](https://nodejs.org/en/download) and [GitHub CLI](https://cli.github.com/). Use a supported Node.js LTS version. Confirm your GitHub account is an active owner of the target organization. In either shell, run:
+Use a currently supported Node.js LTS release. Confirm your GitHub account is an active owner of the target organization.
 
-```sh
+#### 1.1 Windows / PowerShell — verify prerequisites
+
+Open PowerShell and run these commands individually:
+
+```powershell
+$PSVersionTable.PSVersion
+Get-Command node, gh -ErrorAction SilentlyContinue
 node --version
 gh --version
+```
+
+| Check | Expected result |
+| --- | --- |
+| `$PSVersionTable.PSVersion` | PowerShell 7.2 or newer (not Windows PowerShell 5.1) |
+| `Get-Command node, gh` | Both commands are found; their executable locations are displayed |
+| `node --version` | A version beginning with v20 or higher, preferably a supported LTS release |
+| `gh --version` | GitHub CLI version information; use a current release |
+
+If a command is missing, or its version is below the requirement, install or update the corresponding component. If Windows Package Manager is available, use only the commands for missing components:
+
+```powershell
+winget install --id Microsoft.PowerShell --exact
+winget install --id OpenJS.NodeJS.LTS --exact
+winget install --id GitHub.cli --exact
+```
+
+For an already installed but outdated component, use `winget upgrade --id <package-id> --exact` with its corresponding package ID. Alternatively, use the official installers: [PowerShell](https://learn.microsoft.com/powershell/scripting/install/installing-powershell), [Node.js LTS](https://nodejs.org/en/download), and [GitHub CLI](https://cli.github.com/).
+
+Close and reopen the terminal after installation so that PATH changes take effect. Open PowerShell 7 (`pwsh`) rather than Windows PowerShell 5.1. Repeat the four verification commands above. Continue only when both executables are found and all version checks pass.
+
+#### 1.2 Linux / Ubuntu / macOS / Unix (Bash) — verify prerequisites
+
+```bash
+bash --version
+command -v node gh curl
+node --version
+gh --version
+curl --version
+```
+
+Install or update missing components using the appropriate package manager or the official download pages linked above. Use a supported Node.js LTS release meeting the minimum version. Repeat the checks before proceeding.
+
+#### 1.3 Authenticate GitHub CLI (both shells)
+
+```sh
 gh auth login --hostname github.com --web
 gh auth refresh --hostname github.com --scopes repo,read:org,workflow
 gh auth status --hostname github.com
 ```
 
-Review the authorization scopes in GitHub. Organization SSO or OAuth policies may require approval. Do not paste tokens into ChatGPT or use environment token overrides. Keep the authenticated administrator's machine secure.
+Complete browser authorization. The status command must confirm that you are logged in to github.com with the intended administrator account. Do not use token-display options. Review the authorization scopes in GitHub. Organization SSO or OAuth policies may require approval. Do not paste tokens into ChatGPT or use environment token overrides. Keep the authenticated administrator's machine secure.
 
 ### Step 2 — Download, review and run a read-only plan
 
