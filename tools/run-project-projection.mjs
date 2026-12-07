@@ -2,6 +2,7 @@
 // Administrator-operated acceptance CLI. No service tokens, no automatic triggers.
 // Scope: registered disposable sandbox fixtures only. Preview is the default.
 import {spawnSync} from "node:child_process";
+import {effectiveProductState,productStatePath} from "./product-state.mjs";
 import {createHash} from "node:crypto";
 import {createInterface} from "node:readline/promises";
 import {stdin,stdout} from "node:process";
@@ -40,9 +41,12 @@ async function main(){
   const boot=rest("repos/"+target);verifyRepo(boot,bootstrapId,"company-config");
   const head=rest("repos/"+target+"/git/ref/heads/"+encodeURIComponent(boot.default_branch)).object.sha;
   const readConfig=p=>getJson(target,p,head);
-  const {value:registry,sha:registrySha}=readConfig("config/deployment/installation-state.json");
-  check(registry.organizationId===orgId&&registry.bootstrapId===bootstrapId&&registry.prefix==="aio-poc-"&&/^[a-f0-9]{40}$/.test(registry.sourceCommit),"Registered sandbox identity mismatch");
-  const master=readConfig("config/workspace-template.json").value,blueprint=readConfig("config/company-blueprint.json").value,policy=readConfig("config/business-rules.json").value,company=readConfig("examples/company.example.json").value;
+  const {value:baseRegistry,sha:registrySha}=readConfig("config/deployment/installation-state.json");
+  check(baseRegistry.organizationId===orgId&&baseRegistry.bootstrapId===bootstrapId&&baseRegistry.prefix==="aio-poc-"&&/^[a-f0-9]{40}$/.test(baseRegistry.sourceCommit),"Registered sandbox identity mismatch");
+  const master=readConfig("config/workspace-template.json").value,blueprint=readConfig("config/company-blueprint.json").value,policy=readConfig("config/business-rules.json").value,baseCompany=readConfig("examples/company.example.json").value;
+  const gitTree=rest("repos/"+target+"/git/trees/"+head+"?recursive=1");check(!gitTree.truncated,"Incomplete bootstrap tree");
+  const overlay=gitTree.tree.some(x=>x.path===productStatePath)?readConfig(productStatePath).value:null;
+  const {company,registry}=effectiveProductState(baseCompany,baseRegistry,registrySha,overlay);
   const rb=registry.repositories[repoKey],pb=registry.projects[projectKey],def=company.repositories.find(r=>r.key===repoKey),role=blueprint.repositoryRoles.find(r=>r.key===def?.role);
   check(rb&&pb&&def&&role&&rb.name===registry.prefix+def.name,"Unregistered repository/project");
   const repo=rest("repos/"+org+"/"+rb.name);verifyRepo(repo,rb.id,rb.name);check(repo.node_id===rb.nodeId,"Repository node ID mismatch");
