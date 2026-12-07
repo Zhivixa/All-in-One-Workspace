@@ -30,7 +30,7 @@ export function parseArgs(args){
  assert(/^[a-z0-9]+(?:-[a-z0-9]+)*-$/.test(opts.prefix),"Isolation prefix required");
  assert(!opts.resumeRepositoryId||id(opts.resumeRepositoryId),"Invalid resume ID");
  assert(!opts.runValidation||opts.apply,"--run-validation requires --apply");
- assert(!opts.deploy||opts.apply,"--deploy requires --apply");
+ // --deploy alone is a read-only full deployment preflight; writes require --apply.
  return opts;
 }
 export function blobSha(content){const b=Buffer.from(content,"utf8");return createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex")}
@@ -212,6 +212,65 @@ export function companyPlan(files,o){
  for(const p of company.projects)p.title=o.prefix+p.title;
  return {master,blueprint,company};
 }
+// Reject incomplete source definitions before any live deployment write.
+export function validateDeploymentAssets(files,plan){
+ const {master,blueprint,company}=plan;
+ const unique=(items,label,key=x=>x.key)=>{
+  assert(Array.isArray(items),label+" must be an array");
+  const keys=items.map(key);
+  assert(keys.every(k=>typeof k==="string"&&k.length>0)&&new Set(keys).size===keys.length,"Invalid or duplicate "+label);
+  return new Set(keys);
+ };
+ const repos=unique(company.repositories,"repository keys");
+ unique(company.repositories,"repository names",r=>r.name.toLowerCase());
+ const projects=unique(company.projects,"project keys");
+ unique(company.projects,"project titles",p=>p.title.toLowerCase());
+ unique(company.products,"product keys");
+ unique(company.products,"product names",p=>p.name.toLowerCase());
+ const teams=unique(blueprint.teams,"team keys");
+ unique(blueprint.repositoryRoles,"repository roles");
+ unique(blueprint.projectProfiles,"project profiles");
+ unique(blueprint.viewDefinitions,"view definitions",v=>v.name);
+ unique(master.fields,"field keys");
+ unique(master.workflows,"workflow keys");
+ const refs=(values,allowed,label)=>{
+  assert(Array.isArray(values)&&new Set(values).size===values.length&&values.every(x=>allowed.has(x)),"Invalid "+label);
+ };
+ const asset=p=>assert(typeof files.get(p)==="string"&&files.get(p).length>0,"Missing starter: "+p);
+ assert(company.repositories.filter(r=>r.role==="company-config").length===1,"Exactly one company-config repository is required");
+ for(const r of company.repositories){
+  const role=blueprint.repositoryRoles.find(x=>x.key===r.role);assert(role,"Unknown repository role: "+r.role);
+  if(r.role==="company-config")continue;
+  asset("starter/repository-roles/"+r.role+"/README.md");
+  asset("starter/checklists.md");
+  refs(role.workflows,new Set(master.workflows.map(w=>w.key)),"role workflows");
+  for(const f of role.forms)asset("starter/issue-forms/"+f+".yml");
+  for(const [key,permission] of Object.entries(role.access))assert(teams.has(key)&&["read","write","triage","none"].includes(permission),"Unsupported role permission");
+ }
+ for(const product of company.products){
+  refs(product.repositoryKeys,repos,"product repository references");
+  refs(product.projectKeys,projects,"product project references");
+ }
+ for(const p of company.projects){
+  const profile=blueprint.projectProfiles.find(x=>x.key===p.profile);assert(profile,"Unknown project profile: "+p.profile);
+  refs(p.repositoryKeys,repos,"project repository references");
+  refs(profile.fieldKeys,new Set(master.fields.map(f=>f.key)),"project fields");
+  assert(!profile.fieldKeys.some(k=>["customer-name","customer-email"].includes(k)),"Restricted customer fields cannot enter Projects");
+  for(const k of profile.fieldKeys){
+   const f=master.fields.find(x=>x.key===k);
+   assert(["select","text"].includes(f.type),"Unsupported native field type: "+f.type);
+   if(f.type==="select")assert((k==="product"?company.products:f.options).length>0,"Empty select options: "+k);
+  }
+  for(const name of profile.views){
+   const v=blueprint.viewDefinitions.find(x=>x.name===name);
+   assert(v&&["table","board","roadmap"].includes(v.layout),"Unknown or unsupported view: "+name);
+  }
+ }
+}
+export function verifyProjectSchema(schema){
+ const available=new Set(schema?.mutationType?.fields?.map(f=>f.name)??[]);
+ for(const name of ["createProjectV2","createProjectV2Field","updateProjectV2Field","linkProjectV2ToRepository","createProjectV2View"])assert(available.has(name),"Required Projects mutation unavailable: "+name);
+}
 export function bindCheck(items,bindings,key,name,identity){
  const bound=bindings[key],named=items.filter(r=>same(name,r.name??r.slug??r.title));
  assert(named.length<=1,"Ambiguous resource: "+name);
@@ -355,6 +414,7 @@ export function workItemAudit(master,role,products){
 }
 function preflightDeployment(o,bootstrap,plan,state){
  const org=o.organization;
+ verifyProjectSchema(gql("query { __schema { mutationType { fields { name } } } }").__schema);
  const actual=api("orgs/"+org);
  assert(String(actual.id)===o.organizationId&&same(actual.login,org)&&String(actual.id)!=="362847975","Invalid deployment target or publisher organization");
  const repos=inventory(org),teams=listRest("orgs/"+org+"/teams"),projects=orgProjects(org);
@@ -475,6 +535,7 @@ async function main(){
  const files=readSource(o);
  let state=o.deploy&&bootstrap?readState(o,bootstrap):null;
  const deployment=o.deploy?companyPlan(files,o):null;
+ if(deployment)validateDeploymentAssets(files,deployment);
  if(state){
   for(const r of deployment.company.repositories.filter(r=>r.role!=="company-config")){const found=bindCheck(repos,state.data.repositories,r.key,r.name,x=>x.id);if(found)verifyPrivateRepo(api("repos/"+o.organization+"/"+r.name),o,r.name,state.data.repositories[r.key])}
  }
@@ -482,7 +543,7 @@ async function main(){
  const boundIds=new Set(Object.values(state?.data.repositories??{}).map(r=>r.id));
  const manifest=buildManifest(JSON.parse(files.get("examples/deployment-repositories.example.json")),o,member.organization.login,repos.filter(r=>!boundIds.has(String(r.id))),bootstrap?String(bootstrap.id):null);
  console.log("All-in-One Workspace | Bootstrap preview\nSigned in as: "+user.login+"\nTarget: "+target+" (organization ID "+o.organizationId+")\nSource: "+o.sourceCommit+"\nVisible repositories: "+repos.length+"\nFiles: "+(files.size+1));
- console.log(o.deploy?"Approved sample deployment plan:":"Future private repository proposals (not created here):");
+ console.log(o.deploy?"Sample deployment plan (not applied until confirmed):":"Future private repository proposals (not created here):");
  for(const r of (deployment?.company.repositories??manifest.repositories))console.log("  "+r.name+" ["+r.role+"]");
  if(o.deploy){console.log("Projects: "+deployment.company.projects.map(p=>p.title).join(", "));console.log("Teams: "+deployment.blueprint.teams.map(t=>o.prefix+t.key).join(", "));console.log("Set organization base permission to none only if no unrelated repositories; grant role permissions on managed repositories; install read-only work-item audit workflows. No App credentials, invites or deletion.");}
  if(!o.apply){console.log("PLAN ONLY: no resources changed.");return}
