@@ -1,0 +1,27 @@
+name: "Release"
+description: "Plan a release"
+body:
+  - type: textarea
+    id: section-1
+    attributes:
+      label: "Release version"
+    validations:
+      required: true
+  - type: textarea
+    id: section-2
+    attributes:
+      label: "Scope"
+    validations:
+      required: false
+  - type: textarea
+    id: section-3
+    attributes:
+      label: "Readiness and validation"
+    validations:
+      required: false
+  - type: textarea
+    id: section-4
+    attributes:
+      label: "Rollback plan"
+    validations:
+      required: false

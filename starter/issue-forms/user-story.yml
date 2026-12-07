@@ -1,0 +1,21 @@
+name: "User Story"
+description: "Describe a user need"
+body:
+  - type: textarea
+    id: section-1
+    attributes:
+      label: "As a / I want / So that"
+    validations:
+      required: true
+  - type: textarea
+    id: section-2
+    attributes:
+      label: "Acceptance criteria"
+    validations:
+      required: false
+  - type: textarea
+    id: section-3
+    attributes:
+      label: "Context and dependencies"
+    validations:
+      required: false

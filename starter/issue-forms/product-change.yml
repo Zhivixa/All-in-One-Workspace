@@ -1,0 +1,27 @@
+name: "Product Change"
+description: "Propose a feature or enhancement"
+body:
+  - type: textarea
+    id: section-1
+    attributes:
+      label: "Problem or opportunity"
+    validations:
+      required: true
+  - type: textarea
+    id: section-2
+    attributes:
+      label: "Proposed change"
+    validations:
+      required: false
+  - type: textarea
+    id: section-3
+    attributes:
+      label: "Acceptance criteria"
+    validations:
+      required: false
+  - type: textarea
+    id: section-4
+    attributes:
+      label: "Impact and dependencies"
+    validations:
+      required: false
