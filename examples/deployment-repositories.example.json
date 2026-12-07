@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "organization": {
+    "login": "example-company",
+    "id": "123456789"
+  },
+  "purpose": "Fictional example for company-owned execution; replace all IDs and names after review. Do not apply the example.",
+  "prefix": "aio-poc-",
+  "repositories": [
+    {
+      "key": "documentation",
+      "name": "aio-poc-documentation",
+      "role": "documentation"
+    },
+    {
+      "key": "customer-support",
+      "name": "aio-poc-customer-support",
+      "role": "customer-support"
+    },
+    {
+      "key": "business-operations",
+      "name": "aio-poc-business-operations",
+      "role": "business-operations"
+    },
+    {
+      "key": "sample-product",
+      "name": "aio-poc-sample-product",
+      "role": "product-planning"
+    },
+    {
+      "key": "sample-software",
+      "name": "aio-poc-sample-software",
+      "role": "software"
+    },
+    {
+      "key": "sample-hardware",
+      "name": "aio-poc-sample-hardware",
+      "role": "hardware"
+    },
+    {
+      "key": "sample-manufacturing",
+      "name": "aio-poc-sample-manufacturing",
+      "role": "manufacturing"
+    }
+  ],
+  "bindings": {},
+  "executionRepository": {
+    "name": "company-config",
+    "id": "987654321"
+  }
+}

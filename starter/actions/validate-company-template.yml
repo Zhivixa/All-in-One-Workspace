@@ -18,5 +18,9 @@ jobs:
         run: node tools/test-planner.mjs
       - name: Validate issue policy
         run: node tools/test-issue-policy.mjs
+      - name: Validate repository provisioning
+        run: node tools/test-repository-provisioner.mjs
+      - name: Validate provisioning context
+        run: node tools/test-provisioning-context.mjs
       - name: Generate fictional dry-run plan
         run: node tools/plan.mjs examples/company.example.json examples/inventory.example.json examples/registry.example.json

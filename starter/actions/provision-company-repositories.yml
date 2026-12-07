@@ -1,0 +1,59 @@
+name: Provision Company Repositories
+# Starter only. Copy into the target company's private company-config repository.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "plan (offline), inspect (live read-only), apply (approved creation)"
+        type: choice
+        required: true
+        default: plan
+        options:
+          - plan
+          - inspect
+          - apply
+      confirm_organization:
+        description: "Exact target organization login for inspect/apply"
+        type: string
+        required: false
+      approved_digest:
+        description: "Digest from reviewed inspect run at the same commit"
+        type: string
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: company-repository-provisioning
+  cancel-in-progress: false
+jobs:
+  provision:
+    if: github.event.repository.private == true && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PROVISION_MODE: ${{ inputs.mode }}
+      TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+    steps:
+      - name: Checkout reviewed commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run required offline checks
+        run: |
+          node tools/test-planner.mjs
+          node tools/test-issue-policy.mjs
+          node tools/test-repository-provisioner.mjs
+          node tools/test-provisioning-context.mjs
+      - name: Offline plan (no secrets)
+        if: inputs.mode == 'plan'
+        run: node tools/run-repository-provisioner.mjs
+      - name: Inspect or apply (administrator only)
+        if: inputs.mode != 'plan' && github.actor == vars.COMPANY_PROVISION_ADMIN && github.triggering_actor == vars.COMPANY_PROVISION_ADMIN
+        env:
+          COMPANY_PROVISION_ADMIN: ${{ vars.COMPANY_PROVISION_ADMIN }}
+          COMPANY_PROVISION_APP_ID: ${{ vars.COMPANY_PROVISION_APP_ID }}
+          COMPANY_PROVISION_APP_KEY: ${{ secrets.COMPANY_PROVISION_APP_KEY }}
+        run: node tools/run-repository-provisioner.mjs
+      - name: Reject unauthorized privileged request
+        if: inputs.mode != 'plan' && (github.actor != vars.COMPANY_PROVISION_ADMIN || github.triggering_actor != vars.COMPANY_PROVISION_ADMIN)
+        run: exit 1
