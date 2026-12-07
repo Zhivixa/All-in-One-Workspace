@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Scheduled fixed reconciliation in a trusted administrator-only bootstrap repository.
 import {spawnSync} from "node:child_process";
+import {effectiveProductState,productStatePath} from "./product-state.mjs";
 import {createHash} from "node:crypto";
 import {authorizeAutomaticProjection,synchronizeGrantedIssue} from "./automatic-project-sync.mjs";
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -26,8 +27,11 @@ async function main(){
  check(commit===process.env.GITHUB_SHA,"Runner source no longer current; stop");
  const cfg=p=>getJson(target,p,commit);
  const {value:config,sha:configSha}=cfg("config/deployment/project-sync.json");
- const {value:registry,sha:registrySha}=cfg("config/deployment/installation-state.json");
- const master=cfg("config/workspace-template.json").value,blueprint=cfg("config/company-blueprint.json").value,policy=cfg("config/business-rules.json").value,company=cfg("examples/company.example.json").value;
+ const {value:baseRegistry,sha:registrySha}=cfg("config/deployment/installation-state.json");
+ const master=cfg("config/workspace-template.json").value,blueprint=cfg("config/company-blueprint.json").value,policy=cfg("config/business-rules.json").value,baseCompany=cfg("examples/company.example.json").value;
+ const gitTree=rest("repos/"+target+"/git/trees/"+commit+"?recursive=1");check(!gitTree.truncated,"Incomplete bootstrap tree");
+ const overlay=gitTree.tree.some(x=>x.path===productStatePath)?cfg(productStatePath).value:null;
+ const {company,registry}=effectiveProductState(baseCompany,baseRegistry,registrySha,overlay);
  check(config.organization===org&&config.organizationId===orgId&&config.bootstrapId===bootstrapId&&config.enabled===true&&typeof config.apply==="boolean"&&Array.isArray(config.grants)&&config.grants.length>0&&config.grants.length<=20,"Invalid or disabled administrator grant configuration");
  const organization={node_id:boot.owner.node_id};
  for(const grant of config.grants){
