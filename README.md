@@ -28,6 +28,6 @@ Already using the Assistant? Ask: **“Show me how this system works for my role
 
 ---
 
-*Public source preview: Template 0.2.0. Live provisioning, native Projects automation and separate-account/device testing are not certified. This framework is not a complete ERP replacement. Public visibility is not a reuse license; license selection is pending.*
+*Public source preview: Template 0.2.0 / Assistant 0.1.2. Live provisioning, native Projects automation and separate-account/device testing are not certified. This framework is not a complete ERP replacement. Public visibility is not a reuse license; license selection is pending.*
 
 [Installation and updates](docs/installation-and-updates.md) · [Technical reference](docs/technical-reference.md) · [Assistant source](plugins/master-company-assistant/)

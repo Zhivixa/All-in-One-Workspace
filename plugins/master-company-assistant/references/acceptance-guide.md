@@ -19,3 +19,7 @@ Test actual connector identity, event delivery, Project read/write permission, m
 ## Administrator-only setup gate
 
 Use separate engineering, management and support accounts. Require only their own ChatGPT account, supported Assistant installation and normal standard GitHub sign-in/authorization. No per-user token, App key, Actions secret, extra MCP or CLI. Verify access denial, untrusted event actor rejection, company isolation and revocation. Administrator configures and maintains company-owned credentials once per deployment, with rotation as needed. The provisioning engine is not a validated automatic deployment path. Independent Assistant access and chat-only routine execution remain unverified until tested.
+
+## Guided-learning acceptance
+
+Test conceptual learning before GitHub connection, each role introduction, read-only fictional demo, exact administrator substep retrieval, pause/resume at a checkpoint, blocked prerequisite and unavailable documentation. Verify the Assistant never claims a live change during a lesson, never asks for credentials and can explain the guide without requiring the user to open GitHub. Mark actual client behavior unverified until exercised.

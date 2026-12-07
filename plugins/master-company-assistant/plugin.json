@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "master-company-assistant",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Operate GitHub Company Master Template companies using the standard GitHub plugin, documented business rules and verified native capabilities. Preview; native project deployment and write Actions are not yet validated.",
   "author": {
     "name": "Zhivixa"

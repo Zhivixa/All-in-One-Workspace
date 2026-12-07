@@ -37,7 +37,7 @@ Starter files are not deployed native Projects, Actions or repositories. No repo
 
 ## Assistant preview
 
-The 12-skill Assistant 0.1.1 source and acceptance guide are included. Live testing, actual role/device validation, and write Actions remain pending. A manual offline validation Action starter is included.
+The 13-skill Assistant 0.1.2 source and acceptance guide are included. The guided-tour skill teaches role-specific concepts and administrator/user onboarding from the public documentation; actual guided behavior remains unverified. Live testing, actual role/device validation, and write Actions remain pending. A manual offline validation Action starter is included.
 
 ## Administrator-only credentials acceptance requirement
 

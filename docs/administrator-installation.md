@@ -1,6 +1,6 @@
 # Administrator Installation Guide
 
-**Version:** Template 0.2.0 / Assistant 0.1.1 — Preview
+**Version:** Template 0.2.0 / Assistant 0.1.2 — Preview
 
 Follow the steps in order for each company. Replace `<company>` with the company's GitHub organization login. Use a disposable organization and fictional records for the first test. Keep the public Master-Template repository separate from company configuration, data and credentials.
 

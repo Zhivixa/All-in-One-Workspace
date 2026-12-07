@@ -10,6 +10,6 @@ A public source repository does not automatically publish a plugin to the public
 Create or select a company organization, review generic config and product catalog, create a protected admin execution location, configure company-owned credentials only if needed and validate target IDs/permissions. Review a dry-run before any apply. Do not copy or overwrite a deployed company's data, secrets, IDs or membership. Updates are explicit versioned migrations, with backup, drift review, approval and verification. The shared repository is the distribution source, never a runtime credential store.
 
 ## Compatibility
-Template 0.2.0 and Assistant 0.1.1 are preview versions. Native Project deployment, elevated Actions and separate-account acceptance remain unverified. The ordinary user does not configure tokens; administrator fallback is required for unsupported or unverifiable actions.
+Template 0.2.0 and Assistant 0.1.2 are preview versions. Native Project deployment, elevated Actions and separate-account acceptance remain unverified. The ordinary user does not configure tokens; administrator fallback is required for unsupported or unverifiable actions.
 
 References: [Marketplace import and sync](https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github), [Marketplace format](https://learn.chatgpt.com/docs/enterprise/plugin-management), [GitHub repository templates](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template).
