@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "organization": {
+    "login": "example-company",
+    "id": "EXAMPLE_ORG_ID"
+  },
+  "complete": false,
+  "repositories": [],
+  "projects": [],
+  "teams": []
+}

@@ -1,0 +1,1447 @@
+{
+  "schemaVersion": 1,
+  "templateVersion": "0.2.0",
+  "organization": {
+    "login": "example-company",
+    "id": "EXAMPLE_ORG_ID"
+  },
+  "mode": "OFFLINE_PLAN_ONLY",
+  "canApply": false,
+  "counts": {
+    "NOT_VERIFIED": 22
+  },
+  "actions": [
+    {
+      "kind": "repositories",
+      "key": "company-config",
+      "target": "company-config",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "role": "company-config",
+        "visibility": "private",
+        "forms": [],
+        "labels": [],
+        "proposedAccess": {
+          "engineering": "read",
+          "management": "read",
+          "business-support": "none"
+        }
+      }
+    },
+    {
+      "kind": "repositories",
+      "key": "documentation",
+      "target": "documentation",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "role": "documentation",
+        "visibility": "private",
+        "forms": [
+          "general-work-item"
+        ],
+        "labels": [
+          {
+            "name": "stage:done",
+            "color": "1D76DB",
+            "description": "Canonical stage: Done"
+          },
+          {
+            "name": "stage:in-progress",
+            "color": "1D76DB",
+            "description": "Canonical stage: In Progress"
+          },
+          {
+            "name": "stage:review",
+            "color": "1D76DB",
+            "description": "Canonical stage: Review"
+          },
+          {
+            "name": "stage:to-do",
+            "color": "1D76DB",
+            "description": "Canonical stage: To Do"
+          },
+          {
+            "name": "type:decision",
+            "color": "0E8A16",
+            "description": "Logical work type: Decision"
+          },
+          {
+            "name": "type:research",
+            "color": "0E8A16",
+            "description": "Logical work type: Research"
+          },
+          {
+            "name": "type:task",
+            "color": "0E8A16",
+            "description": "Logical work type: Task"
+          },
+          {
+            "name": "type:technical-task",
+            "color": "0E8A16",
+            "description": "Logical work type: Technical Task"
+          },
+          {
+            "name": "workflow:operations",
+            "color": "5319E7",
+            "description": "Workflow: General Operations"
+          }
+        ],
+        "proposedAccess": {
+          "engineering": "read",
+          "management": "read",
+          "business-support": "read"
+        }
+      }
+    },
+    {
+      "kind": "repositories",
+      "key": "customer-support",
+      "target": "customer-support",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "role": "customer-support",
+        "visibility": "private",
+        "forms": [
+          "customer-support-ticket"
+        ],
+        "labels": [
+          {
+            "name": "communication-channel:email",
+            "color": "FBCA04",
+            "description": "Communication Channel: Email"
+          },
+          {
+            "name": "communication-channel:messenger",
+            "color": "FBCA04",
+            "description": "Communication Channel: Messenger"
+          },
+          {
+            "name": "communication-channel:other",
+            "color": "FBCA04",
+            "description": "Communication Channel: Other"
+          },
+          {
+            "name": "communication-channel:sms",
+            "color": "FBCA04",
+            "description": "Communication Channel: SMS"
+          },
+          {
+            "name": "communication-channel:telegram",
+            "color": "FBCA04",
+            "description": "Communication Channel: Telegram"
+          },
+          {
+            "name": "communication-channel:website",
+            "color": "FBCA04",
+            "description": "Communication Channel: Website"
+          },
+          {
+            "name": "communication-channel:whatsapp",
+            "color": "FBCA04",
+            "description": "Communication Channel: WhatsApp"
+          },
+          {
+            "name": "product:sample-product",
+            "color": "BFD4F2",
+            "description": "Product: Sample Product"
+          },
+          {
+            "name": "product:second-product",
+            "color": "BFD4F2",
+            "description": "Product: Second Product"
+          },
+          {
+            "name": "stage:closed",
+            "color": "1D76DB",
+            "description": "Canonical stage: Closed"
+          },
+          {
+            "name": "stage:in-progress",
+            "color": "1D76DB",
+            "description": "Canonical stage: In Progress"
+          },
+          {
+            "name": "stage:new",
+            "color": "1D76DB",
+            "description": "Canonical stage: New"
+          },
+          {
+            "name": "stage:resolved",
+            "color": "1D76DB",
+            "description": "Canonical stage: Resolved"
+          },
+          {
+            "name": "stage:waiting-for-customer",
+            "color": "1D76DB",
+            "description": "Canonical stage: Waiting for Customer"
+          },
+          {
+            "name": "stage:waiting-for-engineering",
+            "color": "1D76DB",
+            "description": "Canonical stage: Waiting for Engineering"
+          },
+          {
+            "name": "support-level:level-1-support",
+            "color": "FBCA04",
+            "description": "Support Level: Level 1 — Support"
+          },
+          {
+            "name": "support-level:level-2-engineering",
+            "color": "FBCA04",
+            "description": "Support Level: Level 2 — Engineering"
+          },
+          {
+            "name": "support-level:unclassified",
+            "color": "FBCA04",
+            "description": "Support Level: Unclassified"
+          },
+          {
+            "name": "type:support-ticket",
+            "color": "0E8A16",
+            "description": "Logical work type: Support Ticket"
+          },
+          {
+            "name": "workflow:support",
+            "color": "5319E7",
+            "description": "Workflow: Customer Support"
+          }
+        ],
+        "proposedAccess": {
+          "engineering": "none",
+          "management": "none",
+          "business-support": "triage"
+        }
+      }
+    },
+    {
+      "kind": "repositories",
+      "key": "business-operations",
+      "target": "business-operations",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "role": "business-operations",
+        "visibility": "private",
+        "forms": [
+          "general-work-item"
+        ],
+        "labels": [
+          {
+            "name": "stage:done",
+            "color": "1D76DB",
+            "description": "Canonical stage: Done"
+          },
+          {
+            "name": "stage:in-progress",
+            "color": "1D76DB",
+            "description": "Canonical stage: In Progress"
+          },
+          {
+            "name": "stage:review",
+            "color": "1D76DB",
+            "description": "Canonical stage: Review"
+          },
+          {
+            "name": "stage:to-do",
+            "color": "1D76DB",
+            "description": "Canonical stage: To Do"
+          },
+          {
+            "name": "type:decision",
+            "color": "0E8A16",
+            "description": "Logical work type: Decision"
+          },
+          {
+            "name": "type:enhancement",
+            "color": "0E8A16",
+            "description": "Logical work type: Enhancement"
+          },
+          {
+            "name": "type:epic",
+            "color": "0E8A16",
+            "description": "Logical work type: Epic"
+          },
+          {
+            "name": "type:feature",
+            "color": "0E8A16",
+            "description": "Logical work type: Feature"
+          },
+          {
+            "name": "type:milestone",
+            "color": "0E8A16",
+            "description": "Logical work type: Milestone"
+          },
+          {
+            "name": "type:research",
+            "color": "0E8A16",
+            "description": "Logical work type: Research"
+          },
+          {
+            "name": "type:task",
+            "color": "0E8A16",
+            "description": "Logical work type: Task"
+          },
+          {
+            "name": "workflow:operations",
+            "color": "5319E7",
+            "description": "Workflow: General Operations"
+          }
+        ],
+        "proposedAccess": {
+          "engineering": "none",
+          "management": "triage",
+          "business-support": "triage"
+        }
+      }
+    },
+    {
+      "kind": "repositories",
+      "key": "sample-product",
+      "target": "sample-product",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "role": "product-planning",
+        "visibility": "private",
+        "forms": [
+          "general-work-item",
+          "product-change",
+          "user-story",
+          "release"
+        ],
+        "labels": [
+          {
+            "name": "product:sample-product",
+            "color": "BFD4F2",
+            "description": "Product: Sample Product"
+          },
+          {
+            "name": "severity:cosmetic",
+            "color": "FBCA04",
+            "description": "Severity: Cosmetic"
+          },
+          {
+            "name": "severity:critical",
+            "color": "FBCA04",
+            "description": "Severity: Critical"
+          },
+          {
+            "name": "severity:major",
+            "color": "FBCA04",
+            "description": "Severity: Major"
+          },
+          {
+            "name": "severity:minor",
+            "color": "FBCA04",
+            "description": "Severity: Minor"
+          },
+          {
+            "name": "stage:completed",
+            "color": "1D76DB",
+            "description": "Canonical stage: Completed"
+          },
+          {
+            "name": "stage:done",
+            "color": "1D76DB",
+            "description": "Canonical stage: Done"
+          },
+          {
+            "name": "stage:in-progress",
+            "color": "1D76DB",
+            "description": "Canonical stage: In Progress"
+          },
+          {
+            "name": "stage:on-hold",
+            "color": "1D76DB",
+            "description": "Canonical stage: On Hold"
+          },
+          {
+            "name": "stage:planned",
+            "color": "1D76DB",
+            "description": "Canonical stage: Planned"
+          },
+          {
+            "name": "stage:proposed",
+            "color": "1D76DB",
+            "description": "Canonical stage: Proposed"
+          },
+          {
+            "name": "stage:review",
+            "color": "1D76DB",
+            "description": "Canonical stage: Review"
+          },
+          {
+            "name": "stage:to-do",
+            "color": "1D76DB",
+            "description": "Canonical stage: To Do"
+          },
+          {
+            "name": "stage:under-review",
+            "color": "1D76DB",
+            "description": "Canonical stage: Under Review"
+          },
+          {
+            "name": "type:decision",
+            "color": "0E8A16",
+            "description": "Logical work type: Decision"
+          },
+          {
+            "name": "type:enhancement",
+            "color": "0E8A16",
+            "description": "Logical work type: Enhancement"
+          },
+          {
+            "name": "type:epic",
+            "color": "0E8A16",
+            "description": "Logical work type: Epic"
+          },
+          {
+            "name": "type:feature",
+            "color": "0E8A16",
+            "description": "Logical work type: Feature"
+          },
+          {
+            "name": "type:milestone",
+            "color": "0E8A16",
+            "description": "Logical work type: Milestone"
+          },
+          {
+            "name": "type:release",
+            "color": "0E8A16",
+            "description": "Logical work type: Release"
+          },
+          {
+            "name": "type:research",
+            "color": "0E8A16",
+            "description": "Logical work type: Research"
+          },
+          {
+            "name": "type:story",
+            "color": "0E8A16",
+            "description": "Logical work type: Story"
+          },
+          {
+            "name": "type:task",
+            "color": "0E8A16",
+            "description": "Logical work type: Task"
+          },
+          {
+            "name": "type:technical-task",
+            "color": "0E8A16",
+            "description": "Logical work type: Technical Task"
+          },
+          {
+            "name": "workflow:epic",
+            "color": "5319E7",
+            "description": "Workflow: Epic Management"
+          },
+          {
+            "name": "workflow:operations",
+            "color": "5319E7",
+            "description": "Workflow: General Operations"
+          }
+        ],
+        "proposedAccess": {
+          "engineering": "triage",
+          "management": "triage",
+          "business-support": "none"
+        }
+      }
+    },
+    {
+      "kind": "repositories",
+      "key": "sample-software",
+      "target": "sample-software",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "role": "software",
+        "visibility": "private",
+        "forms": [
+          "general-work-item",
+          "product-change",
+          "user-story",
+          "bug-report",
+          "release"
+        ],
+        "labels": [
+          {
+            "name": "product:sample-product",
+            "color": "BFD4F2",
+            "description": "Product: Sample Product"
+          },
+          {
+            "name": "severity:cosmetic",
+            "color": "FBCA04",
+            "description": "Severity: Cosmetic"
+          },
+          {
+            "name": "severity:critical",
+            "color": "FBCA04",
+            "description": "Severity: Critical"
+          },
+          {
+            "name": "severity:major",
+            "color": "FBCA04",
+            "description": "Severity: Major"
+          },
+          {
+            "name": "severity:minor",
+            "color": "FBCA04",
+            "description": "Severity: Minor"
+          },
+          {
+            "name": "stage:backlog",
+            "color": "1D76DB",
+            "description": "Canonical stage: Backlog"
+          },
+          {
+            "name": "stage:code-review",
+            "color": "1D76DB",
+            "description": "Canonical stage: Code Review"
+          },
+          {
+            "name": "stage:done",
+            "color": "1D76DB",
+            "description": "Canonical stage: Done"
+          },
+          {
+            "name": "stage:in-progress",
+            "color": "1D76DB",
+            "description": "Canonical stage: In Progress"
+          },
+          {
+            "name": "stage:testing",
+            "color": "1D76DB",
+            "description": "Canonical stage: Testing"
+          },
+          {
+            "name": "stage:to-do",
+            "color": "1D76DB",
+            "description": "Canonical stage: To Do"
+          },
+          {
+            "name": "type:bug",
+            "color": "0E8A16",
+            "description": "Logical work type: Bug"
+          },
+          {
+            "name": "type:decision",
+            "color": "0E8A16",
+            "description": "Logical work type: Decision"
+          },
+          {
+            "name": "type:enhancement",
+            "color": "0E8A16",
+            "description": "Logical work type: Enhancement"
+          },
+          {
+            "name": "type:feature",
+            "color": "0E8A16",
+            "description": "Logical work type: Feature"
+          },
+          {
+            "name": "type:milestone",
+            "color": "0E8A16",
+            "description": "Logical work type: Milestone"
+          },
+          {
+            "name": "type:release",
+            "color": "0E8A16",
+            "description": "Logical work type: Release"
+          },
+          {
+            "name": "type:research",
+            "color": "0E8A16",
+            "description": "Logical work type: Research"
+          },
+          {
+            "name": "type:story",
+            "color": "0E8A16",
+            "description": "Logical work type: Story"
+          },
+          {
+            "name": "type:task",
+            "color": "0E8A16",
+            "description": "Logical work type: Task"
+          },
+          {
+            "name": "type:technical-task",
+            "color": "0E8A16",
+            "description": "Logical work type: Technical Task"
+          },
+          {
+            "name": "workflow:software",
+            "color": "5319E7",
+            "description": "Workflow: Software Development"
+          }
+        ],
+        "proposedAccess": {
+          "engineering": "write",
+          "management": "none",
+          "business-support": "none"
+        }
+      }
+    },
+    {
+      "kind": "repositories",
+      "key": "sample-hardware",
+      "target": "sample-hardware",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "role": "hardware",
+        "visibility": "private",
+        "forms": [
+          "general-work-item",
+          "product-change",
+          "bug-report"
+        ],
+        "labels": [
+          {
+            "name": "product:sample-product",
+            "color": "BFD4F2",
+            "description": "Product: Sample Product"
+          },
+          {
+            "name": "severity:cosmetic",
+            "color": "FBCA04",
+            "description": "Severity: Cosmetic"
+          },
+          {
+            "name": "severity:critical",
+            "color": "FBCA04",
+            "description": "Severity: Critical"
+          },
+          {
+            "name": "severity:major",
+            "color": "FBCA04",
+            "description": "Severity: Major"
+          },
+          {
+            "name": "severity:minor",
+            "color": "FBCA04",
+            "description": "Severity: Minor"
+          },
+          {
+            "name": "stage:backlog",
+            "color": "1D76DB",
+            "description": "Canonical stage: Backlog"
+          },
+          {
+            "name": "stage:design",
+            "color": "1D76DB",
+            "description": "Canonical stage: Design"
+          },
+          {
+            "name": "stage:design-review",
+            "color": "1D76DB",
+            "description": "Canonical stage: Design Review"
+          },
+          {
+            "name": "stage:done",
+            "color": "1D76DB",
+            "description": "Canonical stage: Done"
+          },
+          {
+            "name": "stage:prototyping",
+            "color": "1D76DB",
+            "description": "Canonical stage: Prototyping"
+          },
+          {
+            "name": "stage:testing",
+            "color": "1D76DB",
+            "description": "Canonical stage: Testing"
+          },
+          {
+            "name": "stage:to-do",
+            "color": "1D76DB",
+            "description": "Canonical stage: To Do"
+          },
+          {
+            "name": "type:bug",
+            "color": "0E8A16",
+            "description": "Logical work type: Bug"
+          },
+          {
+            "name": "type:decision",
+            "color": "0E8A16",
+            "description": "Logical work type: Decision"
+          },
+          {
+            "name": "type:enhancement",
+            "color": "0E8A16",
+            "description": "Logical work type: Enhancement"
+          },
+          {
+            "name": "type:feature",
+            "color": "0E8A16",
+            "description": "Logical work type: Feature"
+          },
+          {
+            "name": "type:milestone",
+            "color": "0E8A16",
+            "description": "Logical work type: Milestone"
+          },
+          {
+            "name": "type:release",
+            "color": "0E8A16",
+            "description": "Logical work type: Release"
+          },
+          {
+            "name": "type:research",
+            "color": "0E8A16",
+            "description": "Logical work type: Research"
+          },
+          {
+            "name": "type:story",
+            "color": "0E8A16",
+            "description": "Logical work type: Story"
+          },
+          {
+            "name": "type:task",
+            "color": "0E8A16",
+            "description": "Logical work type: Task"
+          },
+          {
+            "name": "type:technical-task",
+            "color": "0E8A16",
+            "description": "Logical work type: Technical Task"
+          },
+          {
+            "name": "workflow:hardware",
+            "color": "5319E7",
+            "description": "Workflow: Hardware Engineering"
+          }
+        ],
+        "proposedAccess": {
+          "engineering": "write",
+          "management": "none",
+          "business-support": "none"
+        }
+      }
+    },
+    {
+      "kind": "repositories",
+      "key": "sample-manufacturing",
+      "target": "sample-manufacturing",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "role": "manufacturing",
+        "visibility": "private",
+        "forms": [
+          "general-work-item",
+          "bug-report"
+        ],
+        "labels": [
+          {
+            "name": "product:sample-product",
+            "color": "BFD4F2",
+            "description": "Product: Sample Product"
+          },
+          {
+            "name": "severity:cosmetic",
+            "color": "FBCA04",
+            "description": "Severity: Cosmetic"
+          },
+          {
+            "name": "severity:critical",
+            "color": "FBCA04",
+            "description": "Severity: Critical"
+          },
+          {
+            "name": "severity:major",
+            "color": "FBCA04",
+            "description": "Severity: Major"
+          },
+          {
+            "name": "severity:minor",
+            "color": "FBCA04",
+            "description": "Severity: Minor"
+          },
+          {
+            "name": "stage:completed",
+            "color": "1D76DB",
+            "description": "Canonical stage: Completed"
+          },
+          {
+            "name": "stage:in-production",
+            "color": "1D76DB",
+            "description": "Canonical stage: In Production"
+          },
+          {
+            "name": "stage:planned",
+            "color": "1D76DB",
+            "description": "Canonical stage: Planned"
+          },
+          {
+            "name": "stage:quality-control",
+            "color": "1D76DB",
+            "description": "Canonical stage: Quality Control"
+          },
+          {
+            "name": "stage:ready",
+            "color": "1D76DB",
+            "description": "Canonical stage: Ready"
+          },
+          {
+            "name": "stage:rework",
+            "color": "1D76DB",
+            "description": "Canonical stage: Rework"
+          },
+          {
+            "name": "type:bug",
+            "color": "0E8A16",
+            "description": "Logical work type: Bug"
+          },
+          {
+            "name": "type:decision",
+            "color": "0E8A16",
+            "description": "Logical work type: Decision"
+          },
+          {
+            "name": "type:enhancement",
+            "color": "0E8A16",
+            "description": "Logical work type: Enhancement"
+          },
+          {
+            "name": "type:feature",
+            "color": "0E8A16",
+            "description": "Logical work type: Feature"
+          },
+          {
+            "name": "type:milestone",
+            "color": "0E8A16",
+            "description": "Logical work type: Milestone"
+          },
+          {
+            "name": "type:release",
+            "color": "0E8A16",
+            "description": "Logical work type: Release"
+          },
+          {
+            "name": "type:research",
+            "color": "0E8A16",
+            "description": "Logical work type: Research"
+          },
+          {
+            "name": "type:task",
+            "color": "0E8A16",
+            "description": "Logical work type: Task"
+          },
+          {
+            "name": "type:technical-task",
+            "color": "0E8A16",
+            "description": "Logical work type: Technical Task"
+          },
+          {
+            "name": "workflow:manufacturing",
+            "color": "5319E7",
+            "description": "Workflow: Manufacturing"
+          }
+        ],
+        "proposedAccess": {
+          "engineering": "write",
+          "management": "none",
+          "business-support": "none"
+        }
+      }
+    },
+    {
+      "kind": "repositories",
+      "key": "shared-platform",
+      "target": "shared-platform",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "role": "software",
+        "visibility": "private",
+        "forms": [
+          "general-work-item",
+          "product-change",
+          "user-story",
+          "bug-report",
+          "release"
+        ],
+        "labels": [
+          {
+            "name": "product:sample-product",
+            "color": "BFD4F2",
+            "description": "Product: Sample Product"
+          },
+          {
+            "name": "product:second-product",
+            "color": "BFD4F2",
+            "description": "Product: Second Product"
+          },
+          {
+            "name": "severity:cosmetic",
+            "color": "FBCA04",
+            "description": "Severity: Cosmetic"
+          },
+          {
+            "name": "severity:critical",
+            "color": "FBCA04",
+            "description": "Severity: Critical"
+          },
+          {
+            "name": "severity:major",
+            "color": "FBCA04",
+            "description": "Severity: Major"
+          },
+          {
+            "name": "severity:minor",
+            "color": "FBCA04",
+            "description": "Severity: Minor"
+          },
+          {
+            "name": "stage:backlog",
+            "color": "1D76DB",
+            "description": "Canonical stage: Backlog"
+          },
+          {
+            "name": "stage:code-review",
+            "color": "1D76DB",
+            "description": "Canonical stage: Code Review"
+          },
+          {
+            "name": "stage:done",
+            "color": "1D76DB",
+            "description": "Canonical stage: Done"
+          },
+          {
+            "name": "stage:in-progress",
+            "color": "1D76DB",
+            "description": "Canonical stage: In Progress"
+          },
+          {
+            "name": "stage:testing",
+            "color": "1D76DB",
+            "description": "Canonical stage: Testing"
+          },
+          {
+            "name": "stage:to-do",
+            "color": "1D76DB",
+            "description": "Canonical stage: To Do"
+          },
+          {
+            "name": "type:bug",
+            "color": "0E8A16",
+            "description": "Logical work type: Bug"
+          },
+          {
+            "name": "type:decision",
+            "color": "0E8A16",
+            "description": "Logical work type: Decision"
+          },
+          {
+            "name": "type:enhancement",
+            "color": "0E8A16",
+            "description": "Logical work type: Enhancement"
+          },
+          {
+            "name": "type:feature",
+            "color": "0E8A16",
+            "description": "Logical work type: Feature"
+          },
+          {
+            "name": "type:milestone",
+            "color": "0E8A16",
+            "description": "Logical work type: Milestone"
+          },
+          {
+            "name": "type:release",
+            "color": "0E8A16",
+            "description": "Logical work type: Release"
+          },
+          {
+            "name": "type:research",
+            "color": "0E8A16",
+            "description": "Logical work type: Research"
+          },
+          {
+            "name": "type:story",
+            "color": "0E8A16",
+            "description": "Logical work type: Story"
+          },
+          {
+            "name": "type:task",
+            "color": "0E8A16",
+            "description": "Logical work type: Task"
+          },
+          {
+            "name": "type:technical-task",
+            "color": "0E8A16",
+            "description": "Logical work type: Technical Task"
+          },
+          {
+            "name": "workflow:software",
+            "color": "5319E7",
+            "description": "Workflow: Software Development"
+          }
+        ],
+        "proposedAccess": {
+          "engineering": "write",
+          "management": "none",
+          "business-support": "none"
+        }
+      }
+    },
+    {
+      "kind": "repositories",
+      "key": "second-product",
+      "target": "second-product",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "role": "product-planning",
+        "visibility": "private",
+        "forms": [
+          "general-work-item",
+          "product-change",
+          "user-story",
+          "release"
+        ],
+        "labels": [
+          {
+            "name": "product:second-product",
+            "color": "BFD4F2",
+            "description": "Product: Second Product"
+          },
+          {
+            "name": "severity:cosmetic",
+            "color": "FBCA04",
+            "description": "Severity: Cosmetic"
+          },
+          {
+            "name": "severity:critical",
+            "color": "FBCA04",
+            "description": "Severity: Critical"
+          },
+          {
+            "name": "severity:major",
+            "color": "FBCA04",
+            "description": "Severity: Major"
+          },
+          {
+            "name": "severity:minor",
+            "color": "FBCA04",
+            "description": "Severity: Minor"
+          },
+          {
+            "name": "stage:completed",
+            "color": "1D76DB",
+            "description": "Canonical stage: Completed"
+          },
+          {
+            "name": "stage:done",
+            "color": "1D76DB",
+            "description": "Canonical stage: Done"
+          },
+          {
+            "name": "stage:in-progress",
+            "color": "1D76DB",
+            "description": "Canonical stage: In Progress"
+          },
+          {
+            "name": "stage:on-hold",
+            "color": "1D76DB",
+            "description": "Canonical stage: On Hold"
+          },
+          {
+            "name": "stage:planned",
+            "color": "1D76DB",
+            "description": "Canonical stage: Planned"
+          },
+          {
+            "name": "stage:proposed",
+            "color": "1D76DB",
+            "description": "Canonical stage: Proposed"
+          },
+          {
+            "name": "stage:review",
+            "color": "1D76DB",
+            "description": "Canonical stage: Review"
+          },
+          {
+            "name": "stage:to-do",
+            "color": "1D76DB",
+            "description": "Canonical stage: To Do"
+          },
+          {
+            "name": "stage:under-review",
+            "color": "1D76DB",
+            "description": "Canonical stage: Under Review"
+          },
+          {
+            "name": "type:decision",
+            "color": "0E8A16",
+            "description": "Logical work type: Decision"
+          },
+          {
+            "name": "type:enhancement",
+            "color": "0E8A16",
+            "description": "Logical work type: Enhancement"
+          },
+          {
+            "name": "type:epic",
+            "color": "0E8A16",
+            "description": "Logical work type: Epic"
+          },
+          {
+            "name": "type:feature",
+            "color": "0E8A16",
+            "description": "Logical work type: Feature"
+          },
+          {
+            "name": "type:milestone",
+            "color": "0E8A16",
+            "description": "Logical work type: Milestone"
+          },
+          {
+            "name": "type:release",
+            "color": "0E8A16",
+            "description": "Logical work type: Release"
+          },
+          {
+            "name": "type:research",
+            "color": "0E8A16",
+            "description": "Logical work type: Research"
+          },
+          {
+            "name": "type:story",
+            "color": "0E8A16",
+            "description": "Logical work type: Story"
+          },
+          {
+            "name": "type:task",
+            "color": "0E8A16",
+            "description": "Logical work type: Task"
+          },
+          {
+            "name": "type:technical-task",
+            "color": "0E8A16",
+            "description": "Logical work type: Technical Task"
+          },
+          {
+            "name": "workflow:epic",
+            "color": "5319E7",
+            "description": "Workflow: Epic Management"
+          },
+          {
+            "name": "workflow:operations",
+            "color": "5319E7",
+            "description": "Workflow: General Operations"
+          }
+        ],
+        "proposedAccess": {
+          "engineering": "triage",
+          "management": "triage",
+          "business-support": "none"
+        }
+      }
+    },
+    {
+      "kind": "projects",
+      "key": "software",
+      "target": "Software Development",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "profile": "software",
+        "visibility": "private",
+        "repositoryKeys": [
+          "sample-software",
+          "shared-platform"
+        ],
+        "statusSource": "issue-label",
+        "statusOptions": [
+          "Backlog",
+          "To Do",
+          "In Progress",
+          "Code Review",
+          "Testing",
+          "Done"
+        ],
+        "fieldKeys": [
+          "product",
+          "severity",
+          "affected-version",
+          "release-version"
+        ],
+        "views": [
+          "Bug Tracking",
+          "Development Tasks",
+          "Development Board"
+        ]
+      }
+    },
+    {
+      "kind": "projects",
+      "key": "operations",
+      "target": "General Operations",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "profile": "operations",
+        "visibility": "private",
+        "repositoryKeys": [
+          "business-operations",
+          "documentation",
+          "sample-product",
+          "second-product"
+        ],
+        "statusSource": "issue-label",
+        "statusOptions": [
+          "To Do",
+          "In Progress",
+          "Review",
+          "Done"
+        ],
+        "fieldKeys": [
+          "product"
+        ],
+        "views": []
+      }
+    },
+    {
+      "kind": "projects",
+      "key": "support",
+      "target": "Customer Support",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "profile": "support",
+        "visibility": "private",
+        "repositoryKeys": [
+          "customer-support"
+        ],
+        "statusSource": "issue-label",
+        "statusOptions": [
+          "New",
+          "In Progress",
+          "Waiting for Customer",
+          "Waiting for Engineering",
+          "Resolved",
+          "Closed"
+        ],
+        "fieldKeys": [
+          "product",
+          "communication-channel",
+          "support-level"
+        ],
+        "views": [
+          "Support Queue"
+        ]
+      }
+    },
+    {
+      "kind": "projects",
+      "key": "epic",
+      "target": "Epic Management",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "profile": "epic",
+        "visibility": "private",
+        "repositoryKeys": [
+          "sample-product",
+          "second-product"
+        ],
+        "statusSource": "issue-label",
+        "statusOptions": [
+          "Proposed",
+          "Under Review",
+          "Planned",
+          "In Progress",
+          "On Hold",
+          "Completed"
+        ],
+        "fieldKeys": [
+          "product",
+          "severity",
+          "affected-version",
+          "release-version"
+        ],
+        "views": []
+      }
+    },
+    {
+      "kind": "projects",
+      "key": "hardware",
+      "target": "Hardware Engineering",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "profile": "hardware",
+        "visibility": "private",
+        "repositoryKeys": [
+          "sample-hardware"
+        ],
+        "statusSource": "issue-label",
+        "statusOptions": [
+          "Backlog",
+          "To Do",
+          "Design",
+          "Design Review",
+          "Prototyping",
+          "Testing",
+          "Done"
+        ],
+        "fieldKeys": [
+          "product",
+          "severity",
+          "affected-version",
+          "release-version"
+        ],
+        "views": [
+          "Hardware Tasks",
+          "Hardware Board"
+        ]
+      }
+    },
+    {
+      "kind": "projects",
+      "key": "manufacturing",
+      "target": "Manufacturing",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "profile": "manufacturing",
+        "visibility": "private",
+        "repositoryKeys": [
+          "sample-manufacturing"
+        ],
+        "statusSource": "issue-label",
+        "statusOptions": [
+          "Planned",
+          "Ready",
+          "In Production",
+          "Quality Control",
+          "Rework",
+          "Completed"
+        ],
+        "fieldKeys": [
+          "product",
+          "severity",
+          "affected-version",
+          "release-version"
+        ],
+        "views": [
+          "Manufacturing Tasks",
+          "Manufacturing Board"
+        ]
+      }
+    },
+    {
+      "kind": "projects",
+      "key": "portfolio",
+      "target": "Company Portfolio",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "profile": "portfolio",
+        "visibility": "private",
+        "repositoryKeys": [
+          "sample-product",
+          "second-product",
+          "sample-software",
+          "shared-platform",
+          "sample-hardware",
+          "sample-manufacturing"
+        ],
+        "statusSource": "report-only",
+        "statusOptions": [],
+        "fieldKeys": [
+          "product"
+        ],
+        "views": [
+          "Product Roadmap",
+          "Product Plan",
+          "Product Status"
+        ]
+      }
+    },
+    {
+      "kind": "projects",
+      "key": "sample-release",
+      "target": "Sample Product Release",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "profile": "portfolio",
+        "visibility": "private",
+        "repositoryKeys": [
+          "sample-product",
+          "sample-software",
+          "shared-platform",
+          "sample-hardware",
+          "sample-manufacturing"
+        ],
+        "statusSource": "report-only",
+        "statusOptions": [],
+        "fieldKeys": [
+          "product"
+        ],
+        "views": [
+          "Product Roadmap",
+          "Product Plan",
+          "Product Status"
+        ]
+      }
+    },
+    {
+      "kind": "teams",
+      "key": "administrators",
+      "target": "administrators",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "description": "Approved administrators; no automatic owner grants",
+        "members": []
+      }
+    },
+    {
+      "kind": "teams",
+      "key": "engineering",
+      "target": "engineering",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "description": "engineering group; membership requires review",
+        "members": []
+      }
+    },
+    {
+      "kind": "teams",
+      "key": "management",
+      "target": "management",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "description": "management group; membership requires review",
+        "members": []
+      }
+    },
+    {
+      "kind": "teams",
+      "key": "business-support",
+      "target": "business-support",
+      "decision": "NOT_VERIFIED",
+      "reason": "Incomplete inventory; cannot infer absence",
+      "desired": {
+        "description": "business-support group; membership requires review",
+        "members": []
+      }
+    }
+  ],
+  "notes": [
+    "Inventory is administrator-supplied, not authenticated by this tool.",
+    "No API calls, credentials, automatic adoption, permission grants, writes or deletion.",
+    "All settings, fields, memberships and permissions require live verification."
+  ]
+}
