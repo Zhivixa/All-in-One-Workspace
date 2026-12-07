@@ -16,3 +16,7 @@ Use one record per test or test group. Include date, scope, source revision, env
 [Run 47887428250](https://github.com/Zhivixa/All-in-One-Workspace/actions/runs/47887428250) completed with overall failure: Windows and Ubuntu jobs passed all applicable checks, while macOS was cancelled. No macOS code failure is established by a cancelled job. The earlier all-platform CI pass remains historical evidence; final pinned macOS CI and live Unix installation acceptance are not certified.
 
 See [project state](project-state.md) for continuation gates.
+
+## Reset/redeploy implementation candidate
+
+Shared engine and both launchers implement read-only reset/redeploy planning with 14 additional scope/argument regression cases defined. The reset apply path is destructive and remains unverified against live GitHub. No reset was executed. The installed audit run remained queued at the last check; the operator reported a failure email, but no matching failed job or log had yet been retrieved. Do not assume the audit failed without matching the exact run.
