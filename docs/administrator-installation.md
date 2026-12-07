@@ -8,21 +8,29 @@ Follow the steps in order for each company. Replace `<company>` with the company
 
 The installer is designed to automate the manual installation steps below. Run one command, sign in to GitHub, enter your organization name, and confirm installation. ChatGPT is not required.
 
-### Windows — PowerShell
+### Windows — PowerShell (primary acceptance platform)
+
+Windows PowerShell 5.1+ is the primary installation acceptance path. Use an authorized organization-owner account in the designated disposable sandbox. Review the pinned launcher before running it. The command downloads the candidate and starts the interactive installer; nothing is deployed until the exact organization confirmation is entered.
 
 ```powershell
-$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/e0b00d441a13f73c643dee1ce5495de097137602/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p
+$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/57aab6085f7ed33c9ee9e7e090a381500a48249b/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p
 ```
 
-### Linux / Ubuntu / macOS — Bash
+### Linux / Ubuntu / macOS — Bash (live testing pending)
+
+The Bash launcher uses the same pinned engine as Windows. Linux and macOS installation instructions are maintained, but full local prerequisite installation, authentication and end-to-end deployment are not yet certified on either platform. If the package manager supplies an outdated Node.js or GitHub CLI, install a supported version using the vendor's official instructions and rerun.
 
 ```bash
-f="$(mktemp)" && curl -fsSL 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/e0b00d441a13f73c643dee1ce5495de097137602/installer/install.sh' -o "$f" && bash "$f"
+f="$(mktemp)" && curl -fsSL 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/57aab6085f7ed33c9ee9e7e090a381500a48249b/installer/install.sh' -o "$f" && bash "$f"
 ```
 
 The installer checks prerequisites, authenticates GitHub, and deploys the sample workspace: repositories, teams, Projects, fields, views, issue forms and validation Actions.
 
-**Preview:** extended deployment is not yet live-tested. View filters/grouping, Project access and privileged Actions still require review. Complete the remaining manual steps below.
+**Preview:** the first end-to-end acceptance test is on Windows. Linux and macOS end-to-end tests remain pending and do not block a Windows-only acceptance decision. Cross-platform CI syntax/unit checks, when successful, do not certify real installation or authentication. View filters/grouping, Project access and privileged Actions still require review. Complete the remaining manual steps below.
+
+### Optional read-only full deployment preflight
+
+After GitHub CLI authentication with the required scopes, the pinned launchers above also accept explicit deployment arguments. In PowerShell, use `& $p -Organization '<company>' -OrganizationId '<verified-org-id>' -Deploy`; in Bash, use `bash "$f" --organization '<company>' --organization-id '<verified-org-id>' --deploy`. If `company-config` already exists, add `-ResumeRepositoryId '<verified-repo-id>'` or `--resume-repository-id '<verified-repo-id>'` respectively. Do not supply `-Apply` / `--apply` or `-RunValidation` / `--run-validation` for preflight. The launcher may install local prerequisites only with operator approval; the GitHub deployment itself makes no writes. Review errors and stop before deployment if the preflight fails. Use the identical pinned source version for resume. The interactive no-argument path handles sign-in and full deployment confirmation.
 
 [Review installer source and troubleshooting](../installer/).
 
