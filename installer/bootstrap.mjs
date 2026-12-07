@@ -264,7 +264,7 @@ function readProject(projectId,owner){
  return r;
 }
 const optionsFor=names=>names.map(name=>({name,color:"GRAY",description:"AIO "+name}));
-function ensureFields(project,profile,master,products,owner){
+function ensureFields(project,profile,master,products,owner,previous=[]){
  let p=readProject(project.id,owner);
  if(profile.statusOptions.length){
   const status=p.fields.nodes.find(f=>f.name==="Status");
@@ -272,7 +272,7 @@ function ensureFields(project,profile,master,products,owner){
   if(JSON.stringify(status.options.map(x=>x.name))!==JSON.stringify(profile.statusOptions)){
    // Only replace initial default status options on an empty managed project.
    const count=gql("query($id:ID!){node(id:$id){... on ProjectV2{items(first:1){totalCount}}}}",{id:project.id}).node.items.totalCount;
-   assert(count===0,"Status drift on a nonempty project; no destructive update");
+   assert(count===0&&!previous.some(f=>f.name==="Status")&&JSON.stringify(status.options.map(x=>x.name))===JSON.stringify(["Todo","In Progress","Done"]),"Status drift or unexpected initial options; no destructive update");
    mutation("updateProjectV2Field","UpdateProjectV2FieldInput",{fieldId:status.id,singleSelectOptions:optionsFor(profile.statusOptions)},"projectV2Field{... on ProjectV2SingleSelectField{id}}");
   }
  }
@@ -296,14 +296,50 @@ function ensureFields(project,profile,master,products,owner){
  const needed=new Set([...profile.fieldKeys.map(k=>master.fields.find(f=>f.key===k).name),...(profile.statusOptions.length?["Status"]:[])]);
  const result=p.fields.nodes.filter(f=>needed.has(f.name));
  assert(result.length===needed.size,"Field readback incomplete");
+ for(const old of previous)assert(result.some(f=>f.id===old.id&&f.name===old.name),"Bound project field drift");
  return result.map(f=>({id:f.id,name:f.name,dataType:f.dataType,options:f.options?.map(x=>({id:x.id,name:x.name}))??[]}));
 }
+
+function projectStructure(id,owner){
+ readProject(id,owner);
+ const p=gql("query($id:ID!){node(id:$id){... on ProjectV2{repositories(first:100){nodes{id} pageInfo{hasNextPage}} views(first:100){nodes{id name layout} pageInfo{hasNextPage}}}}}",{id}).node;
+ assert(p&&!p.repositories.pageInfo.hasNextPage&&!p.views.pageInfo.hasNextPage,"Project links or views inventory incomplete");
+ return p;
+}
+function configureProjectStructure(p,profile,blueprint,state,owner){
+ const bound=state.projects[p.key];let current=projectStructure(bound.id,owner);
+ const repoIds=p.repositoryKeys.map(k=>{const r=state.repositories[k];assert(r?.nodeId,"Missing bound repository for project");return r.nodeId});
+ assert(current.repositories.nodes.every(r=>repoIds.includes(r.id)),"Unexpected project repository link");
+ for(const repositoryId of repoIds)if(!current.repositories.nodes.some(r=>r.id===repositoryId))mutation("linkProjectV2ToRepository","LinkProjectV2ToRepositoryInput",{projectId:bound.id,repositoryId},"repository{id}");
+ current=projectStructure(bound.id,owner);
+ assert(repoIds.every(id=>current.repositories.nodes.some(r=>r.id===id)),"Project repository link readback failed");
+ bound.repositoryNodeIds=repoIds;
+ const views=[];
+ for(const name of profile.views){
+  const spec=blueprint.viewDefinitions.find(v=>v.name===name);assert(spec,"Unknown view definition");
+  const layout={table:"TABLE_LAYOUT",board:"BOARD_LAYOUT",roadmap:"ROADMAP_LAYOUT"}[spec.layout];assert(layout,"Unsupported view layout");
+  const matches=current.views.nodes.filter(v=>v.name===name);assert(matches.length<=1,"Duplicate view");
+  let view=matches[0];
+  if(view)assert(view.layout===layout,"View layout drift");
+  else{
+   view=mutation("createProjectV2View","CreateProjectV2ViewInput",{projectId:bound.id,name,layout},"projectV2View{id name layout}").projectV2View;
+   assert(view.name===name&&view.layout===layout,"View creation mismatch");
+  }
+  const old=bound.views?.find(v=>v.name===name);if(old)assert(old.id===view.id,"Bound view ID drift");
+  views.push({id:view.id,name,layout});
+ }
+ current=projectStructure(bound.id,owner);
+ assert(views.every(v=>current.views.nodes.some(x=>x.id===v.id&&x.name===v.name&&x.layout===v.layout)),"View readback failed");
+ bound.views=views;
+}
+
 function deployCompany(o,bootstrap,files,plan,state){
  const {master,blueprint,company}=plan,org=o.organization,target=org+"/company-config";
  const orgData=api("orgs/"+org);assert(String(orgData.id)===o.organizationId&&same(orgData.login,org),"Organization scope changed");
  const repos=inventory(org),teams=listRest("orgs/"+org+"/teams"),projects=orgProjects(org);
  if(!state)state={data:{schemaVersion:1,organizationId:o.organizationId,bootstrapId:String(bootstrap.id),sourceCommit:o.sourceCommit,prefix:o.prefix,repositories:{},teams:{},projects:{},pending:[]},sha:null};
  const s=state.data;
+ assert(projects.owner===orgData.node_id,"GraphQL organization ID mismatch");
  const rr=company.repositories.filter(r=>r.role!=="company-config");
  const teamDefs=blueprint.teams.map(t=>({...t,name:o.prefix+t.key}));
  // Preflight every resource before any new deployment write.
@@ -328,6 +364,8 @@ function deployCompany(o,bootstrap,files,plan,state){
    s.teams[t.key]={id:String(team.id),slug:team.slug,nodeId:team.node_id};saveState(o,bootstrap,state);
   }
   assert(team.privacy==="secret","Unexpected team visibility");
+  const attached=listRest("orgs/"+org+"/teams/"+team.slug+"/repos");
+  assert(attached.every(r=>Object.values(s.repositories).some(x=>String(x.id)===String(r.id))),"Managed team has an unrelated repository; stop");
  }
  for(const r of rr){
   let current=bindCheck(repos,s.repositories,r.key,r.name,x=>x.id);
@@ -352,8 +390,8 @@ function deployCompany(o,bootstrap,files,plan,state){
    const t=s.teams[key];assert(t,"Missing role team");
    const mapped={read:"pull",write:"push",triage:"triage"}[permission];assert(mapped,"Unsupported permission");
    api("orgs/"+org+"/teams/"+t.slug+"/repos/"+dest,"PUT",{permission:mapped});
-   const granted=api("orgs/"+org+"/teams/"+t.slug+"/repos/"+dest);
-   assert(String(granted.id)===String(current.id)&&granted.permissions?.[mapped]===true,"Team repository grant readback failed");
+   const granted=JSON.parse(gh(["api","--hostname","github.com","--method","GET","-H","Accept: application/vnd.github.v3.repository+json","orgs/"+org+"/teams/"+t.slug+"/repos/"+dest]));
+   assert(String(granted.id)===String(current.id)&&granted.permissions?.[mapped]===true&&!granted.permissions?.admin&&!granted.permissions?.maintain&&(mapped==="push"||!granted.permissions?.push)&&(mapped!=="pull"||!granted.permissions?.triage),"Team repository grant readback failed");
   }
   console.log("[VERIFIED] "+dest+" assets, labels and configured grants");
  }
@@ -367,11 +405,13 @@ function deployCompany(o,bootstrap,files,plan,state){
    current=readProject(created.id,projects.owner);
    s.projects[p.key]={id:current.id,number:created.number,title:current.title,fields:[]};saveState(o,bootstrap,state);
   }else current=readProject(current.id,projects.owner);
-  s.projects[p.key].fields=ensureFields(current,profile,master,company.products,projects.owner);
+  s.projects[p.key].fields=ensureFields(current,profile,master,company.products,projects.owner,s.projects[p.key].fields);
   saveState(o,bootstrap,state);
-  console.log("[VERIFIED] Project "+p.title+" and fields");
+  configureProjectStructure(p,profile,blueprint,s,projects.owner);
+  saveState(o,bootstrap,state);
+  console.log("[VERIFIED] Project "+p.title+" fields, links and named layouts");
  }
- s.pending=["Native project repository links, views/filters and project collaborator access: separate live API verification required","GitHub App registration and secrets: not enabled","Privileged action triggers and runtime operation routing: not certified","Independent role acceptance and reset: pending"];
+ s.pending=["Native view filters, grouping and project collaborator access: separate validation required","GitHub App registration and secrets: not enabled","Privileged action triggers and runtime operation routing: not certified","Independent role acceptance and reset: pending"];
  saveState(o,bootstrap,state);
  console.log("DEPLOYMENT RECEIPTS: https://github.com/"+target+"/blob/"+bootstrap.default_branch+"/"+STATE_PATH);
  console.log("Verified resource counts: "+(Object.keys(s.repositories).length+1)+" repositories, "+Object.keys(s.teams).length+" teams, "+Object.keys(s.projects).length+" projects.");
