@@ -1,22 +1,33 @@
-# Master-Template — GitHub Company Master
+# Master-Template
 
-Public source preview — Template 0.2.0 / Master Company Assistant AI 0.1.1. This public repository is the canonical distribution source. This is not a certified one-click company installer.
+### All-in-one company management, powered by GitHub and assisted by AI
 
-A versioned GitHub-native company management template and skills-only ChatGPT companion. No custom MCP, external server, per-user API token or OpenAI API required for supported ordinary operations. Use your own standard GitHub plugin connection and the company's authorized permissions.
+**One place for your work. One assistant to help you get things done.**
 
-## Contents
-- [Company model](docs/company-domain-model.md), [Template as Code](docs/template-as-code.md), [Business rules](docs/business-rules.md), [Action design](docs/action-design.md).
-- [Company configuration](config/company-blueprint.json), [example catalog](examples/company.example.json), issue forms, checklist and role starters.
-- Offline planner and issue-policy tests; generic repository provisioning engine. A company administrator must configure and validate a protected execution path; no privileged workflow enabled.
-- [Master Company Assistant AI](plugins/master-company-assistant/) and [Marketplace manifest](.agents/plugins/marketplace.json).
+![Company management overview — GitHub foundation, management layer and ChatGPT Assistant](docs/assets/company-overview.svg)
 
-## Install and update
-See [distribution and updates](docs/installation-and-updates.md). Company admins own configuration, deployment, credentials and resource permissions. Ordinary users only need normal GitHub sign-in, their ChatGPT account and the available Assistant. Repository templates create independent copies; no automatic modification of deployed company data. Preview limitations apply.
+## Why Master-Template?
 
-License selection is pending publisher decision. Public repository visibility alone is not a reuse license.
+Instead of learning and connecting a different application for every team, bring suitable company work into one connected foundation.
 
-## Governance and administration
+- **Keep information together:** source code, engineering documents, tasks, tickets and product records in their appropriate GitHub homes.
+- **Manage work consistently:** use shared company definitions for products, Projects, workflows, forms, views and reports.
+- **Work naturally:** ask ChatGPT to teach you, guide your work and report authorized results through Master Company Assistant AI.
 
-- [Administrator installation](docs/administrator-installation.md), [architecture](docs/system-design.md), [user roles](docs/users-and-access.md), [deployment](docs/company-template-deployment.md) and [security](docs/automation-and-security.md).
-- [Repository governance](docs/repository-governance.md): public read, authorized maintainer write only. Do not archive the distribution repository.
-- [Repository provisioning engine](docs/repository-provisioning.md) and [delivery plan](docs/delivery-plan.md).
+The goal is a simpler experience for staff, technicians, engineers, managers and administrators — each working within their own access. No custom MCP, separate application server or per-user API token for supported routine work.
+
+## Explore
+
+| Start here | Discover |
+| --- | --- |
+| 🧩 [Fundamentals](docs/fundamentals.md) | Understand products, Projects, repositories, workflows and views. |
+| ⚙️ [Administrator guideline](docs/administrator-installation.md) | Set up and test your company, step by step. |
+| 💬 [User guideline](docs/user-guideline.md) | Learn the system and start working through ChatGPT. |
+
+Already using the Assistant? Ask: **“Show me how this system works for my role. Guide me one step at a time.”**
+
+---
+
+*Public source preview: Template 0.2.0. Live provisioning, native Projects automation and separate-account/device testing are not certified. This framework is not a complete ERP replacement. Public visibility is not a reuse license; license selection is pending.*
+
+[Installation and updates](docs/installation-and-updates.md) · [Technical reference](docs/technical-reference.md) · [Assistant source](plugins/master-company-assistant/)
