@@ -10,7 +10,7 @@ param(
     [switch]$RunValidation
 )
 $ErrorActionPreference = 'Stop'
-$engineUrl = 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/ae25622529510c9f4d0cbb5003698ef6195d1e5f/installer/bootstrap.mjs'
+$engineUrl = 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/3569992c7ad001015a488cf8bd201f053076556e/installer/bootstrap.mjs'
 if ($PSVersionTable.PSVersion.Major -lt 5 -or $env:OS -ne 'Windows_NT') { throw 'Use Windows PowerShell 5.1+ on Windows, or the Bash installer on Unix.' }
 foreach ($name in @('GH_TOKEN','GITHUB_TOKEN','GH_ENTERPRISE_TOKEN','GHE_TOKEN','GH_DEBUG')) {
     if ([Environment]::GetEnvironmentVariable($name)) { throw "Remove $name from this session before installation." }
