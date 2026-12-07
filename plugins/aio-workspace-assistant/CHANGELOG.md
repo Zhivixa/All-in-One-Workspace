@@ -14,7 +14,9 @@
 ## 0.1.3
 - Adopt the All-in-One Workspace Assistant display name and update public documentation references. Preserve the existing package identifier and guided-tour behavior.
 
-## Unreleased — Phase 1 candidate
+## 0.1.4 — private pilot
 - Connect routing, product/project management, work items, workflow management, support and reporting skills to the Phase 1 operating contracts.
 - Use canonical policy and exact readback; preserve immutable product keys and component switches; distinguish draft persistence, native Project projection and actual provisioning.
 - Clarify numeric issue identity fallback, partial reporting, and unknown execution outcomes. Native privileged automation, plugin distribution and independent mobile acceptance remain pending.
+
+- Recognize the verified active product catalog overlay; preserve existing plugin identity and private audience. Automatic privileged Actions and independent mobile acceptance remain pending.
