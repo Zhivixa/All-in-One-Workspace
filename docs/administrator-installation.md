@@ -1,65 +1,48 @@
-# Administrator installation and user onboarding
+# Administrator Installation Guide
 
-Status: approved deployment requirement; implementation and multi-account acceptance pending.
+**Version:** Template 0.2.0 / Assistant 0.1.1 — Preview
 
-## Administrator-only setup and ordinary-user access
+Perform the following setup once per company. Replace `<company>` with the target GitHub organization. Keep all company credentials and deployment data in its private repositories.
 
-Company administrators own installation, configuration, credentials, permissions and maintenance. Every ordinary user (engineering, management, business/support) uses their own ChatGPT account, installs or receives Master Company Assistant AI, and connects the standard GitHub plugin using normal GitHub sign-in/authorization. Users must have the appropriate company membership and resource permissions. No user is required to create, paste, copy, store, configure or renew a personal API token, App private key, installation token, Actions secret, custom MCP connection, CLI or OpenAI API key. Normal connector authorization or organization approval may still be required.
+## 1. Administrator setup
 
-A company-specific administrator-controlled private automation repository is the default production ownership boundary. The public distribution repository is not a shared cross-company credential store and must not host company credentials. Each company owns its dedicated GitHub App installation (when required), scoped permissions and protected Actions credentials. Short-lived installation tokens are minted inside the approved workflow and never returned to users or Assistant. Administrators maintain/rotate credentials and review permissions as needed; initial setup does not guarantee credentials never expire.
+| Step | Title | Menu / Location | Configuration / Action | Purpose |
+| ---: | --- | --- | --- | --- |
+| 1 | Organization | [GitHub Organizations](https://github.com/settings/organizations) → New organization, or select existing | Verify owner, organization ID and plan. Settings → Member privileges → Base permissions: No permission (review existing access first). | Establish an independent company and least-privilege access. |
+| 2 | Configuration repository | [New repository](https://github.com/new) | Owner: `<company>`; name: `company-config`; visibility: Private; Add README: enabled. | Create the initial private deployment and automation repository. |
+| 3 | GitHub connector | ChatGPT → Plugins → GitHub → Connect; GitHub organization → Settings → Installed GitHub Apps | Authorize the standard connector for the intended organization and repositories. Verify that `company-config` is accessible. | Enable Assistant access using the administrator's normal GitHub identity. |
+| 4 | Protect automation | `company-config` → Settings → Collaborators and teams; Rules → Rulesets; Actions → General | Limit write access to trusted administrators; protect the default branch and workflow code; prevent unauthorized changes; default workflow permissions: Read-only. | Protect privileged execution and credentials. |
+| 5 | Install deployment files | `company-config` → Code; Actions | Copy reviewed, compatible template files and company-specific manifest. Install the validation workflow and approved provisioning workflow under `.github/workflows/`. **Provisioning workflow is pending implementation in this preview.** | Prepare a private, company-owned execution path before adding credentials. |
+| 6 | Create GitHub App | Organization → Settings → Developer settings → GitHub Apps → New GitHub App | Name: unique company automation name; Homepage: [Master-Template](https://github.com/Zhivixa/Master-Template); Webhook: disabled; user authorization during installation: disabled; installation scope: Only on this account. Repository permissions: Administration — Read and write; Metadata — Read-only; others — No access initially. | Authorize repository provisioning without personal API tokens. |
+| 7 | Install App | GitHub App → Install App → select target organization | For the isolated repository-creation test, select All repositories only after reviewing its broad scope. Do not install on other organizations. | Allow creation and verification of private repositories in the target company. |
+| 8 | Configure credentials | GitHub App → General → App ID / Generate a private key; `company-config` → Settings → Secrets and variables → Actions | Variables: `COMPANY_PROVISION_ADMIN` = administrator GitHub login; `COMPANY_PROVISION_APP_ID` = App ID. Repository secret: `COMPANY_PROVISION_APP_KEY` = private key contents. Use these names in the reviewed provisioning workflow. | Allow short-lived installation tokens inside protected Actions only. |
+| 9 | Install Assistant | ChatGPT → Plugins; eligible managed workspace: Admin Console → Plugins → Add → Import marketplace | Marketplace source: `https://github.com/Zhivixa/Master-Template`; select reviewed branch or pinned version. For personal accounts use a supported installation path. See [Installation and updates](installation-and-updates.md). | Make the versioned Assistant available to authorized users. |
+| 10 | Validate and deploy | `company-config` → Actions → approved workflow → Run workflow | Run offline validation and review the deployment plan first. Verify target ID, existing resources and proposed private repository names. Apply only approved changes after the workflow is implemented and tested. Record actual resource IDs. | Deploy without overwriting, adopting or duplicating existing resources. |
+| 11 | Configure users | Organization → People / Teams; repositories and Projects → Settings / Manage access | Invite users and grant least-privilege engineering, management and business/support access. Keep automation credentials restricted. | Establish independent user permissions. |
+| 12 | Verify deployment | ChatGPT + standard GitHub plugin + Assistant; GitHub Issues / Projects / Actions | Execute the acceptance checks below. Use native UI or administrator fallback for unavailable operations. | Confirm the deployment works before production use. |
 
-The direct connector uses the effective permissions of its actual connected identity. Actions using an App identity must independently verify trustworthy request provenance, caller authorization, allowed operation, target organization/resource IDs and current state. Organization membership alone is not authorization for elevated actions. If connector events cannot reliably identify the initiating user or no approved trigger exists, deny privileged execution and use administrator/native UI fallback. Ordinary users must not be asked to configure credentials as a workaround. Routine end-to-end chat-only operation is an acceptance requirement, not a currently proven capability.
+**Credential rule:** Administrators alone configure and rotate credentials. Never place private keys or tokens in ChatGPT messages, source files, issues, logs or the public distribution repository.
 
-## Administrator setup (once per company, with ongoing maintenance)
+## 2. Ordinary user onboarding
 
-1. Create or select the company's GitHub Organization. Verify its native ID, ownership, plan and base permissions; invite users and assign least-privilege teams.
-2. Review the selected Company Master Template version and company catalog. Prepare an administrator-only execution location. For independent deployment, place reviewed automation in an owner-controlled private repository belonging to the target company. A truly empty organization can require initial owner UI bootstrap.
-3. Install or approve the standard ChatGPT GitHub connector for the organization and scope its repository access. Users connect their own accounts; never share the owner's ChatGPT account or GitHub credentials.
-4. If Actions need organization API permissions, create a dedicated GitHub App with the minimum required permissions, install it only in the target organization, and store its private key as a protected Actions secret. Store non-secret App identifiers/configuration as variables. Do not place secrets in source, issues, docs, logs, ChatGPT messages or Assistant packages. Review repository/branch access and protect the workflow execution path before enabling credentials. See [repository provisioning](repository-provisioning.md) for generic credential requirements. Production per-company provisioning remains to implement and validate.
-5. Review dry-run results, deploy approved resources, bind native IDs, configure allowed Projects/fields/views, validate triggers and permissions. Manual dispatch of a reviewed provisioning workflow is an administrator action; standard connector dispatch is not currently available. Do not activate elevated event-driven operations until identity and authorization tests pass.
-6. Provide the company onboarding guide and make the skills-only Assistant available through the supported private plugin sharing or installation mechanism. Personal-account installation and managed Marketplace access must be verified. See [installation and updates](installation-and-updates.md).
-7. Test the three ordinary user groups using separate accounts, normal connector authorization only, and verify denied access as well as successful requests. Maintain credentials, revoke departed users' access, rotate keys when required, and review updates.
+| Step | Title | Menu / Location | Action | Purpose |
+| ---: | --- | --- | --- | --- |
+| 1 | Sign in | ChatGPT | Use the user's own account. | Independent identity. |
+| 2 | Connect GitHub | ChatGPT → Plugins → GitHub → Connect | Sign in with the user's own GitHub account and complete normal authorization. | Access company resources under the user's actual permissions. |
+| 3 | Select Assistant | ChatGPT → Plugins | Install or select Master Company Assistant AI through the supported distribution method. | Apply company workflow and business rules. |
+| 4 | Start working | ChatGPT conversation | Identify the company and request an authorized task. | Work without additional API tokens, secrets, CLI or custom MCP setup. |
 
-## Ordinary user onboarding
+## 3. Acceptance checklist
 
-- Sign in to your own ChatGPT account.
-- Connect the official GitHub plugin with your own GitHub account; complete normal authorization or request organization approval when required.
-- Install/select the supplied Master Company Assistant AI using the supported distribution mechanism.
-- Identify the company and start working. No extra API token, secret, App setup, CLI, custom MCP or server configuration.
-- If access is missing, ask the company administrator for the appropriate GitHub permission; never request another person's token.
+| Step | Test | Location | Expected result |
+| ---: | --- | --- | --- |
+| 1 | Repository provisioning | Actions / Repositories | Private repositories created and verified; reruns do not duplicate resources. |
+| 2 | Template structure | GitHub Projects / Issues | Validate 11 repository roles, 6 workflows, 12 types, 8 fields, 11 views, 6 forms and 5 checklists; distinguish native features from fallbacks. |
+| 3 | Work lifecycle | Assistant / Issues / Projects | Sample issue creation, stage transitions, relationships, support escalation and reports work with fictional data. |
+| 4 | Role and security | Separate engineering, management and support accounts | Authorized operations succeed; unauthorized access and unverified elevated requests are denied; revoked users lose access. |
+| 5 | Device and distribution | ChatGPT mobile and desktop/web | Users obtain the Assistant and use normal GitHub sign-in only; no per-user credentials. |
+| 6 | Independence and updates | Company configuration / Marketplace | Company data and credentials remain isolated; version updates are reviewed and do not overwrite company data. |
 
-```mermaid
-flowchart TD
-  ADM["Company administrator"] --> CFG["One-time company setup and ongoing maintenance"]
-  CFG --> ORG["Organization membership and resource permissions"]
-  CFG --> SEC["Protected Actions configuration and App credentials"]
-  ENG["Engineering"] --> CHAT["Own ChatGPT account"]
-  MGT["Management"] --> CHAT
-  STAFF["Business and support"] --> CHAT
-  CHAT --> AI["Master Company Assistant AI"]
-  AI --> PL["Standard GitHub plugin with normal sign-in"]
-  PL --> DIRECT["Authorized direct operations"]
-  PL --> EVT["Approved request or native event"]
-  EVT --> AUTH["Verify caller identity and scope"]
-  SEC --> ACT["Fixed GitHub Action"]
-  AUTH --> ACT
-  ACT --> API["REST or GraphQL using short-lived token"]
-  DIRECT --> ORG
-  API --> ORG
-  AUTH -->|"Cannot verify"| DENY["Deny or administrator fallback"]
-```
+**Preview limitation:** Offline tests have passed, but live repository/Project provisioning, privileged Action triggers and separate-account/device acceptance are not yet certified. The standard connector does not expose general workflow dispatch. Initial approved Actions require administrator execution through GitHub UI; do not claim chat-only operation until verified.
 
-## Acceptance gates
-
-| Check | Expected |
-|---|---|
-| Ordinary user in each of three groups | Normal GitHub sign-in only; no personal API token or additional integration |
-| Independent organization | Its own config, credentials and identity registry; no access to publisher credentials |
-| User without resource permission | Denied or missing coverage; never use an elevated App to bypass |
-| Connector actor cannot be attributed | Privileged action denied; administrator fallback |
-| Admin provisioning | Protected execution with verified owner/IDs and approved plan |
-| Departed user | Access revoked and no continued privileged operation |
-| Private Assistant distribution | Separate account can obtain/install the intended release using supported mechanism |
-| Mobile and desktop | Actual supported chat-only routine paths tested separately |
-
-No live multi-account, privileged Action trigger, or complete chat-only test is currently certified.
+Related: [Repository provisioning](repository-provisioning.md) · [Security](automation-and-security.md) · [Delivery plan](delivery-plan.md) · [Installation and updates](installation-and-updates.md).
