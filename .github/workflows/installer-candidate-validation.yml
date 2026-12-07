@@ -57,6 +57,10 @@ jobs:
         run: node --check tools/run-automatic-project-sync.mjs
       - name: Project GraphQL CLI syntax
         run: node --check tools/run-project-projection.mjs
+      - name: Product provisioning regression
+        run: node tools/test-product-provisioning.mjs
+      - name: Live product CLI syntax
+        run: node --check tools/run-product-provisioning.mjs
       - name: Product CLI example (offline only)
         run: node tools/plan-product.mjs examples/company.example.json examples/product-request.example.json
       - name: Bash launcher syntax
