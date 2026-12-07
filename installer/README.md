@@ -32,10 +32,14 @@ The `installer-finalization` branch is a review and test candidate. Both candida
 
 | Platform | Launcher | End-to-end acceptance |
 | --- | --- | --- |
-| Windows | PowerShell 5.1+ | Primary; administrator-operated test pending |
+| Windows | PowerShell 5.1+ | Primary; initial administrator-operated deployment passed |
 | Linux (including Ubuntu) | Bash | Candidate maintained; live test deferred |
 | macOS | Bash | Candidate maintained; live test deferred |
 
 Shared engine and CI checks are supplementary; they do not establish operating-system installation, package manager, browser authorization, or live deployment compatibility. A Windows-only accepted release may proceed after the Windows sandbox deployment, readback and repeat/resume gates pass; Linux/macOS must retain explicit unverified status until independently tested. Reset/redeployment and other outstanding release gates are tracked separately. Use the [pinned candidate commands](../docs/administrator-installation.md#automated-installation-recommended) and record actual outcomes before certifying a platform.
 
 The [candidate CI run](https://github.com/Zhivixa/All-in-One-Workspace/actions/runs/47886460846) succeeded on all three runners (Windows, Ubuntu, macOS) at commit `523caf81f21347574e1f420533566d4cf6ec3609`: Node syntax, 17 bootstrap and 19 deployment/source checks, and platform-specific launcher syntax passed. The subsequently synchronized launcher pins are tracked by [run 47887428250](https://github.com/Zhivixa/All-in-One-Workspace/actions/runs/47887428250), whose result was pending when this record was written. These are offline checks, not live installation certification.
+
+## Windows initial deployment acceptance — 2026-12-07
+
+The administrator successfully ran the pinned Windows candidate in a disposable organization with an existing bootstrap repository. Local prerequisite detection, browser authorization, target identity confirmation, bootstrap resume and initial full deployment completed. Installer readback and the private installation registry recorded 10 private repositories (including the bootstrap), four teams and eight Projects. An independent connector inventory matched all ten repository IDs and private visibility; team and Project receipts, field names, repository links and named view layouts were read from the registry. The bootstrap validation workflow completed successfully again. Direct independent team/Project API checks, actual work-item audit execution, view filters/grouping, Project collaborator access, separate-role tests, repeated full-deployment idempotency, reset/redeployment and elevated operations remain unverified. Linux/macOS end-to-end acceptance is deferred. This is a successful initial Windows deployment, not a production release certification. Do not publish private installation receipts or credentials.
