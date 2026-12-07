@@ -17,7 +17,7 @@ const same=(a,b)=>typeof a==="string"&&typeof b==="string"&&a.toLowerCase()===b.
 const id=x=>/^[1-9][0-9]*$/.test(String(x??""));
 const pretty=x=>JSON.stringify(x,null,2)+"\n";
 export function parseArgs(args){
- const opts={sourceCommit:DEFAULT_COMMIT,prefix:"aio-poc-",apply:false,runValidation:false,deploy:false,reset:false,redeploy:false};
+ const opts={sourceCommit:DEFAULT_COMMIT,prefix:"aio-poc-",apply:false,runValidation:false,deploy:false,reset:false,redeploy:false,allowOwnerOnlyTeams:false};
  const names={"--organization":"organization","--organization-id":"organizationId","--source-commit":"sourceCommit","--prefix":"prefix","--resume-repository-id":"resumeRepositoryId"};
  const seen=new Set();
  for(let i=0;i<args.length;i++){
@@ -27,6 +27,7 @@ export function parseArgs(args){
   else if(key==="--deploy")opts.deploy=true;
   else if(key==="--reset")opts.reset=true;
   else if(key==="--redeploy")opts.redeploy=true;
+  else if(key==="--allow-owner-only-teams")opts.allowOwnerOnlyTeams=true;
   else {assert(Object.hasOwn(names,key)&&i+1<args.length,"Unknown or incomplete argument: "+key);opts[names[key]]=args[++i]}
  }
  assert(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(opts.organization??""),"Valid --organization required");
@@ -36,6 +37,7 @@ export function parseArgs(args){
  assert(!opts.resumeRepositoryId||id(opts.resumeRepositoryId),"Invalid resume ID");
  assert(!opts.runValidation||opts.apply,"--run-validation requires --apply");
  assert(!(opts.reset&&opts.redeploy),"Choose reset or redeploy, not both");
+ assert(!opts.allowOwnerOnlyTeams||opts.reset||opts.redeploy,"Owner-only team option requires reset/redeploy");
  if(opts.reset||opts.redeploy){
   assert(!opts.deploy&&!opts.runValidation,"Reset/redeploy cannot be combined with deploy or run-validation");
   assert(opts.resumeRepositoryId,"Reset/redeploy requires an existing verified bootstrap ID");
@@ -555,12 +557,22 @@ export function buildResetPlan(o,bootstrap,plan,state,live){
  assert(live.teams.length===teams.length&&live.projects.length===projects.length,"Unrelated team or project; reset refused");
  return {schemaVersion:1,organization:o.organization,organizationId:o.organizationId,bootstrapId:String(bootstrap.id),sourceCommit:o.sourceCommit,registrySha:state.sha,repositories,teams,projects};
 }
+export function resetTeamMembersAllowed(members,owner,allow){
+ return Array.isArray(members)&&(members.length===0||(allow===true&&members.length===1&&id(owner?.id)&&id(members[0]?.id)&&String(members[0].id)===String(owner.id)&&same(members[0].login,owner.login)));
+}
+function verifiedResetOwner(o){
+ const user=api("user"),member=api("user/memberships/orgs/"+o.organization);
+ assert(id(user.id)&&typeof user.login==="string"&&member.state==="active"&&member.role==="admin"&&String(member.organization?.id)===o.organizationId&&same(member.organization?.login,o.organization)&&String(member.user?.id)===String(user.id),"Reset requires the verified authenticated organization owner");
+ return {id:String(user.id),login:user.login};
+}
+function resetMemberSnapshot(members){return members.map(m=>({id:String(m.id),login:m.login})).sort((a,b)=>a.id.localeCompare(b.id))}
 function resetInventory(o,bootstrap,plan,state,files){
  const org=o.organization,actual=api("orgs/"+org),p=orgProjects(org);
  assert(String(actual.id)===o.organizationId&&same(actual.login,org)&&p.owner===actual.node_id,"Reset organization identity mismatch");
  assert(actual.default_repository_permission==="none","Organization base permission must already be none");
  const live={repositories:inventory(org),teams:listRest("orgs/"+org+"/teams"),projects:p.all};
  const result=buildResetPlan(o,bootstrap,plan,state,live);
+ const owner=verifiedResetOwner(o);
  const repoNodes=new Set(Object.values(state.data.repositories).map(r=>r.nodeId));
  const summaries={repositories:[],teams:[],projects:[]},blockers=[];
  for(const r of result.repositories){
@@ -590,8 +602,8 @@ function resetInventory(o,bootstrap,plan,state,files){
   const attached=listRest("orgs/"+org+"/teams/"+encodeURIComponent(t.name)+"/repos");
   assert(attached.every(r=>result.repositories.some(x=>x.id===String(r.id))),"Team has unrelated repository");
   const members=listRest("orgs/"+org+"/teams/"+encodeURIComponent(t.name)+"/members");
-  if(members.length)blockers.push("Team has members; remove only after manual review: "+t.name);
-  summaries.teams.push({...t,repositories:attached.map(r=>String(r.id)).sort(),members:members.map(m=>m.login).sort()});
+  if(!resetTeamMembersAllowed(members,owner,o.allowOwnerOnlyTeams))blockers.push("Team has members outside the explicit owner-only policy: "+t.name);
+  summaries.teams.push({...t,repositories:attached.map(r=>String(r.id)).sort(),members:resetMemberSnapshot(members)});
  }
  for(const x of result.projects){
   const current=readProject(x.id,p.owner);assert(current.title===x.name,"Project title changed");
@@ -601,7 +613,7 @@ function resetInventory(o,bootstrap,plan,state,files){
   if(count!==0)blockers.push("Nonempty project requires manual backup/review: "+x.name);
   summaries.projects.push({...x,itemCount:count,fields:current.fields.nodes,links:structure.repositories.nodes.map(r=>r.id).sort(),views:structure.views.nodes});
  }
- return {...result,summaries,blockers};
+ return {...result,owner,allowOwnerOnlyTeams:o.allowOwnerOnlyTeams,summaries,blockers};
 }
 function resetDigest(plan){return createHash("sha256").update(pretty(plan)).digest("hex")}
 function writeResetJournal(plan,state){
@@ -624,6 +636,7 @@ async function runReset(o,bootstrap,files,plan,state){
  const preview=resetInventory(o,bootstrap,plan,state,files),digest=resetDigest(preview);
  console.log("RESET PLAN (company-config and organization preserved):");
  for(const kind of ["projects","repositories","teams"])for(const item of preview[kind])console.log("  DELETE "+kind+" "+item.name+" ("+item.id+")");
+ for(const t of preview.summaries.teams)if(t.members.length&&resetTeamMembersAllowed(t.members,preview.owner,o.allowOwnerOnlyTeams))console.log("OWNER-ONLY TEAM MEMBERSHIP included in team deletion: "+t.name+" / "+t.members[0].login+" (ID "+t.members[0].id+")");
  console.log("Plan SHA-256: "+digest);
  for(const b of preview.blockers)console.log("BLOCKED: "+b);
  if(!o.apply){console.log("PLAN ONLY: no resources changed.");return}
@@ -668,7 +681,9 @@ async function runReset(o,bootstrap,files,plan,state){
   for(const x of preview.teams){
    const endpoint="orgs/"+org+"/teams/"+encodeURIComponent(x.name),t=api(endpoint);
    assert(String(t.id)===x.id&&t.privacy==="secret","Team identity changed");
-   assert(listRest(endpoint+"/members").length===0&&listRest(endpoint+"/repos").length===0,"Team acquired access or members");
+   const owner=verifiedResetOwner(o),members=listRest(endpoint+"/members"),reviewed=preview.summaries.teams.find(y=>y.id===x.id);
+   assert(owner.id===preview.owner.id&&same(owner.login,preview.owner.login),"Reset owner changed");
+   assert(resetTeamMembersAllowed(members,owner,o.allowOwnerOnlyTeams)&&JSON.stringify(resetMemberSnapshot(members))===JSON.stringify(reviewed.members)&&listRest(endpoint+"/repos").length===0,"Team membership changed or team acquired access");
    journal("delete-request",x);
    api(endpoint,"DELETE");
    assert(!listRest("orgs/"+org+"/teams").some(t=>String(t.id)===x.id||t.slug===x.name),"Team deletion not verified");
