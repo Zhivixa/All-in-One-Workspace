@@ -14,7 +14,7 @@ param(
     [switch]$AllowOwnerOnlyTeams
 )
 $ErrorActionPreference = 'Stop'
-$engineUrl = 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/893b950a6cfab652b68f3540d67cefec670d181d/installer/bootstrap.mjs'
+$engineUrl = 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/82862ba849d5e1bfef5542a6cd766f84b15f8259/installer/bootstrap.mjs'
 if ($PSVersionTable.PSVersion.Major -lt 5 -or $env:OS -ne 'Windows_NT') { throw 'Use Windows PowerShell 5.1+ on Windows, or the Bash installer on Unix.' }
 foreach ($name in @('GH_TOKEN','GITHUB_TOKEN','GH_ENTERPRISE_TOKEN','GHE_TOKEN','GH_DEBUG')) {
     if ([Environment]::GetEnvironmentVariable($name)) { throw "Remove $name from this session before installation." }
