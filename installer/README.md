@@ -26,4 +26,14 @@ References: [GitHub Projects API](https://docs.github.com/en/issues/planning-and
 
 ## Finalization candidate
 
-The `installer-finalization` branch is a review and test candidate; the published launchers and pinned template source remain unchanged until acceptance. To exercise the candidate without creating resources, download and review this branch's `bootstrap.mjs` and run it with `node bootstrap.mjs --organization <sandbox-login> --organization-id <verified-id> --resume-repository-id <verified-bootstrap-id> --deploy` using a locally authorized GitHub CLI session. Omit the resume option only if the bootstrap repository does not exist. No `--apply` or `--run-validation` is needed for the preflight. The existing source pin must remain unchanged for an existing bootstrap. This is an API read-only test, not proof of successful deployment.
+The `installer-finalization` branch is a review and test candidate. Both candidate launchers pin the same reviewed engine commit (`7d0ab0eaf802b6642d33adaada041128e77a8636`); the default pinned template source remains unchanged for resume compatibility. The published main-branch launchers remain unchanged until acceptance. To exercise the candidate without creating resources, download and review this branch's `bootstrap.mjs` and run it with `node bootstrap.mjs --organization <sandbox-login> --organization-id <verified-id> --resume-repository-id <verified-bootstrap-id> --deploy` using a locally authorized GitHub CLI session. Omit the resume option only if the bootstrap repository does not exist. No `--apply` or `--run-validation` is needed for the preflight. The existing source pin must remain unchanged for an existing bootstrap. This is an API read-only test, not proof of successful deployment.
+
+## Platform acceptance policy
+
+| Platform | Launcher | End-to-end acceptance |
+| --- | --- | --- |
+| Windows | PowerShell 5.1+ | Primary; administrator-operated test pending |
+| Linux (including Ubuntu) | Bash | Candidate maintained; live test deferred |
+| macOS | Bash | Candidate maintained; live test deferred |
+
+Shared engine and CI checks are supplementary; they do not establish operating-system installation, package manager, browser authorization, or live deployment compatibility. A Windows-only accepted release may proceed after the Windows sandbox deployment, readback and repeat/resume gates pass; Linux/macOS must retain explicit unverified status until independently tested. Reset/redeployment and other outstanding release gates are tracked separately. Use the [pinned candidate commands](../docs/administrator-installation.md#automated-installation-recommended) and record actual outcomes before certifying a platform.
