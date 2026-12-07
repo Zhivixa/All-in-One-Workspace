@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {parseArgs,companyPlan,bindCheck,desiredLabels,workItemAudit,validateDeploymentAssets,verifyProjectSchema} from "./bootstrap.mjs";
+import {parseArgs,companyPlan,bindCheck,desiredLabels,workItemAudit,validateDeploymentAssets,verifyProjectSchema,buildResetPlan,isDisposableResetTarget} from "./bootstrap.mjs";
 const args=["--organization","example-company","--organization-id","123"];
 const o=parseArgs(args);
 const master={templateVersion:"0.2.0",workflows:[{key:"software",stages:["To Do","Done"],terminal:"Done"}],types:[{name:"Bug",template:"bug-report"},{name:"Milestone",template:null}]};
@@ -41,5 +41,27 @@ tests.push(
  ["restricted project field rejected",()=>{const p=structuredClone(sourcePlan);p.blueprint.projectProfiles[0].fieldKeys.push("customer-email");assert.throws(()=>validateDeploymentAssets(sourceFiles,p),/Restricted customer fields/)}],
  ["required Projects schema accepted",()=>verifyProjectSchema(schema)],
  ["missing Projects mutation rejected",()=>{const s=structuredClone(schema);s.mutationType.fields.pop();assert.throws(()=>verifyProjectSchema(s),/createProjectV2View/)}]
+);
+const resetArgs=["--organization","example-sandbox","--organization-id","123","--resume-repository-id","456"];
+const ro=parseArgs([...resetArgs,"--reset"]);
+const rb={id:456};
+const rp={company:{repositories:[{key:"company-config",role:"company-config",name:"company-config"},{key:"software",role:"software",name:"aio-poc-software"}],projects:[{key:"software",title:"aio-poc-Software"}]},blueprint:{teams:[{key:"engineering"}]}};
+const rs={sha:"test",data:{organizationId:"123",bootstrapId:"456",sourceCommit:ro.sourceCommit,prefix:"aio-poc-",repositories:{software:{id:"789"}},teams:{engineering:{id:"11"}},projects:{software:{id:"PVT_test"}}}};
+const ri={repositories:[{id:456,name:"company-config"},{id:789,name:"aio-poc-software"}],teams:[{id:11,slug:"aio-poc-engineering"}],projects:[{id:"PVT_test",title:"aio-poc-Software"}]};
+tests.push(
+ ["reset defaults read-only",()=>assert.equal(ro.apply,false)],
+ ["redeploy defaults read-only",()=>assert.equal(parseArgs([...resetArgs,"--redeploy"]).apply,false)],
+ ["production reset refused",()=>assert.throws(()=>parseArgs([...args,"--resume-repository-id","456","--reset"]))],
+ ["reset requires bound bootstrap",()=>assert.throws(()=>parseArgs(["--organization","example-sandbox","--organization-id","123","--reset"]))],
+ ["reset and redeploy mutually exclusive",()=>assert.throws(()=>parseArgs([...resetArgs,"--reset","--redeploy"]))],
+ ["reset cannot mix deploy",()=>assert.throws(()=>parseArgs([...resetArgs,"--reset","--deploy"]))],
+ ["reset refuses other prefix",()=>assert.throws(()=>parseArgs([...resetArgs,"--reset","--prefix","other-"]))],
+ ["reset plan excludes bootstrap",()=>assert.deepEqual(buildResetPlan(ro,rb,rp,rs,ri).repositories.map(x=>x.id),["789"])],
+ ["unrelated repository blocks reset",()=>assert.throws(()=>buildResetPlan(ro,rb,rp,rs,{...ri,repositories:[...ri.repositories,{id:999,name:"other"}]}))],
+ ["unrelated team blocks reset",()=>assert.throws(()=>buildResetPlan(ro,rb,rp,rs,{...ri,teams:[...ri.teams,{id:999,slug:"other"}]}))],
+ ["unrelated project blocks reset",()=>assert.throws(()=>buildResetPlan(ro,rb,rp,rs,{...ri,projects:[...ri.projects,{id:"other",title:"other"}]}))],
+ ["resource identity drift blocks reset",()=>assert.throws(()=>buildResetPlan(ro,rb,rp,rs,{...ri,repositories:[ri.repositories[0],{id:999,name:"aio-poc-software"}]}))],
+ ["incomplete registry blocks reset",()=>assert.throws(()=>buildResetPlan(ro,rb,rp,{...rs,data:{...rs.data,teams:{}}},ri))],
+ ["bootstrap identity drift blocks reset",()=>assert.throws(()=>buildResetPlan(ro,{id:999},rp,rs,ri))]
 );
 for(const [name,run] of tests){run();console.log("PASS "+name)}console.log(tests.length+" deployment checks passed");
