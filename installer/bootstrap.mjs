@@ -407,8 +407,8 @@ function configureProjectStructure(p,profile,blueprint,state,owner){
 }
 
 
-export function workItemAudit(master,role,products){
- const rules=JSON.stringify({workflows:master.workflows.filter(w=>role.workflows.includes(w.key)).map(w=>({key:w.key,stages:w.stages.map(slug),terminal:slug(w.terminal)})),types:master.types.filter(t=>t.template&&role.forms.includes(t.template)).map(t=>slug(t.name)),products:products.map(p=>p.key)});
+export function workItemAudit(master,role,products,canonical=null){
+ const rules=JSON.stringify(canonical?.rules??{workflows:master.workflows.filter(w=>role.workflows.includes(w.key)).map(w=>({key:w.key,stages:w.stages.map(slug),terminal:slug(w.terminal)})),types:master.types.filter(t=>t.template&&role.forms.includes(t.template)).map(t=>slug(t.name)),products:products.map(p=>p.key)});
  const code=[
  "const {execFileSync}=require('node:child_process');",
  "const rules="+rules+";",
@@ -416,15 +416,26 @@ export function workItemAudit(master,role,products){
  "if(!/^[1-9][0-9]{0,9}$/.test(n))throw Error('Invalid issue number');",
  "const issue=JSON.parse(execFileSync('gh',['api','--hostname','github.com','--method','GET','repos/'+process.env.GITHUB_REPOSITORY+'/issues/'+n],{encoding:'utf8',maxBuffer:8*1024*1024}));",
  "if(issue.pull_request)throw Error('Expected an issue, not a pull request');",
+ ...(canonical?[canonical.validator+";","auditSnapshot(issue,rules);"]:[
  "const names=issue.labels.map(l=>l.name);",
  "const group=p=>names.filter(x=>x.startsWith(p+':')).map(x=>x.slice(p.length+1));",
  "const w=group('workflow'),s=group('stage'),t=group('type'),p=group('product');",
  "const wf=rules.workflows.find(x=>x.key===w[0]);",
  "if(w.length!==1||!wf||s.length!==1||!wf.stages.includes(s[0])||t.length!==1||!rules.types.includes(t[0])||p.length>1||p.some(x=>!rules.products.includes(x)))throw Error('Canonical label validation failed');",
- "if((issue.state==='closed')!==(s[0]===wf.terminal))throw Error('Issue state does not match terminal stage');",
+ "if((issue.state==='closed')!==(s[0]===wf.terminal))throw Error('Issue state does not match terminal stage');"]),
  "console.log('PASS: canonical work-item labels and issue state');"
  ].join("\n");
  return "name: Audit AIO Work Item\non:\n  workflow_dispatch:\n    inputs:\n      issue_number:\n        description: Issue number\n        required: true\n        type: string\npermissions:\n  issues: read\njobs:\n  audit:\n    if: github.event.repository.private == true && github.ref_name == github.event.repository.default_branch\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    env:\n      GH_TOKEN: "+'${{ github.token }}'+"\n      ISSUE_NUMBER: "+'${{ inputs.issue_number }}'+"\n    steps:\n      - name: Check issue labels (read-only)\n        shell: bash\n        run: |\n          node <<'AIO_AUDIT'\n"+code.split("\n").map(x=>"          "+x).join("\n")+"\n          AIO_AUDIT\n";
+}
+// Old immutable source pins retain their exact generated assets. New source pins
+// containing the reviewed canonical module use the common policy instead.
+export function repositoryPolicyAssets(plan,role,r){
+ const products=plan.company.products.filter(p=>p.repositoryKeys.includes(r.key));
+ if(!plan.canonical)return {labels:desiredLabels(plan.master,role,products),audit:workItemAudit(plan.master,role,products)};
+ const {module,policy}=plan.canonical;
+ const labels=module.labelsFor(plan.master,plan.company,role,r.key,policy).map(l=>({...l,color:l.color.toLowerCase()}));
+ const rules=module.auditRules(plan.master,plan.company,role,r.key,policy);
+ return {labels,audit:workItemAudit(plan.master,role,products,{rules,validator:module.auditSnapshot.toString()})};
 }
 function preflightDeployment(o,bootstrap,plan,state){
  const org=o.organization;
@@ -491,11 +502,12 @@ function deployCompany(o,bootstrap,files,plan,state){
   const dest=org+"/"+r.name,assets=new Map();
   assets.set("AIO-ROLE.md",files.get("starter/repository-roles/"+r.role+"/README.md"));
   assets.set("AIO-CHECKLISTS.md",files.get("starter/checklists.md"));
-  assets.set(".github/workflows/aio-audit-work-item.yml",workItemAudit(master,role,company.products.filter(p=>p.repositoryKeys.includes(r.key))));
+  const policyAssets=repositoryPolicyAssets(plan,role,r);
+  assets.set(".github/workflows/aio-audit-work-item.yml",policyAssets.audit);
   for(const form of role.forms)assets.set(".github/ISSUE_TEMPLATE/"+form+".yml",files.get("starter/issue-forms/"+form+".yml"));
   for(const [p,c] of assets)assert(typeof c==="string","Missing starter: "+p);
   installFiles(dest,current,assets);
-  configureLabels(dest,desiredLabels(master,role,company.products.filter(p=>p.repositoryKeys.includes(r.key))));
+  configureLabels(dest,policyAssets.labels);
   // Grant only blueprint permissions to the explicitly created, empty role teams.
   // Never grant access to a preexisting team or individual.
   for(const [key,permission] of Object.entries(role.access)){
@@ -583,7 +595,7 @@ function resetInventory(o,bootstrap,plan,state,files){
   const releases=listRest("repos/"+target+"/releases");
   const role=plan.blueprint.repositoryRoles.find(x=>x.key===state.data.repositories[r.key].role);
   assert(role&&role.key===plan.company.repositories.find(d=>d.key===r.key).role,"Unknown or changed registered repository role");
-  const expected=new Map([["README.md","# "+r.name+"\nAll-in-One Workspace | "+role.description+"\n"],["AIO-ROLE.md",files.get("starter/repository-roles/"+role.key+"/README.md")],["AIO-CHECKLISTS.md",files.get("starter/checklists.md")],[".github/workflows/aio-audit-work-item.yml",workItemAudit(plan.master,role,plan.company.products.filter(p=>p.repositoryKeys.includes(r.key)))]]);
+  const expected=new Map([["README.md","# "+r.name+"\nAll-in-One Workspace | "+role.description+"\n"],["AIO-ROLE.md",files.get("starter/repository-roles/"+role.key+"/README.md")],["AIO-CHECKLISTS.md",files.get("starter/checklists.md")],[".github/workflows/aio-audit-work-item.yml",repositoryPolicyAssets(plan,role,plan.company.repositories.find(d=>d.key===r.key)).audit]]);
   for(const form of role.forms)expected.set(".github/ISSUE_TEMPLATE/"+form+".yml",files.get("starter/issue-forms/"+form+".yml"));
   const currentTree=treeMap(target,head.tree.sha);
   if(currentTree.size!==expected.size||[...expected].some(([path,content])=>typeof content!=="string"||currentTree.get(path)!==blobSha(content)))blockers.push("Repository contents differ from installed sample: "+r.name);
@@ -718,7 +730,21 @@ async function main(){
  const resetting=o.reset||o.redeploy;
  let state=(o.deploy||resetting)&&bootstrap?readState(o,bootstrap):null;
  const deployment=(o.deploy||resetting)?companyPlan(files,o):null;
- if(deployment)validateDeploymentAssets(files,deployment);
+ if(deployment){
+  validateDeploymentAssets(files,deployment);
+  if(files.has("tools/canonical-policy.mjs")){
+   const policy=JSON.parse(files.get("config/business-rules.json"));
+   assert(policy.compatibleTemplateVersion===deployment.master.templateVersion,"Canonical policy version mismatch");
+   // readSource already verifies each UTF-8 blob against the selected immutable Git commit.
+   const module=await import("data:text/javascript;base64,"+Buffer.from(files.get("tools/canonical-policy.mjs"),"utf8").toString("base64"));
+   deployment.canonical={module,policy};
+   for(const r of deployment.company.repositories){
+    const role=deployment.blueprint.repositoryRoles.find(x=>x.key===r.role);
+    assert(Array.isArray(policy.roleAllowedTypes[role.key]),"Missing canonical role policy");
+    if(role.key!=="company-config")repositoryPolicyAssets(deployment,role,r);
+   }
+  }
+ }
  if(resetting){await runReset(o,bootstrap,files,deployment,state);return}
  if(state){
   for(const r of deployment.company.repositories.filter(r=>r.role!=="company-config")){const found=bindCheck(repos,state.data.repositories,r.key,r.name,x=>x.id);if(found)verifyPrivateRepo(api("repos/"+o.organization+"/"+r.name),o,r.name,state.data.repositories[r.key])}
