@@ -43,6 +43,10 @@ jobs:
         run: node tools/test-canonical-automation.mjs
       - name: Canonical company planning regression
         run: node tools/test-planner.mjs
+      - name: Additive label migration regression
+        run: node tools/test-additive-label-migration.mjs
+      - name: Label migration CLI syntax
+        run: node --check tools/run-label-migration.mjs
       - name: Project GraphQL CLI syntax
         run: node --check tools/run-project-projection.mjs
       - name: Product CLI example (offline only)
