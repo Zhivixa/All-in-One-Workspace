@@ -8,7 +8,7 @@ Start with the single command in the [Administrator Installation Guide](../docs/
 | [install.sh](install.sh) | Unix launcher |
 | [bootstrap.mjs](bootstrap.mjs) | Shared bootstrap and sample deployment engine |
 | [test-bootstrap.mjs](test-bootstrap.mjs) | 17 bootstrap policy checks |
-| [test-deployment.mjs](test-deployment.mjs) | 12 deployment policy checks |
+| [test-deployment.mjs](test-deployment.mjs) | 19 deployment policy and source/schema checks |
 
 ## Preview scope
 
@@ -18,8 +18,12 @@ The installer can set organization base permission to none only when unrelated r
 
 ## Advanced usage
 
-No options starts the interactive sample deployment. For explicit bootstrap-only plan/apply, provide the organization and native ID, optionally source commit, prefix, resume repository ID, apply and validation. Add -Deploy (PowerShell) or --deploy (Bash) with apply for the sample deployment. Never run simultaneous installers.
+No options starts the interactive sample deployment. For explicit bootstrap-only plan/apply, provide the organization and native ID, optionally source commit, prefix, resume repository ID, apply and validation. Add `-Deploy` (PowerShell) or `--deploy` (Bash) without apply for a full read-only preflight. The candidate engine checks template references, required starter assets, supported field/layout types, live Projects mutation availability, target identity and resource collisions before any deployment writes. Add apply only after reviewing that plan. Never run simultaneous installers.
 
-Run local tests from this directory: `node test-bootstrap.mjs` and `node test-deployment.mjs`. The 17 bootstrap checks previously passed in the authoring runtime using a stand-in hash; the 12 new deployment policy cases passed in the authoring JavaScript runtime. This does not verify PowerShell/MSI, Node.js runtime behavior, actual REST/GraphQL mutations or the new Actions. Keep the preview status until independently verified.
+Run local tests from this directory: `node test-bootstrap.mjs` and `node test-deployment.mjs`. The 17 bootstrap checks previously passed in the authoring runtime using a stand-in hash; the deployment suite now includes 19 cases, including validation of actual checked-in template assets. The candidate CI workflow exercises both suites on Windows, Ubuntu and macOS. Review actual CI conclusions; do not infer success from the workflow definition. This does not verify PowerShell/MSI, Node.js runtime behavior, actual REST/GraphQL mutations or the new Actions. Keep the preview status until independently verified.
 
 References: [GitHub Projects API](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects), [GitHub GraphQL Projects schema](https://docs.github.com/en/graphql/reference/projects), [Repository provisioning](../docs/repository-provisioning.md).
+
+## Finalization candidate
+
+The `installer-finalization` branch is a review and test candidate; the published launchers and pinned template source remain unchanged until acceptance. To exercise the candidate without creating resources, download and review this branch's `bootstrap.mjs` and run it with `node bootstrap.mjs --organization <sandbox-login> --organization-id <verified-id> --resume-repository-id <verified-bootstrap-id> --deploy` using a locally authorized GitHub CLI session. Omit the resume option only if the bootstrap repository does not exist. No `--apply` or `--run-validation` is needed for the preflight. The existing source pin must remain unchanged for an existing bootstrap. This is an API read-only test, not proof of successful deployment.
