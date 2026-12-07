@@ -1,8 +1,8 @@
-# All-in-One Workspace Assistant — 0.1.3 preview
+# All-in-One Workspace Assistant — 0.1.4 private pilot
 
 Skills-only companion to All-in-One Workspace Template 0.2.0. Select this Assistant and the standard GitHub plugin in ChatGPT. No custom MCP, hosted server, database, OpenAI API or per-user API token.
 
-Start with: “Inspect my GitHub organization and prepare a deployment plan without making changes.” Use the [acceptance guide](references/acceptance-guide.md) for engineering, management and support tests. Native project provisioning and privileged write Actions have not been validated. This is not a complete organization installer.
+Start with: “Inspect my GitHub organization and prepare a deployment plan without making changes.” Use the [acceptance guide](references/acceptance-guide.md) for engineering, management and support tests. Owner-operated native provisioning and Project projection are verified in a disposable sandbox; automatic privileged Actions and independent mobile acceptance remain pending. This is not a complete organization installer.
 
 Administrator-only setup: company owners configure and maintain any required protected Actions credentials. Ordinary users need only their own ChatGPT account, the supplied Assistant, normal standard GitHub sign-in and appropriate company permissions. No extra token. Full chat-only routine operation and independent-account distribution remain acceptance gates.
 
