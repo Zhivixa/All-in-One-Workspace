@@ -4,7 +4,7 @@
 |---|---|---|
 | 1 | ADR, mapping, role views, layered design, Mermaid diagrams | Authored |
 | 2 | Generic baseline JSON, six issue forms, five draft checklists | Starter authored |
-| 3 | Repository/Project definitions, role permissions and product catalog | v0.2.0 offline package; native deployment pending |
+| 3 | Repository/Project definitions, role permissions and product catalog | v0.2.0 preview; bootstrap validated; full native deployment pending |
 | 4 | Direct connector lifecycle and reporting POC | Pending |
 | 5 | Native event trigger and least-privilege Project projection POC | Pending |
 | 6 | Skills-only All-in-One Workspace Assistant and adapted command library | Pending |
@@ -46,3 +46,9 @@ The owner approved [administrator installation and user onboarding](administrato
 ## Repository provisioning starter
 
 The inactive company-owned starter now includes plan, metadata-only inspect and digest-bound apply modes, with 16 pure execution-context checks passed in the authoring runtime. Live runner execution, independent access/code review, actual API creation and all other deployment gates remain pending. See [Repository provisioning](repository-provisioning.md).
+
+## Installer finalization and platform acceptance
+
+The bootstrap configuration was installed in an independent disposable organization. The `Validate Company Template` workflow completed successfully, including offline planner, issue policy, repository provisioning, provisioning-context and fictional dry-run steps. This does not establish full native resource deployment. The shared candidate engine adds a read-only full deployment preflight and validates required template assets, references, field types, privacy constraints and the live Projects schema before writes. Seven new validation cases passed in the authoring JavaScript runtime; the candidate CI run is not yet certified.
+
+Windows PowerShell is the primary administrator-operated end-to-end test. Keep Linux/Ubuntu and macOS Bash scripts and installation documentation synchronized with the shared pinned engine, but defer full local installation and authentication testing for those platforms. Their pending status does not block Windows-only acceptance. Actual Windows preflight, full deployment, readback, repeat/resume, and separate reset/redeployment and security acceptance gates remain pending. Do not certify untested platforms or enable privileged credentials based on offline tests. The candidate is isolated from the published main branch until review.
