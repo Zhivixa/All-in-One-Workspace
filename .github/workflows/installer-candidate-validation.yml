@@ -35,6 +35,8 @@ jobs:
         run: node installer/test-bootstrap.mjs
       - name: Deployment policy and source tests
         run: node installer/test-deployment.mjs
+      - name: Universal product lifecycle planning tests
+        run: node tools/test-product-planner.mjs
       - name: Bash launcher syntax
         if: runner.os != 'Windows'
         shell: bash
