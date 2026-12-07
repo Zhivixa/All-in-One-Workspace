@@ -9,6 +9,10 @@ A public source repository does not automatically publish a plugin to the public
 ## Company template
 Create or select a company organization, review generic config and product catalog, create a protected admin execution location, configure company-owned credentials only if needed and validate target IDs/permissions. Review a dry-run before any apply. Do not copy or overwrite a deployed company's data, secrets, IDs or membership. Updates are explicit versioned migrations, with backup, drift review, approval and verification. The shared repository is the distribution source, never a runtime credential store.
 
+## Installer acceptance
+
+Windows PowerShell is the primary end-to-end acceptance platform. The Bash launcher for Linux/Ubuntu and macOS is maintained against the same pinned Node.js engine and documented, but real installation testing is deferred for these platforms. A Windows-only acceptance decision does not certify Linux/macOS. Use the [Administrator Installation Guide](administrator-installation.md#automated-installation-recommended) for the reviewed candidate commands and read-only preflight.
+
 ## Compatibility
 Template 0.2.0 and Assistant 0.1.3 are preview versions. Native Project deployment, elevated Actions and separate-account acceptance remain unverified. The ordinary user does not configure tokens; administrator fallback is required for unsupported or unverifiable actions.
 
