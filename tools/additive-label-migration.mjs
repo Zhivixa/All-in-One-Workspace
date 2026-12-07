@@ -31,14 +31,14 @@ export async function applyAdditiveMigration(preview,adapter){
  check(!preview.blockers.length,"Migration blocked");
  let expected=structuredClone(preview);
  const receipts=[];
- const read=async()=>{const p=await adapter.read();check(eq(p,expected),"Live migration inventory changed; stop and reconcile");return p};
+ const read=async(key)=>{const p=await adapter.read(key);check(eq(p,expected),"Live migration inventory changed; stop and reconcile");return p};
  await read();
  for(const r of preview.repositories)for(const label of r.add){
-  await read();
+  await read(r.key);
   // No automatic retry after ambiguous write.
   const result=await adapter.create(r,label);
   check(result&&/^[1-9][0-9]*$/.test(String(result.id))&&result.name===label.name&&result.color.toLowerCase()===label.color&&result.description===label.description,"Invalid create receipt; reconcile live state");
-  const next=await adapter.read(),er=expected.repositories.find(x=>x.id===r.id);
+  const next=await adapter.read(r.key),er=expected.repositories.find(x=>x.id===r.id);
   er.current=normalize([...er.current,result]);
   er.add=er.add.filter(x=>x.name!==label.name);expected.missing--;
   // Review remains unchanged because only a missing canonical label was added.
