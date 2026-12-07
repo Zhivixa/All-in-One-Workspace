@@ -24,7 +24,7 @@ Approved = agreed requirement; Implemented = source exists; Verified = explicit 
 | --- | --- | --- | --- |
 | P1-01 | Shared installer and launchers | Verified (initial Windows deployment; offline cross-platform CI) | Keep current pinned source for resume. Linux/macOS live tests deferred. |
 | P1-02 | Repeat full deployment | Verified resource idempotency on Windows | Operator rerun completed with 10 repositories, 4 teams, 8 Projects; registry blob and all IDs unchanged. Repeat writes/dispatches are not claimed to be zero. |
-| P1-03 | Safe reset and redeployment | Pending | Design manifest-bound plan with explicit scope, backups, dependency order, separate destructive confirmation and readback; never delete unrelated resources. Test only in disposable environment after approval. |
+| P1-03 | Safe reset and redeployment | Implemented candidate; live tests pending | Design manifest-bound plan with explicit scope, backups, dependency order, separate destructive confirmation and readback; never delete unrelated resources. Test only in disposable environment after approval. |
 | P1-04 | Direct connector issue lifecycle | Verified for owner-operated software fixture | Create/update/stage/close/reopen readback passed. Run actual installed read-only audit Action next; validate additional workflows, negative cases and roles. |
 | P1-05 | Native Project projection and work automation | Pending | Prove trustworthy actor, trigger delivery, least privilege, authorized Project writes, idempotency and verification. No privileged credentials before review. |
 | P1-06 | Universal customizable product provisioning | Approved design; implementation acceptance pending | Verify authoritative template definition, product feature toggles and native resource creation/update without duplicating shared resources. |
@@ -39,3 +39,5 @@ P1-02 passed resource-idempotency acceptance. The operator dispatched the P1-04 
 ## Change control
 
 Use reviewed immutable source pins for deployment. Keep public documents generic and store environment-specific evidence privately. Do not modify production organizations while testing. Do not merge or certify the candidate merely because one deployment succeeded.
+
+Reset/redeploy candidate is integrated into the shared engine and both launchers. The next reset test must be a read-only preview; actual deletion requires separate operator confirmation after review. Audit run was still queued when checked. Do not claim success from an email notification or a dispatch receipt alone.
