@@ -6,25 +6,87 @@ Follow the steps in order for each company. Replace `<company>` with the company
 
 ## Automated installation (recommended)
 
-The installer is designed to automate the manual installation steps below. Run one command, sign in to GitHub, enter your organization name, and confirm installation. ChatGPT is not required.
+**Installer finalization candidate (preview):** the commands below use the reviewed candidate launcher revision, not the current default-branch installer. No production release is implied.
 
-### Windows — PowerShell
+The same version-pinned installer supports three lifecycle operations: **Install / Resume**, **Reset**, and **Redeployment**. ChatGPT is not required. Use an authorized organization owner account. Review the pinned launcher before execution. These commands are alternatives, not a sequence to paste and run together.
+
+| Operation | PowerShell | Bash | Effect |
+| --- | --- | --- | --- |
+| Install / Resume | No arguments | No arguments | Interactive installation or resume; exact target confirmation required. |
+| Reset | `-Reset` | `--reset` | Preview removal of registered disposable sample resources; apply is separate. |
+| Redeployment | `-Redeploy` | `--redeploy` | Preview removal and fresh installation of registered disposable sample resources; apply is separate. |
+
+### Windows — PowerShell (primary acceptance platform)
+
+Use Windows PowerShell 5.1 or later on Windows. All three examples download the identical reviewed launcher revision. The launcher checks Node.js and GitHub CLI prerequisites. Run only the block for the operation you intend.
+
+#### 1. Install / Resume
+
+The interactive installer guides GitHub sign-in, organization selection, explicit binding to an existing `company-config` repository when applicable, deployment preview, and target confirmation. Initial installation and resume use the same command.
 
 ```powershell
-$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/e0b00d441a13f73c643dee1ce5495de097137602/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p
+$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/cc9083b464605899b7878227630c28ef7ea42565/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p
 ```
 
-### Linux / Ubuntu / macOS — Bash
+#### 2. Reset
+
+Reset is restricted to disposable organizations whose login ends in `-sandbox` and the `aio-poc-` prefix. It preserves the organization and `company-config`, and removes only the registered sample Projects, repositories and teams. The following is a **read-only preview**. Replace all three example values with independently verified target values; authenticate GitHub CLI as the organization owner first.
+
+```powershell
+$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/cc9083b464605899b7878227630c28ef7ea42565/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p -Organization 'example-sandbox' -OrganizationId '<verified-org-id>' -ResumeRepositoryId '<verified-repo-id>' -Reset
+```
+
+Expected preview result: `PLAN ONLY: no resources changed.` Review every listed resource and blocker. If the only member of a managed team is the authenticated organization owner, the optional `-AllowOwnerOnlyTeams` switch can explicitly include that membership in the deletion plan; other members remain blockers. Repeat the preview with the same options before applying.
+
+**Destructive execution — only after backup, successful acceptance review, no blockers, and explicit administrator approval:**
+
+```powershell
+& $p -Organization 'example-sandbox' -OrganizationId '<verified-org-id>' -ResumeRepositoryId '<verified-repo-id>' -Reset -Apply
+```
+
+Use the same downloaded launcher and target values as in the reviewed preview; if the preview included `-AllowOwnerOnlyTeams`, include it here too. The installer requests a digest-bound confirmation and repository-deletion authorization. Stop if the plan changes. On success it reports `RESET VERIFIED: bootstrap preserved; sample resources removed.` The local journal is not a full restorable backup. Partial failure requires manual reconciliation; do not blindly retry.
+
+#### 3. Redeployment
+
+Redeployment is an alternative to Reset followed by a separate Install. Start with a complete existing installation, not an already reset installation. It removes the same registered sample resources and creates fresh ones from the same pinned template. Newly created resources have new native IDs. The organization and bootstrap remain intact.
+
+```powershell
+$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/cc9083b464605899b7878227630c28ef7ea42565/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p -Organization 'example-sandbox' -OrganizationId '<verified-org-id>' -ResumeRepositoryId '<verified-repo-id>' -Redeploy
+```
+
+This is a read-only preview. Review the plan and resolve blockers first. **Destructive execution — only after backup, successful acceptance review, no blockers, and explicit administrator approval:**
+
+```powershell
+& $p -Organization 'example-sandbox' -OrganizationId '<verified-org-id>' -ResumeRepositoryId '<verified-repo-id>' -Redeploy -Apply
+```
+
+Use the same reviewed options, including `-AllowOwnerOnlyTeams` only if explicitly reviewed. After an independent reset has already succeeded, use Install / Resume instead of Redeploy to recreate the sample resources. Verify the new registry and resource counts. Do not run simultaneous installers.
+
+### Linux / Ubuntu / macOS — Bash (live testing deferred)
+
+The Bash launcher uses the same pinned engine. The following commands are maintained for platform parity; full live Unix installation, authentication, reset and redeployment are not yet certified. Download and review the launcher first. Run the selected operation independently; replace the placeholders for advanced modes and authenticate GitHub CLI first.
 
 ```bash
-f="$(mktemp)" && curl -fsSL 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/e0b00d441a13f73c643dee1ce5495de097137602/installer/install.sh' -o "$f" && bash "$f"
+f="$(mktemp)" && curl -fsSL 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/cc9083b464605899b7878227630c28ef7ea42565/installer/install.sh' -o "$f"
 ```
 
-The installer checks prerequisites, authenticates GitHub, and deploys the sample workspace: repositories, teams, Projects, fields, views, issue forms and validation Actions.
+| Operation | Command |
+| --- | --- |
+| Install / Resume | `bash "$f"` |
+| Reset preview | `bash "$f" --organization 'example-sandbox' --organization-id '<verified-org-id>' --resume-repository-id '<verified-repo-id>' --reset` |
+| Redeployment preview | `bash "$f" --organization 'example-sandbox' --organization-id '<verified-org-id>' --resume-repository-id '<verified-repo-id>' --redeploy` |
 
-**Preview:** extended deployment is not yet live-tested. View filters/grouping, Project access and privileged Actions still require review. Complete the remaining manual steps below.
+Only after the same backup, blocker review, acceptance and explicit authorization described for PowerShell, append `--apply` to the reviewed reset or redeployment command. The optional equivalent of `-AllowOwnerOnlyTeams` is `--allow-owner-only-teams`. If the package manager supplies outdated tools, use supported versions from the official vendors. Remove the temporary launcher when finished.
 
-[Review installer source and troubleshooting](../installer/).
+### Optional read-only full deployment preflight
+
+After GitHub CLI authentication with the required scopes, use `& $p -Organization '<company>' -OrganizationId '<verified-org-id>' -Deploy` in PowerShell or `bash "$f" --organization '<company>' --organization-id '<verified-org-id>' --deploy` in Bash. If `company-config` already exists, add the verified `-ResumeRepositoryId '<verified-repo-id>'` or `--resume-repository-id '<verified-repo-id>'`. Do not supply apply or run-validation for preflight. Prerequisite installation may still modify the local computer with operator approval; the GitHub plan does not write resources. Retain the same template source pin for resume.
+
+### Acceptance status and safety
+
+Initial Windows installation and repeated resource idempotency passed. Windows reset preview passed and correctly reported active Actions and team memberships. The owner-only option is implemented but its live preview and destructive acceptance remain pending; the queued audit must be reviewed. Reset and redeployment apply commands are documented for eventual authorized use, not permission to execute them now. Linux/macOS live testing is deferred. Production installation, privileged automation, and independent-role acceptance remain subject to the delivery plan.
+
+[Candidate installer reference and troubleshooting](https://github.com/Zhivixa/All-in-One-Workspace/tree/installer-finalization/installer) · [Project state](https://github.com/Zhivixa/All-in-One-Workspace/blob/installer-finalization/docs/project-state.md) · [Acceptance records](https://github.com/Zhivixa/All-in-One-Workspace/blob/installer-finalization/docs/acceptance-records.md)
 
 ---
 
