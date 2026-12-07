@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "channel": "preview",
   "templateVersion": "0.2.0",
-  "assistantVersion": "0.1.2",
+  "assistantVersion": "0.1.3",
   "publicReleaseApproved": true,
-  "repository": "Zhivixa/Master-Template",
+  "repository": "Zhivixa/All-in-One-Workspace",
   "liveDeploymentVerified": false
 }

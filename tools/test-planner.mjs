@@ -30,6 +30,6 @@ function runTests(master,blueprint,company,inventory,registry,policy){
  test("Invalid role policy rejected",()=>{const x=clone(policy);x.roleAllowedTypes.software.push("Invalid Type");rejects(()=>plan(master,blueprint,company,inventory,registry,x),"Invalid role/type policy")});
  return results;
 }
-const results=runTests(read("../config/master-template.json"),read("../config/company-blueprint.json"),read("../examples/company.example.json"),read("../examples/inventory.example.json"),read("../examples/registry.example.json"),read("../config/business-rules.json"));
+const results=runTests(read("../config/workspace-template.json"),read("../config/company-blueprint.json"),read("../examples/company.example.json"),read("../examples/inventory.example.json"),read("../examples/registry.example.json"),read("../config/business-rules.json"));
 console.log(JSON.stringify(results,null,2));
 if(results.some(x=>!x.pass))process.exitCode=1;

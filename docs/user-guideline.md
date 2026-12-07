@@ -2,7 +2,7 @@
 
 **Start with a conversation, not a new application to learn.**
 
-Master Company Assistant AI helps you understand and work with company GitHub records in natural language. It adapts explanations to your responsibilities, but actual GitHub permissions determine what you can see and change.
+All-in-One Workspace Assistant helps you understand and work with company GitHub records in natural language. It adapts explanations to your responsibilities, but actual GitHub permissions determine what you can see and change.
 
 ## 1. Get started
 
@@ -10,7 +10,7 @@ Master Company Assistant AI helps you understand and work with company GitHub re
 | --- | --- | --- |
 | 1. Your accounts | GitHub invitation; ChatGPT | Accept the company's invitation with your own GitHub account. Sign in to your own ChatGPT account or provided workspace. |
 | 2. Connect GitHub | ChatGPT → Plugins → GitHub → Connect | Complete normal sign-in and authorization. Ask the administrator for organization approval if needed. Never paste a token or use someone else's account. |
-| 3. Select Assistant | ChatGPT → Plugins | Select the company-distributed Master Company Assistant AI through a supported install path. Confirm the approved version; if unavailable, ask the administrator. |
+| 3. Select Assistant | ChatGPT → Plugins | Select the company-distributed All-in-One Workspace Assistant through a supported install path. Confirm the approved version; if unavailable, ask the administrator. |
 | 4. Choose company | New ChatGPT conversation | Ask: “Inspect my authorized repositories in my company without making changes.” Confirm the correct organization, especially if you belong to more than one. |
 | 5. Learn or work | Same conversation | Ask for a guided introduction, a demonstration with fictional data, or an actual task. Verify returned records and links. |
 

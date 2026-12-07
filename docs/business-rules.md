@@ -15,7 +15,7 @@ Status: initial executable offline policy, aligned with the ClickUp master seman
 - Read issue, current labels, state, repository role and current catalog before every write. Check target company and IDs. Never add a duplicate issue just to show it in a second Project.
 - Use exactly one workflow, stage and logical type label; at most one primary product label. A shared component issue can be product-neutral and associated through the catalog. If labels conflict or native open/closed state disagrees, report drift instead of guessing.
 - Select the role and workflow according to the owning repository. Preserve unrelated labels. Native issue state is open until terminal stage; support Resolved is still open. Reopen only with an explicit reason and an allowed transition.
-- Apply exact transition graph in [master-template.json](../config/master-template.json); conditional stages are optional. Evidence flags are inputs to a proposed plan, not proof; Assistant must read actual evidence and verify authorization before writing.
+- Apply exact transition graph in [workspace-template.json](../config/workspace-template.json); conditional stages are optional. Evidence flags are inputs to a proposed plan, not proof; Assistant must read actual evidence and verify authorization before writing.
 - Follow minimum necessary access. Customer contact details live only in restricted support records. Level 2 handoff uses sanitized engineering work and preserves original ticket ownership. If support lacks access to source repo, an authorized engineering person or approved scoped process must create/link the work.
 - Company reports deduplicate by issue node ID, disclose inaccessible records and avoid copying restricted information.
 

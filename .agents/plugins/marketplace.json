@@ -1,14 +1,14 @@
 {
   "name": "zhivixa-company-master",
   "interface": {
-    "displayName": "Zhivixa Company Master"
+    "displayName": "All-in-One Workspace"
   },
   "plugins": [
     {
       "name": "master-company-assistant",
       "source": {
         "source": "local",
-        "path": "./plugins/master-company-assistant"
+        "path": "./plugins/aio-workspace-assistant"
       }
     }
   ]

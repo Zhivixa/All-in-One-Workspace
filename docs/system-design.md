@@ -59,8 +59,8 @@ flowchart TD
 | View / Dashboard | Project view / Insights / authorized report |
 | Document Center | Private documentation repository; technical docs beside code |
 | Attachments | Issue attachments, repository assets or Git LFS |
-| Master Template | Versioned definitions, repository starters, Project settings and deployment instructions |
-| AI Assistant | Skills-only Master Company Assistant AI |
+| All-in-One Workspace | Versioned definitions, repository starters, Project settings and deployment instructions |
+| AI Assistant | Skills-only All-in-One Workspace Assistant |
 | Automation | Native Project workflows and GitHub Actions |
 
 ## Six workflows
@@ -72,7 +72,7 @@ flowchart TD
 - **Hardware Engineering:** Backlog → To Do → Design → Design Review → Prototyping → Testing → Done
 - **Manufacturing:** Planned → Ready → In Production → Quality Control → Rework → Completed
 
-Waiting, On Hold and Rework are conditional; waiting states are alternatives, not a mandatory sequence. Failed review/test returns to the appropriate active stage. Rework returns to Quality Control. Close only with evidence. Support Resolved remains open until confirmation and Closed. Reopen existing issues with a reason. [Machine-readable stage and transition baseline](../config/master-template.json) contains proposed transition edges, to validate before enforcement.
+Waiting, On Hold and Rework are conditional; waiting states are alternatives, not a mandatory sequence. Failed review/test returns to the appropriate active stage. Rework returns to Quality Control. Close only with evidence. Support Resolved remains open until confirmation and Closed. Reopen existing issues with a reason. [Machine-readable stage and transition baseline](../config/workspace-template.json) contains proposed transition edges, to validate before enforcement.
 
 ## Types and templates
 

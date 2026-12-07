@@ -5,7 +5,7 @@ For maintainers and implementation teams. Start with [Fundamentals](fundamentals
 | Topic | Reference |
 | --- | --- |
 | Architecture | [System design](system-design.md) · [Company domain model](company-domain-model.md) · [Standard integration ADR](adr-001-standard-github-integration.md) |
-| Configuration | [Template as Code](template-as-code.md) · [Company blueprint](../config/company-blueprint.json) · [Master configuration](../config/master-template.json) |
+| Configuration | [Template as Code](template-as-code.md) · [Company blueprint](../config/company-blueprint.json) · [Master configuration](../config/workspace-template.json) |
 | Business rules | [Business rules](business-rules.md) · [Operation catalog](../config/operation-catalog.json) |
 | Deployment | [Company deployment](company-template-deployment.md) · [Repository provisioning](repository-provisioning.md) · [Installation and updates](installation-and-updates.md) |
 | Automation | [Action design](action-design.md) · [Security](automation-and-security.md) |

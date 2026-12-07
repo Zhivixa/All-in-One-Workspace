@@ -1,6 +1,6 @@
 # Public distribution repository governance
 
-Canonical source: https://github.com/Zhivixa/Master-Template
+Canonical source: https://github.com/Zhivixa/All-in-One-Workspace
 
 ## Public read, restricted write
 

@@ -4,7 +4,7 @@ Status: offline planning package, not a deployed company template. No external s
 
 | Artifact | Responsibility |
 |---|---|
-| [Master](../config/master-template.json) | Six workflows, 12 logical issue types, eight documented fields, 11 views, six issue forms, five checklists |
+| [Master](../config/workspace-template.json) | Six workflows, 12 logical issue types, eight documented fields, 11 views, six issue forms, five checklists |
 | [Blueprint](../config/company-blueprint.json) | Eleven repository roles, four team profiles (three user groups and administrators), six workflow Project profiles and one reporting profile, privacy policy |
 | [Company catalog](../examples/company.example.json) | Fictional two-product example with shared code and multiple Projects |
 | [Inventory](../examples/inventory.example.json) | Explicitly incomplete fictional inventory |

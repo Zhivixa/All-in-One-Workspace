@@ -14,7 +14,7 @@ function validateManifest(manifest,blueprint){
   keys.add(r.key);names.add(r.name.toLowerCase());
  }
  for(const [key,id] of Object.entries(manifest.bindings)){check(keys.has(key)&&typeof id==="string"&&/^[0-9]+$/.test(id)&&!ids.has(id),"Invalid binding");ids.add(id)}
- return manifest.repositories.map(r=>({key:r.key,name:r.name,role:r.role,boundId:Object.hasOwn(manifest.bindings,r.key)?manifest.bindings[r.key]:null,body:{name:r.name,description:"Company Master POC | "+roles.get(r.role).description,private:true,auto_init:true,has_issues:true,has_wiki:false}}));
+ return manifest.repositories.map(r=>({key:r.key,name:r.name,role:r.role,boundId:Object.hasOwn(manifest.bindings,r.key)?manifest.bindings[r.key]:null,body:{name:r.name,description:"All-in-One Workspace POC | "+roles.get(r.role).description,private:true,auto_init:true,has_issues:true,has_wiki:false}}));
 }
 
 function verifyRepository(data,manifest,entry){

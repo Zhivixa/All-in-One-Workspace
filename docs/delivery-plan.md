@@ -7,7 +7,7 @@
 | 3 | Repository/Project definitions, role permissions and product catalog | v0.2.0 offline package; native deployment pending |
 | 4 | Direct connector lifecycle and reporting POC | Pending |
 | 5 | Native event trigger and least-privilege Project projection POC | Pending |
-| 6 | Skills-only Master Company Assistant AI and adapted command library | Pending |
+| 6 | Skills-only All-in-One Workspace Assistant and adapted command library | Pending |
 | 7 | Independent deployment, Free-plan/role/device validation | Pending |
 | 8 | Optional migration and ClickUp retirement | Pending approval after acceptance |
 
@@ -37,7 +37,7 @@ Starter files are not deployed native Projects, Actions or repositories. No repo
 
 ## Assistant preview
 
-The 13-skill Assistant 0.1.2 source and acceptance guide are included. The guided-tour skill teaches role-specific concepts and administrator/user onboarding from the public documentation; actual guided behavior remains unverified. Live testing, actual role/device validation, and write Actions remain pending. A manual offline validation Action starter is included.
+The 13-skill Assistant 0.1.3 source and acceptance guide are included. The guided-tour skill teaches role-specific concepts and administrator/user onboarding from the public documentation; actual guided behavior remains unverified. Live testing, actual role/device validation, and write Actions remain pending. A manual offline validation Action starter is included.
 
 ## Administrator-only credentials acceptance requirement
 

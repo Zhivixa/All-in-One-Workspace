@@ -17,7 +17,7 @@ flowchart TD
   T["Technical / engineering"] --> U["ChatGPT web / desktop / mobile"]
   M["Management"] --> U
   B["Business / support / staff"] --> U
-  U --> A["Master Company Assistant AI: skills and business rules"]
+  U --> A["All-in-One Workspace Assistant: skills and business rules"]
   A --> G["Standard GitHub plugin: authenticated supported tools"]
   G --> N["GitHub native operations: issues / files / PRs"]
   G --> E["Allowed GitHub event"]
@@ -73,7 +73,7 @@ Triage permits issue management without code write but does not hide readable so
 
 ## Administrator-only setup and ordinary-user access
 
-Company administrators own installation, configuration, credentials, permissions and maintenance. Every ordinary user (engineering, management, business/support) uses their own ChatGPT account, installs or receives Master Company Assistant AI, and connects the standard GitHub plugin using normal GitHub sign-in/authorization. Users must have the appropriate company membership and resource permissions. No user is required to create, paste, copy, store, configure or renew a personal API token, App private key, installation token, Actions secret, custom MCP connection, CLI or OpenAI API key. Normal connector authorization or organization approval may still be required.
+Company administrators own installation, configuration, credentials, permissions and maintenance. Every ordinary user (engineering, management, business/support) uses their own ChatGPT account, installs or receives All-in-One Workspace Assistant, and connects the standard GitHub plugin using normal GitHub sign-in/authorization. Users must have the appropriate company membership and resource permissions. No user is required to create, paste, copy, store, configure or renew a personal API token, App private key, installation token, Actions secret, custom MCP connection, CLI or OpenAI API key. Normal connector authorization or organization approval may still be required.
 
 A company-specific administrator-controlled private automation repository is the default production ownership boundary. The public distribution repository is not a shared cross-company credential store and must not host company credentials. Each company owns its dedicated GitHub App installation (when required), scoped permissions and protected Actions credentials. Short-lived installation tokens are minted inside the approved workflow and never returned to users or Assistant. Administrators maintain/rotate credentials and review permissions as needed; initial setup does not guarantee credentials never expire.
 

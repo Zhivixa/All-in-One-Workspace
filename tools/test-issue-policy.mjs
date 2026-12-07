@@ -26,6 +26,6 @@ function runPolicyTests(master,blueprint,policy){
  test("Manufacturing rework returns to quality control",()=>{const v=clone(x);v.repositoryRole="manufacturing";v.workflowKey="manufacturing";v.issue.labels=["workflow:manufacturing","stage:rework","type:bug"];v.target="Quality Control";ensure(validateTransition(master,blueprint,policy,v).decision==="PROPOSE_TRANSITION","Rework invalid")});
  return results;
 }
-const results = runPolicyTests(read("../config/master-template.json"), read("../config/company-blueprint.json"), read("../config/business-rules.json"));
+const results = runPolicyTests(read("../config/workspace-template.json"), read("../config/company-blueprint.json"), read("../config/business-rules.json"));
 console.log(JSON.stringify(results,null,2));
 if(results.some(x=>!x.pass))process.exitCode=1;

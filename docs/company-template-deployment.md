@@ -1,10 +1,10 @@
-# Company Master Template — native template composition and deployment
+# All-in-One Workspace Template — native template composition and deployment
 
 Status: proposed deployment design; no native resources have been created by this document. Research baseline: GitHub official documentation reviewed 2026-12-07.
 
 ## 1. Native capabilities and boundaries
 
-GitHub documents creation of an organization from scratch, repository templates, organization Project templates, issue/PR templates and organization workflow templates. No documented native full-Organization template equivalent to ClickUp's complete Space template was found. A company master is therefore a versioned composition of native templates plus an explicit provisioning/validation procedure, not a new GitHub object.
+GitHub documents creation of an organization from scratch, repository templates, organization Project templates, issue/PR templates and organization workflow templates. No documented native full-Organization template equivalent to ClickUp's complete Space template was found. A workspace template is therefore a versioned composition of native templates plus an explicit provisioning/validation procedure, not a new GitHub object.
 
 | Native mechanism | Copies / provides | Not automatically copied / limitations |
 |---|---|---|
@@ -21,7 +21,7 @@ The central Zhivixa source contains the generic, versioned business configuratio
 
 ```mermaid
 flowchart TD
-  Z["Zhivixa: versioned Company Master Package"] --> C["Company schema and product catalog"]
+  Z["Zhivixa: versioned Workspace Package"] --> C["Company schema and product catalog"]
   Z --> R["Repository template assets"]
   Z --> P["Six Project workflow definitions"]
   Z --> I["Issue forms and checklist content"]
@@ -86,7 +86,7 @@ Validate clean target Organization on GitHub Free, including a second independen
 
 ## Administrator-only setup and ordinary-user access
 
-Company administrators own installation, configuration, credentials, permissions and maintenance. Every ordinary user (engineering, management, business/support) uses their own ChatGPT account, installs or receives Master Company Assistant AI, and connects the standard GitHub plugin using normal GitHub sign-in/authorization. Users must have the appropriate company membership and resource permissions. No user is required to create, paste, copy, store, configure or renew a personal API token, App private key, installation token, Actions secret, custom MCP connection, CLI or OpenAI API key. Normal connector authorization or organization approval may still be required.
+Company administrators own installation, configuration, credentials, permissions and maintenance. Every ordinary user (engineering, management, business/support) uses their own ChatGPT account, installs or receives All-in-One Workspace Assistant, and connects the standard GitHub plugin using normal GitHub sign-in/authorization. Users must have the appropriate company membership and resource permissions. No user is required to create, paste, copy, store, configure or renew a personal API token, App private key, installation token, Actions secret, custom MCP connection, CLI or OpenAI API key. Normal connector authorization or organization approval may still be required.
 
 A company-specific administrator-controlled private automation repository is the default production ownership boundary. The public distribution repository is not a shared cross-company credential store and must not host company credentials. Each company owns its dedicated GitHub App installation (when required), scoped permissions and protected Actions credentials. Short-lived installation tokens are minted inside the approved workflow and never returned to users or Assistant. Administrators maintain/rotate credentials and review permissions as needed; initial setup does not guarantee credentials never expire.
 
