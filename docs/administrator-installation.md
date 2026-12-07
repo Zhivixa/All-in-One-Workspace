@@ -6,11 +6,9 @@ Follow the steps in order for each company. Replace `<company>` with the company
 
 ## Automated installation (recommended)
 
-Install All-in-One Workspace directly from your own computer. No ChatGPT account or plugin is required. Use an existing GitHub organization and sign in as its owner.
+The installer is designed to automate the manual installation steps below. Run one command, sign in to GitHub, enter your organization name, and confirm installation. ChatGPT is not required.
 
 ### Windows — PowerShell
-
-Copy and run this single command in Windows PowerShell 5.1 or later:
 
 ```powershell
 $p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/57c0e6f77593f941282fb18f65b3cae55c264b63/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p
@@ -18,19 +16,15 @@ $p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.p
 
 ### Linux / Ubuntu / macOS — Bash
 
-Copy and run this single command in Bash (curl must be available):
-
 ```bash
 f="$(mktemp)" && curl -fsSL 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/57c0e6f77593f941282fb18f65b3cae55c264b63/installer/install.sh' -o "$f" && bash "$f"
 ```
 
-The installer automatically checks Node.js and GitHub CLI, offers to install or update missing prerequisites, opens GitHub authorization when needed, asks for the target organization, resolves its ID, presents the plan, and requests confirmation before changing GitHub. No manual variables, separate downloads or API tokens are required.
+The installer checks and installs missing prerequisites, authenticates GitHub, and prepares the workspace.
 
-**What you need to do:** answer the prompts and approve the correct organization. Review the pinned [PowerShell launcher](../installer/install.ps1), [Bash launcher](../installer/install.sh) and [shared engine](../installer/bootstrap.mjs) before execution. Do not bypass local execution policies. If the package manager is missing, its packages are too old, authorization is restricted, or a restart is required, the installer stops with instructions; resolve the issue and rerun the same command. Windows uses winget; Bash supports installed Homebrew, apt-get or dnf. Node.js 20+ and GitHub CLI 2.65+ are the minimum runtime checks; prefer supported LTS/current releases.
+**Preview:** currently automates initial repository and workflow setup. Complete the remaining manual steps below. Live installation testing is pending.
 
-**Current scope — bootstrap preview:** creates or verifies private `company-config`, installs reviewed files and two manual workflows, verifies file hashes and requests offline validation. Check the actual run in GitHub Actions. Existing resources require explicit verified ID approval; drift is refused. App registration, secrets, live sample repository creation, Projects, teams, reset and full acceptance remain pending. Complete the relevant manual security and deployment steps below before enabling privileged automation. ChatGPT is an optional interface only.
-
-The commands use a pinned revision rather than a moving branch. The interactive launchers and live installation have not yet been verified on real Windows/Linux systems. See [installer details](../installer/) for troubleshooting and advanced use.
+[Review installer source and troubleshooting](../installer/).
 
 ---
 
