@@ -29,7 +29,8 @@ async function main(){
  const {value:config,sha:configSha}=cfg("config/deployment/project-sync.json");
  const {value:baseRegistry,sha:registrySha}=cfg("config/deployment/installation-state.json");
  const master=cfg("config/workspace-template.json").value,blueprint=cfg("config/company-blueprint.json").value,policy=cfg("config/business-rules.json").value,baseCompany=cfg("examples/company.example.json").value;
- const gitTree=rest("repos/"+target+"/git/trees/"+commit+"?recursive=1");check(!gitTree.truncated,"Incomplete bootstrap tree");
+ const treeSha=rest("repos/"+target+"/git/commits/"+commit).tree.sha;
+ const gitTree=rest("repos/"+target+"/git/trees/"+treeSha+"?recursive=1");check(!gitTree.truncated,"Incomplete bootstrap tree");
  const overlay=gitTree.tree.some(x=>x.path===productStatePath)?cfg(productStatePath).value:null;
  const {company,registry}=effectiveProductState(baseCompany,baseRegistry,registrySha,overlay);
  check(config.organization===org&&config.organizationId===orgId&&config.bootstrapId===bootstrapId&&config.enabled===true&&typeof config.apply==="boolean"&&Array.isArray(config.grants)&&config.grants.length>0&&config.grants.length<=20,"Invalid or disabled administrator grant configuration");
