@@ -89,7 +89,11 @@ Issue #42 exists once in device-software. Both project memberships refer to it. 
 - Native issue relationships and dependency links are distinct from project membership. Use cross-repository issue references only when the caller is authorized, and do not claim a native dependency exists if only a text link was written.
 - Permissions govern visibility of private repository issues in projects. A management view is not a way to conceal code; use approved aggregate reports for users without repository access.
 
-## 5. Official reference
+## 5. Universal Product Template
+
+Every product uses a single [configurable Product Template](product-template.md). Product type supplies editable defaults. Components can be enabled or disabled over time, without changing the product key or deleting existing work. Store individual product records in the private company catalog. Provision resource changes only after authorized review; reuse verified shared resources. See the [template definition](../config/product-template.json) for the desired component settings.
+
+## 6. Official reference
 
 - [About Projects](https://docs.github.com/en/issues/planning-and-tracking-with-projects/learning-about-projects/about-projects)
 - [Adding items to a project](https://docs.github.com/en/issues/planning-and-tracking-with-projects/managing-items-in-your-project/adding-items-to-your-project)

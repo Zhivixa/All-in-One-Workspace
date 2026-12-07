@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "templateKey": "universal-product",
+  "templateVersion": "0.2.0",
+  "key": "sample-product",
+  "name": "Sample Product",
+  "description": "Fictional software product that may expand into hardware.",
+  "type": "software",
+  "status": "active",
+  "owner": null,
+  "components": {
+    "product-planning": true,
+    "epic-management": true,
+    "software-development": true,
+    "hardware-engineering": false,
+    "manufacturing": false,
+    "customer-support": true,
+    "documentation": true,
+    "release-management": true
+  },
+  "repositoryKeys": [
+    "sample-product",
+    "sample-software",
+    "shared-platform"
+  ],
+  "projectKeys": [
+    "software",
+    "epic",
+    "support",
+    "portfolio",
+    "sample-release"
+  ]
+}

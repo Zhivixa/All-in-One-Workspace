@@ -6,6 +6,7 @@ Status: offline planning package, not a deployed company template. No external s
 |---|---|
 | [Master](../config/workspace-template.json) | Six workflows, 12 logical issue types, eight documented fields, 11 views, six issue forms, five checklists |
 | [Blueprint](../config/company-blueprint.json) | Eleven repository roles, four team profiles (three user groups and administrators), six workflow Project profiles and one reporting profile, privacy policy |
+| [Universal Product Template](../config/product-template.json) | One editable component model for software, hardware, hybrid and service products; design only, live integration pending |
 | [Company catalog](../examples/company.example.json) | Fictional two-product example with shared code and multiple Projects |
 | [Inventory](../examples/inventory.example.json) | Explicitly incomplete fictional inventory |
 | [Registry](../examples/registry.example.json) | Company-scoped semantic keys and native resource IDs |

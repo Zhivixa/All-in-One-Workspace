@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "templateKey": "universal-product",
+  "templateVersion": "0.2.0",
+  "status": "approved-design-not-connected-to-live-provisioner",
+  "catalogPath": "catalog/products/{productKey}.json",
+  "productTypes": [
+    "software",
+    "hardware",
+    "hybrid",
+    "service"
+  ],
+  "components": [
+    {
+      "key": "product-planning",
+      "name": "Product Planning",
+      "repositoryRoles": [
+        "product-planning"
+      ],
+      "projectProfiles": [
+        "operations"
+      ]
+    },
+    {
+      "key": "epic-management",
+      "name": "Epic Management",
+      "repositoryRoles": [
+        "product-planning"
+      ],
+      "projectProfiles": [
+        "epic"
+      ]
+    },
+    {
+      "key": "software-development",
+      "name": "Software Development",
+      "repositoryRoles": [
+        "software"
+      ],
+      "projectProfiles": [
+        "software"
+      ]
+    },
+    {
+      "key": "hardware-engineering",
+      "name": "Hardware Engineering",
+      "repositoryRoles": [
+        "hardware"
+      ],
+      "projectProfiles": [
+        "hardware"
+      ]
+    },
+    {
+      "key": "manufacturing",
+      "name": "Manufacturing",
+      "repositoryRoles": [
+        "manufacturing"
+      ],
+      "projectProfiles": [
+        "manufacturing"
+      ]
+    },
+    {
+      "key": "customer-support",
+      "name": "Customer Support",
+      "repositoryRoles": [
+        "customer-support"
+      ],
+      "projectProfiles": [
+        "support"
+      ],
+      "sharing": "restricted-shared-or-dedicated"
+    },
+    {
+      "key": "documentation",
+      "name": "Documentation",
+      "repositoryRoles": [
+        "documentation"
+      ],
+      "projectProfiles": []
+    },
+    {
+      "key": "release-management",
+      "name": "Release Management",
+      "repositoryRoles": [
+        "product-planning"
+      ],
+      "projectProfiles": [
+        "portfolio"
+      ]
+    }
+  ],
+  "typeDefaults": {
+    "software": {
+      "product-planning": true,
+      "epic-management": true,
+      "software-development": true,
+      "hardware-engineering": false,
+      "manufacturing": false,
+      "customer-support": true,
+      "documentation": true,
+      "release-management": true
+    },
+    "hardware": {
+      "product-planning": true,
+      "epic-management": true,
+      "software-development": false,
+      "hardware-engineering": true,
+      "manufacturing": true,
+      "customer-support": true,
+      "documentation": true,
+      "release-management": true
+    },
+    "hybrid": {
+      "product-planning": true,
+      "epic-management": true,
+      "software-development": true,
+      "hardware-engineering": true,
+      "manufacturing": true,
+      "customer-support": true,
+      "documentation": true,
+      "release-management": true
+    },
+    "service": {
+      "product-planning": true,
+      "epic-management": true,
+      "software-development": false,
+      "hardware-engineering": false,
+      "manufacturing": false,
+      "customer-support": true,
+      "documentation": true,
+      "release-management": false
+    }
+  },
+  "rules": {
+    "typeIsDefaultPresetOnly": true,
+    "allComponentsCustomizable": true,
+    "confirmDesiredComponentsBeforeCreation": true,
+    "changeTypeDoesNotResetExistingComponents": true,
+    "explicitReviewBeforeResourceChanges": true,
+    "allowExistingVerifiedSharedResources": true,
+    "stableProductKey": true,
+    "disableMode": "retain-data-review-detachment",
+    "allowDelete": false,
+    "allowAutomaticAdoption": false,
+    "accessGrantFromAssociation": false
+  }
+}
