@@ -1,6 +1,10 @@
 # Delivery plan and acceptance
 
-| Phase | Deliverable | State |
+The owner-approved [two-phase product roadmap](product-roadmap.md) takes precedence for release scope. Phase 1 is native GitHub plus the AI Assistant, including independent company deployment and mobile operation acceptance. Phase 2 is the optional custom Portal with horizontal scaling and multi-datacenter availability. Portal development is not on the Phase 1 critical path.
+
+## Phase 1 internal workstreams
+
+| Workstream | Deliverable | State |
 |---|---|---|
 | 1 | ADR, mapping, role views, layered design, Mermaid diagrams | Authored |
 | 2 | Generic baseline JSON, six issue forms, five draft checklists | Starter authored |
@@ -11,7 +15,7 @@
 | 7 | Independent deployment, Free-plan/role/device validation | Pending |
 | 8 | Optional migration and ClickUp retirement | Pending approval after acceptance |
 
-See [domain model](company-domain-model.md) and [deployment model](company-template-deployment.md). Phase 3 includes native template inventory, copy/rebind tests, target catalog, dry-run plan and independent organization provisioning. No full-organization native template is assumed.
+See [domain model](company-domain-model.md) and [deployment model](company-template-deployment.md). Workstream 3 includes native template inventory, copy/rebind tests, target catalog, dry-run plan and independent organization provisioning. No full-organization native template is assumed.
 
 ## v0.2.0 progress
 
@@ -58,3 +62,7 @@ The [candidate CI run](https://github.com/Zhivixa/All-in-One-Workspace/actions/r
 ## Windows initial deployment acceptance — 2026-12-07
 
 The administrator successfully ran the pinned Windows candidate in a disposable organization with an existing bootstrap repository. Local prerequisite detection, browser authorization, target identity confirmation, bootstrap resume and initial full deployment completed. Installer readback and the private installation registry recorded 10 private repositories (including the bootstrap), four teams and eight Projects. An independent connector inventory matched all ten repository IDs and private visibility; team and Project receipts, field names, repository links and named view layouts were read from the registry. The bootstrap validation workflow completed successfully again. Direct independent team/Project API checks, actual work-item audit execution, view filters/grouping, Project collaborator access, separate-role tests, repeated full-deployment idempotency, reset/redeployment and elevated operations remain unverified. Linux/macOS end-to-end acceptance is deferred. This is a successful initial Windows deployment, not a production release certification. Do not publish private installation receipts or credentials.
+
+## Phase 2 boundary
+
+The Portal is deferred until Phase 1 is operational. See the [product roadmap](product-roadmap.md#phase-2--custom-portal) for role-based graphical access, GitHub fallback, Docker replicas, external load balancing, cross-replica session design and multi-datacenter failover acceptance requirements. Detailed implementation and architecture choices require separate review.
