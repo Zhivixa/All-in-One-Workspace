@@ -1,0 +1,16 @@
+{
+  "key": "aio-ac-008-product",
+  "name": "AIO Acceptance Product",
+  "type": "software",
+  "description": "Synthetic acceptance fixture: dedicated software component.",
+  "components": {
+    "product-planning": false,
+    "epic-management": false,
+    "software-development": true,
+    "hardware-engineering": false,
+    "manufacturing": false,
+    "customer-support": false,
+    "documentation": false,
+    "release-management": false
+  }
+}
