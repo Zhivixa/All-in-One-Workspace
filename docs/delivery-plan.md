@@ -15,7 +15,7 @@ See [domain model](company-domain-model.md) and [deployment model](company-templ
 
 ## v0.2.0 progress
 
-The [offline planner](template-as-code.md) and role starters are implemented. Twenty-one pure-function checks passed against fictional inventory in the authoring runtime. Node.js CLI and live GitHub resources are not yet executed or validated. No apply functionality or elevated Actions is enabled.
+The [offline planner](template-as-code.md) and role starters are implemented. Twenty-one pure-function checks passed against fictional inventory in the authoring runtime. The initial planner was offline-only. Subsequent candidate installer work adds local administrator deployment; bootstrap validation and offline CI have passed, but full live deployment remains unverified. No elevated Actions credentials are enabled.
 
 ## Business rules and Actions preparation
 
@@ -49,6 +49,8 @@ The inactive company-owned starter now includes plan, metadata-only inspect and 
 
 ## Installer finalization and platform acceptance
 
-The bootstrap configuration was installed in an independent disposable organization. The `Validate Company Template` workflow completed successfully, including offline planner, issue policy, repository provisioning, provisioning-context and fictional dry-run steps. This does not establish full native resource deployment. The shared candidate engine adds a read-only full deployment preflight and validates required template assets, references, field types, privacy constraints and the live Projects schema before writes. Seven new validation cases passed in the authoring JavaScript runtime; the candidate CI run is not yet certified.
+The bootstrap configuration was installed in an independent disposable organization. The `Validate Company Template` workflow completed successfully, including offline planner, issue policy, repository provisioning, provisioning-context and fictional dry-run steps. This does not establish full native resource deployment. The shared candidate engine adds a read-only full deployment preflight and validates required template assets, references, field types, privacy constraints and the live Projects schema before writes. Seven new validation cases passed in the authoring JavaScript runtime; the initial candidate CI run has now completed successfully.
 
 Windows PowerShell is the primary administrator-operated end-to-end test. Keep Linux/Ubuntu and macOS Bash scripts and installation documentation synchronized with the shared pinned engine, but defer full local installation and authentication testing for those platforms. Their pending status does not block Windows-only acceptance. Actual Windows preflight, full deployment, readback, repeat/resume, and separate reset/redeployment and security acceptance gates remain pending. Do not certify untested platforms or enable privileged credentials based on offline tests. The candidate is isolated from the published main branch until review.
+
+The [candidate CI run](https://github.com/Zhivixa/All-in-One-Workspace/actions/runs/47886460846) succeeded on all three runners (Windows, Ubuntu, macOS) at commit `523caf81f21347574e1f420533566d4cf6ec3609`: Node syntax, 17 bootstrap and 19 deployment/source checks, and platform-specific launcher syntax passed. The subsequently synchronized launcher pins are tracked by [run 47887428250](https://github.com/Zhivixa/All-in-One-Workspace/actions/runs/47887428250), whose result was pending when this record was written. These are offline checks, not live installation certification.
