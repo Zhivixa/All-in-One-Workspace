@@ -66,3 +66,7 @@ The administrator successfully ran the pinned Windows candidate in a disposable 
 ## Phase 2 boundary
 
 The Portal is deferred until Phase 1 is operational. See the [product roadmap](product-roadmap.md#phase-2--custom-portal) for role-based graphical access, GitHub fallback, Docker replicas, external load balancing, cross-replica session design and multi-datacenter failover acceptance requirements. Detailed implementation and architecture choices require separate review.
+
+## Repeat deployment acceptance — 2026-12-07
+
+The administrator completed a second full Windows deployment using the same pinned candidate and existing bootstrap. The installer reported 10 repositories, four teams and eight Projects. Independent repository inventory matched the original private resources; the installation registry blob and every recorded resource ID remained unchanged. Resource idempotency passed. This does not mean no receipt commits, permission requests or validation workflow dispatches occurred. The installed read-only audit was dispatched successfully and its actual runner result remained pending at the time of this record. Reset and broader role/automation acceptance remain pending.
