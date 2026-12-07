@@ -1,0 +1,21 @@
+name: "General Work Item"
+description: "Plan or track a general work item"
+body:
+  - type: textarea
+    id: section-1
+    attributes:
+      label: "Objective"
+    validations:
+      required: true
+  - type: textarea
+    id: section-2
+    attributes:
+      label: "Scope and context"
+    validations:
+      required: false
+  - type: textarea
+    id: section-3
+    attributes:
+      label: "Acceptance criteria"
+    validations:
+      required: false

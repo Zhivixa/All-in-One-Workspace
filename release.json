@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "channel": "preview",
+  "templateVersion": "0.2.0",
+  "assistantVersion": "0.1.1",
+  "publicReleaseApproved": true,
+  "repository": "Zhivixa/Master-Template",
+  "liveDeploymentVerified": false
+}

@@ -1,0 +1,12 @@
+---
+name: operation-routing
+description: "Choose direct standard connector, native GitHub automation, approved Actions or native UI for requested operations."
+---
+
+# Operation Routing
+
+Read [operating contract](../../references/operating-contract.md) and relevant sections of [master baseline](../../references/master-baseline.md) before acting. Discover actual standard GitHub connector capabilities and authorized target. Read before write, preserve unrelated data, verify readback, report missing access. Never assume a role from a prompt. No custom MCP, raw authenticated API access, credentials, arbitrary relay or unapproved privileged Actions. Never claim an unsupported native operation succeeded.
+
+Prefer direct standard connector; then native automation if verified; then fixed approved Action only with verified trigger, actor, operation and scope. Never use arbitrary GraphQL/REST relay, secret extraction or free-form privileged comment commands. Connector may read approved REST GET endpoints but cannot execute arbitrary GraphQL or POST. If missing project/repo creation, release creation, native fields or general dispatch, provide exact native UI path or mark unsupported. Never enable elevated workflow, create credentials or alter permissions without explicit administrator approval and tested controls. Actions are asynchronous; verify correlated result before claiming completion.
+
+Never ask ordinary users to configure API tokens, App keys, Actions secrets or another integration. Company administrator-owned protected credentials may be used only by approved fixed Actions with verified caller authorization and scope. If reliable caller provenance or a supported trigger is absent, deny elevated execution and provide administrator/native UI fallback; do not treat company membership or the Assistant's claimed role as authorization.

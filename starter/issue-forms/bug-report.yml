@@ -1,0 +1,33 @@
+name: "Bug Report"
+description: "Report a defect"
+body:
+  - type: textarea
+    id: section-1
+    attributes:
+      label: "Summary"
+    validations:
+      required: true
+  - type: textarea
+    id: section-2
+    attributes:
+      label: "Steps to reproduce"
+    validations:
+      required: false
+  - type: textarea
+    id: section-3
+    attributes:
+      label: "Expected behavior"
+    validations:
+      required: false
+  - type: textarea
+    id: section-4
+    attributes:
+      label: "Actual behavior"
+    validations:
+      required: false
+  - type: textarea
+    id: section-5
+    attributes:
+      label: "Verification"
+    validations:
+      required: false

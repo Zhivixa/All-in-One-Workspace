@@ -1,0 +1,22 @@
+name: Validate Company Template
+# Starter only. Copy to .github/workflows in a dedicated template repository
+# after review. This job is read-only and does not deploy resources.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout reviewed ref
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate offline deployment planner
+        run: node tools/test-planner.mjs
+      - name: Validate issue policy
+        run: node tools/test-issue-policy.mjs
+      - name: Generate fictional dry-run plan
+        run: node tools/plan.mjs examples/company.example.json examples/inventory.example.json examples/registry.example.json

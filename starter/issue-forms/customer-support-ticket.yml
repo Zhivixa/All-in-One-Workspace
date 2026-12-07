@@ -1,0 +1,33 @@
+name: "Customer Support Ticket"
+description: "Record an internal customer request in a private repository"
+body:
+  - type: textarea
+    id: section-1
+    attributes:
+      label: "Product"
+    validations:
+      required: true
+  - type: textarea
+    id: section-2
+    attributes:
+      label: "Customer reference (minimum necessary; no secrets)"
+    validations:
+      required: false
+  - type: textarea
+    id: section-3
+    attributes:
+      label: "Communication channel"
+    validations:
+      required: false
+  - type: textarea
+    id: section-4
+    attributes:
+      label: "Issue description"
+    validations:
+      required: false
+  - type: textarea
+    id: section-5
+    attributes:
+      label: "Support assessment and next steps"
+    validations:
+      required: false
