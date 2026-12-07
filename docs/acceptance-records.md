@@ -11,4 +11,8 @@ Use one record per test or test group. Include date, scope, source revision, env
 | AC-004 | Pending | Installed read-only work-item audit | Pending | Dispatch installed audit workflow for the completed AC-003 fixture, inspect actual job result. Test negative case separately. |
 | AC-005 | Pending | Reset and redeployment | Pending | Require separately reviewed scope, backup/recovery and destructive confirmation; never target unrelated resources. |
 
+## Follow-up launcher-pin CI
+
+[Run 47887428250](https://github.com/Zhivixa/All-in-One-Workspace/actions/runs/47887428250) completed with overall failure: Windows and Ubuntu jobs passed all applicable checks, while macOS was cancelled. No macOS code failure is established by a cancelled job. The earlier all-platform CI pass remains historical evidence; final pinned macOS CI and live Unix installation acceptance are not certified.
+
 See [project state](project-state.md) for continuation gates.
