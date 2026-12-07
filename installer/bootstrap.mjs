@@ -204,7 +204,7 @@ function saveState(o,bootstrap,state){
  assert(r.content?.sha===blobSha(content),"Deployment receipt write failed");
  state.sha=r.content.sha;
 }
-function companyPlan(files,o){
+export function companyPlan(files,o){
  const master=JSON.parse(files.get("config/workspace-template.json")),blueprint=JSON.parse(files.get("config/company-blueprint.json")),company=JSON.parse(files.get("examples/company.example.json"));
  assert(master.templateVersion===blueprint.templateVersion&&company.templateVersion===master.templateVersion,"Template versions differ");
  company.organization={login:o.organization,id:o.organizationId};
@@ -212,7 +212,7 @@ function companyPlan(files,o){
  for(const p of company.projects)p.title=o.prefix+p.title;
  return {master,blueprint,company};
 }
-function bindCheck(items,bindings,key,name,identity){
+export function bindCheck(items,bindings,key,name,identity){
  const bound=bindings[key],named=items.filter(r=>same(name,r.name??r.slug??r.title));
  assert(named.length<=1,"Ambiguous resource: "+name);
  if(bound){assert(named.length===1&&String(identity(named[0]))===String(bound.id),"Bound resource missing or changed: "+name);return named[0]}
@@ -237,7 +237,7 @@ function installFiles(target,r,files){
  }
  verifyFiles(treeMap(target,branchCommit(target,r).tree.sha),files);
 }
-function desiredLabels(master,role,products){
+export function desiredLabels(master,role,products){
  const m=new Map();
  function add(name,color,description){m.set(name,{name,color,description})}
  for(const w of master.workflows.filter(w=>role.workflows.includes(w.key))){
@@ -333,6 +333,44 @@ function configureProjectStructure(p,profile,blueprint,state,owner){
  bound.views=views;
 }
 
+
+export function workItemAudit(master,role,products){
+ const rules=JSON.stringify({workflows:master.workflows.filter(w=>role.workflows.includes(w.key)).map(w=>({key:w.key,stages:w.stages.map(slug),terminal:slug(w.terminal)})),types:master.types.filter(t=>t.template&&role.forms.includes(t.template)).map(t=>slug(t.name)),products:products.map(p=>p.key)});
+ const code=[
+ "const {execFileSync}=require('node:child_process');",
+ "const rules="+rules+";",
+ "const n=process.env.ISSUE_NUMBER;",
+ "if(!/^[1-9][0-9]{0,9}$/.test(n))throw Error('Invalid issue number');",
+ "const issue=JSON.parse(execFileSync('gh',['api','--hostname','github.com','--method','GET','repos/'+process.env.GITHUB_REPOSITORY+'/issues/'+n],{encoding:'utf8',maxBuffer:8*1024*1024}));",
+ "if(issue.pull_request)throw Error('Expected an issue, not a pull request');",
+ "const names=issue.labels.map(l=>l.name);",
+ "const group=p=>names.filter(x=>x.startsWith(p+':')).map(x=>x.slice(p.length+1));",
+ "const w=group('workflow'),s=group('stage'),t=group('type'),p=group('product');",
+ "const wf=rules.workflows.find(x=>x.key===w[0]);",
+ "if(w.length!==1||!wf||s.length!==1||!wf.stages.includes(s[0])||t.length!==1||!rules.types.includes(t[0])||p.length>1||p.some(x=>!rules.products.includes(x)))throw Error('Canonical label validation failed');",
+ "if((issue.state==='closed')!==(s[0]===wf.terminal))throw Error('Issue state does not match terminal stage');",
+ "console.log('PASS: canonical work-item labels and issue state');"
+ ].join("\n");
+ return "name: Audit AIO Work Item\non:\n  workflow_dispatch:\n    inputs:\n      issue_number:\n        description: Issue number\n        required: true\n        type: string\npermissions:\n  issues: read\njobs:\n  audit:\n    if: github.event.repository.private == true && github.ref_name == github.event.repository.default_branch\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    env:\n      GH_TOKEN: "+'${{ github.token }}'+"\n      ISSUE_NUMBER: "+'${{ inputs.issue_number }}'+"\n    steps:\n      - name: Check issue labels (read-only)\n        shell: bash\n        run: |\n          node <<'AIO_AUDIT'\n"+code.split("\n").map(x=>"          "+x).join("\n")+"\n          AIO_AUDIT\n";
+}
+function preflightDeployment(o,bootstrap,plan,state){
+ const org=o.organization;
+ const actual=api("orgs/"+org);
+ assert(String(actual.id)===o.organizationId&&same(actual.login,org)&&String(actual.id)!=="362847975","Invalid deployment target or publisher organization");
+ const repos=inventory(org),teams=listRest("orgs/"+org+"/teams"),projects=orgProjects(org);
+ assert(projects.owner===actual.node_id,"GraphQL organization ID mismatch");
+ const s=state?.data??{repositories:{},teams:{},projects:{}};
+ for(const r of plan.company.repositories.filter(r=>r.role!=="company-config")){
+  const bound=bindCheck(repos,s.repositories,r.key,r.name,x=>x.id);
+  if(bound)verifyPrivateRepo(api("repos/"+org+"/"+r.name),o,r.name,s.repositories[r.key]);
+ }
+ for(const t of plan.blueprint.teams)bindCheck(teams,s.teams,t.key,o.prefix+t.key,x=>x.id);
+ for(const p of plan.company.projects)bindCheck(projects.all,s.projects,p.key,p.title,x=>x.id);
+ const known=new Set([...(bootstrap?[String(bootstrap.id)]:[]),...Object.values(s.repositories).map(r=>String(r.id))]);
+ assert(typeof actual.default_repository_permission==="string","Cannot verify organization base permission");
+ assert(actual.default_repository_permission==="none"||repos.every(r=>known.has(String(r.id))),"Base permissions are not none and unrelated repositories exist; review manually");
+}
+
 function deployCompany(o,bootstrap,files,plan,state){
  const {master,blueprint,company}=plan,org=o.organization,target=org+"/company-config";
  const orgData=api("orgs/"+org);assert(String(orgData.id)===o.organizationId&&same(orgData.login,org),"Organization scope changed");
@@ -379,6 +417,7 @@ function deployCompany(o,bootstrap,files,plan,state){
   const dest=org+"/"+r.name,assets=new Map();
   assets.set("AIO-ROLE.md",files.get("starter/repository-roles/"+r.role+"/README.md"));
   assets.set("AIO-CHECKLISTS.md",files.get("starter/checklists.md"));
+  assets.set(".github/workflows/aio-audit-work-item.yml",workItemAudit(master,role,company.products.filter(p=>p.repositoryKeys.includes(r.key))));
   for(const form of role.forms)assets.set(".github/ISSUE_TEMPLATE/"+form+".yml",files.get("starter/issue-forms/"+form+".yml"));
   for(const [p,c] of assets)assert(typeof c==="string","Missing starter: "+p);
   installFiles(dest,current,assets);
@@ -393,7 +432,7 @@ function deployCompany(o,bootstrap,files,plan,state){
    const granted=JSON.parse(gh(["api","--hostname","github.com","--method","GET","-H","Accept: application/vnd.github.v3.repository+json","orgs/"+org+"/teams/"+t.slug+"/repos/"+dest]));
    assert(String(granted.id)===String(current.id)&&granted.permissions?.[mapped]===true&&!granted.permissions?.admin&&!granted.permissions?.maintain&&(mapped==="push"||!granted.permissions?.push)&&(mapped!=="pull"||!granted.permissions?.triage),"Team repository grant readback failed");
   }
-  console.log("[VERIFIED] "+dest+" assets, labels and configured grants");
+  console.log("[VERIFIED] "+dest+" assets, labels, read-only audit workflow and configured grants");
  }
  for(const p of company.projects){
   const profile=blueprint.projectProfiles.find(x=>x.key===p.profile);assert(profile,"Unknown project profile");
@@ -411,7 +450,7 @@ function deployCompany(o,bootstrap,files,plan,state){
   saveState(o,bootstrap,state);
   console.log("[VERIFIED] Project "+p.title+" fields, links and named layouts");
  }
- s.pending=["Native view filters, grouping and project collaborator access: separate validation required","GitHub App registration and secrets: not enabled","Privileged action triggers and runtime operation routing: not certified","Independent role acceptance and reset: pending"];
+ s.pending=["Read-only audit and bootstrap workflow execution require actual runner verification","Native view filters, grouping and project collaborator access: separate validation required","GitHub App registration and secrets: not enabled","Privileged action triggers and runtime operation routing: not certified","Independent role acceptance and reset: pending"];
  saveState(o,bootstrap,state);
  console.log("DEPLOYMENT RECEIPTS: https://github.com/"+target+"/blob/"+bootstrap.default_branch+"/"+STATE_PATH);
  console.log("Verified resource counts: "+(Object.keys(s.repositories).length+1)+" repositories, "+Object.keys(s.teams).length+" teams, "+Object.keys(s.projects).length+" projects.");
@@ -423,7 +462,7 @@ async function main(){
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])assert(!process.env[k],"Remove token/debug environment overrides; use gh browser login.");
  let args=process.argv.slice(2);
  if(args.length===0)args=await interactiveArgs();
- const o=parseArgs(args);const target=o.organization+"/company-config";
+ const o=parseArgs(args);assert(o.organizationId!=="362847975"&&!same(o.organization,"Zhivixa"),"Do not install into the publisher organization.");const target=o.organization+"/company-config";
  const user=api("user"),member=api("user/memberships/orgs/"+o.organization);
  assert(member.state==="active"&&member.role==="admin"&&String(member.organization?.id)===o.organizationId&&same(member.organization?.login,o.organization),"Active organization owner and exact organization ID required");
  const repos=inventory(o.organization),matches=repos.filter(r=>same(r.name,"company-config"));
@@ -439,12 +478,13 @@ async function main(){
  if(state){
   for(const r of deployment.company.repositories.filter(r=>r.role!=="company-config")){const found=bindCheck(repos,state.data.repositories,r.key,r.name,x=>x.id);if(found)verifyPrivateRepo(api("repos/"+o.organization+"/"+r.name),o,r.name,state.data.repositories[r.key])}
  }
+ if(o.deploy)preflightDeployment(o,bootstrap,deployment,state);
  const boundIds=new Set(Object.values(state?.data.repositories??{}).map(r=>r.id));
  const manifest=buildManifest(JSON.parse(files.get("examples/deployment-repositories.example.json")),o,member.organization.login,repos.filter(r=>!boundIds.has(String(r.id))),bootstrap?String(bootstrap.id):null);
  console.log("All-in-One Workspace | Bootstrap preview\nSigned in as: "+user.login+"\nTarget: "+target+" (organization ID "+o.organizationId+")\nSource: "+o.sourceCommit+"\nVisible repositories: "+repos.length+"\nFiles: "+(files.size+1));
  console.log(o.deploy?"Approved sample deployment plan:":"Future private repository proposals (not created here):");
  for(const r of (deployment?.company.repositories??manifest.repositories))console.log("  "+r.name+" ["+r.role+"]");
- if(o.deploy){console.log("Projects: "+deployment.company.projects.map(p=>p.title).join(", "));console.log("Teams: "+deployment.blueprint.teams.map(t=>o.prefix+t.key).join(", "));console.log("Set organization base permission to none only if no unrelated repositories; grant role permissions on managed repositories. No App credentials, invites or deletion.");}
+ if(o.deploy){console.log("Projects: "+deployment.company.projects.map(p=>p.title).join(", "));console.log("Teams: "+deployment.blueprint.teams.map(t=>o.prefix+t.key).join(", "));console.log("Set organization base permission to none only if no unrelated repositories; grant role permissions on managed repositories; install read-only work-item audit workflows. No App credentials, invites or deletion.");}
  if(!o.apply){console.log("PLAN ONLY: no resources changed.");return}
  assert(stdin.isTTY,"Interactive administrator confirmation required");
  const rl=createInterface({input:stdin,output:stdout});let confirmation;
