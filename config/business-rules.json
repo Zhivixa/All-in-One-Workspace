@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 1,
+  "policyVersion": 1,
+  "compatibleTemplateVersion": "0.2.0",
+  "status": "draft-implementation",
+  "identity": {
+    "organization": "verified native ID",
+    "repository": "verified native ID",
+    "issue": "node ID plus current repository and issue number",
+    "project": "node ID",
+    "projectItem": "project-scoped node ID",
+    "field": "project-scoped native ID",
+    "option": "field-scoped native ID",
+    "product": "company-scoped semantic key"
+  },
+  "issue": {
+    "canonicalWorkflow": "one workflow:<key> label",
+    "canonicalStage": "one stage:<slug> label",
+    "logicalType": "one type:<slug> label",
+    "product": "at most one primary product:<key>; explicit shared work may have no primary product",
+    "nativeState": "closed only at terminal stage; nonterminal open",
+    "preserveUnrelatedLabels": true,
+    "terminalEvidenceRequired": true,
+    "reopenReasonRequired": true,
+    "forbidAutomaticDuplicate": true,
+    "reportingProjectsDoNotOwnStage": true
+  },
+  "roleAllowedTypes": {
+    "company-config": [],
+    "documentation": [
+      "Task",
+      "Research",
+      "Decision",
+      "Technical Task"
+    ],
+    "customer-support": [
+      "Support Ticket"
+    ],
+    "business-operations": [
+      "Task",
+      "Research",
+      "Decision",
+      "Milestone",
+      "Epic",
+      "Feature",
+      "Enhancement"
+    ],
+    "infrastructure": [
+      "Task",
+      "Research",
+      "Decision",
+      "Technical Task",
+      "Feature",
+      "Enhancement",
+      "Story",
+      "Bug",
+      "Release",
+      "Epic",
+      "Milestone"
+    ],
+    "website": [
+      "Task",
+      "Research",
+      "Decision",
+      "Technical Task",
+      "Feature",
+      "Enhancement",
+      "Story",
+      "Bug",
+      "Release",
+      "Epic",
+      "Milestone"
+    ],
+    "marketing": [
+      "Task",
+      "Research",
+      "Decision",
+      "Feature",
+      "Enhancement",
+      "Milestone"
+    ],
+    "product-planning": [
+      "Task",
+      "Epic",
+      "Milestone",
+      "Release",
+      "Feature",
+      "Enhancement",
+      "Story",
+      "Research",
+      "Decision",
+      "Technical Task"
+    ],
+    "software": [
+      "Task",
+      "Technical Task",
+      "Research",
+      "Decision",
+      "Feature",
+      "Enhancement",
+      "Story",
+      "Bug",
+      "Release",
+      "Milestone"
+    ],
+    "hardware": [
+      "Task",
+      "Technical Task",
+      "Research",
+      "Decision",
+      "Feature",
+      "Enhancement",
+      "Story",
+      "Bug",
+      "Release",
+      "Milestone"
+    ],
+    "manufacturing": [
+      "Task",
+      "Technical Task",
+      "Research",
+      "Decision",
+      "Bug",
+      "Feature",
+      "Enhancement",
+      "Release",
+      "Milestone"
+    ]
+  },
+  "workflowRules": {
+    "software": {
+      "terminalEvidence": "review-and-tests",
+      "conditional": {},
+      "notes": "Failed code review or testing returns to In Progress."
+    },
+    "operations": {
+      "terminalEvidence": "review-and-acceptance",
+      "conditional": {},
+      "notes": "Failed review returns to In Progress."
+    },
+    "support": {
+      "terminalEvidence": "customer-confirmation",
+      "conditional": {
+        "Waiting for Engineering": "sanitized-engineering-link",
+        "Resolved": "resolution-evidence",
+        "Waiting for Customer": "customer-response-request"
+      },
+      "notes": "Resolved remains open. Support retains the original ticket. Level 2 work must reference an authorized engineering issue."
+    },
+    "epic": {
+      "terminalEvidence": "acceptance-and-child-work-review",
+      "conditional": {
+        "On Hold": "hold-reason"
+      },
+      "notes": "On Hold is optional; review linked work before completion."
+    },
+    "hardware": {
+      "terminalEvidence": "design-review-and-test-evidence",
+      "conditional": {},
+      "notes": "Failed review or test returns to the configured active stage."
+    },
+    "manufacturing": {
+      "terminalEvidence": "quality-control-pass",
+      "conditional": {
+        "Rework": "quality-failure-evidence"
+      },
+      "notes": "Rework returns to Quality Control."
+    }
+  },
+  "support": {
+    "repositoryRole": "customer-support",
+    "levels": [
+      "Unclassified",
+      "Level 1 — Support",
+      "Level 2 — Engineering"
+    ],
+    "level1": "Resolve in original support issue",
+    "level2": "Search existing engineering issue; create only if no suitable authorized issue exists; link sanitized work; keep original support ticket open",
+    "contactData": "restricted support issue only",
+    "engineeringCopy": "minimum technical facts; never customer name/email or private correspondence",
+    "close": "customer confirmation and resolution evidence; explicit authorized exception requires review"
+  },
+  "reporting": {
+    "deduplication": "issue node ID",
+    "missingCoverage": "report explicitly",
+    "privateData": "authorized scope only",
+    "projectMembership": "not a permission grant"
+  }
+}

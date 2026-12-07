@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "templateVersion": "0.2.0",
+  "organization": {
+    "login": "example-company"
+  },
+  "repositories": [
+    {
+      "key": "company-config",
+      "name": "company-config",
+      "role": "company-config"
+    },
+    {
+      "key": "documentation",
+      "name": "documentation",
+      "role": "documentation"
+    },
+    {
+      "key": "customer-support",
+      "name": "customer-support",
+      "role": "customer-support"
+    },
+    {
+      "key": "business-operations",
+      "name": "business-operations",
+      "role": "business-operations"
+    },
+    {
+      "key": "sample-product",
+      "name": "sample-product",
+      "role": "product-planning"
+    },
+    {
+      "key": "sample-software",
+      "name": "sample-software",
+      "role": "software"
+    },
+    {
+      "key": "sample-hardware",
+      "name": "sample-hardware",
+      "role": "hardware"
+    },
+    {
+      "key": "sample-manufacturing",
+      "name": "sample-manufacturing",
+      "role": "manufacturing"
+    },
+    {
+      "key": "shared-platform",
+      "name": "shared-platform",
+      "role": "software"
+    },
+    {
+      "key": "second-product",
+      "name": "second-product",
+      "role": "product-planning"
+    }
+  ],
+  "products": [
+    {
+      "key": "sample-product",
+      "name": "Sample Product",
+      "repositoryKeys": [
+        "sample-product",
+        "sample-software",
+        "sample-hardware",
+        "sample-manufacturing",
+        "shared-platform"
+      ],
+      "projectKeys": [
+        "software",
+        "epic",
+        "hardware",
+        "manufacturing",
+        "support",
+        "portfolio",
+        "sample-release"
+      ]
+    },
+    {
+      "key": "second-product",
+      "name": "Second Product",
+      "repositoryKeys": [
+        "second-product",
+        "shared-platform"
+      ],
+      "projectKeys": [
+        "software",
+        "epic",
+        "support",
+        "portfolio"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "key": "software",
+      "title": "Software Development",
+      "profile": "software",
+      "repositoryKeys": [
+        "sample-software",
+        "shared-platform"
+      ]
+    },
+    {
+      "key": "operations",
+      "title": "General Operations",
+      "profile": "operations",
+      "repositoryKeys": [
+        "business-operations",
+        "documentation",
+        "sample-product",
+        "second-product"
+      ]
+    },
+    {
+      "key": "support",
+      "title": "Customer Support",
+      "profile": "support",
+      "repositoryKeys": [
+        "customer-support"
+      ]
+    },
+    {
+      "key": "epic",
+      "title": "Epic Management",
+      "profile": "epic",
+      "repositoryKeys": [
+        "sample-product",
+        "second-product"
+      ]
+    },
+    {
+      "key": "hardware",
+      "title": "Hardware Engineering",
+      "profile": "hardware",
+      "repositoryKeys": [
+        "sample-hardware"
+      ]
+    },
+    {
+      "key": "manufacturing",
+      "title": "Manufacturing",
+      "profile": "manufacturing",
+      "repositoryKeys": [
+        "sample-manufacturing"
+      ]
+    },
+    {
+      "key": "portfolio",
+      "title": "Company Portfolio",
+      "profile": "portfolio",
+      "repositoryKeys": [
+        "sample-product",
+        "second-product",
+        "sample-software",
+        "shared-platform",
+        "sample-hardware",
+        "sample-manufacturing"
+      ]
+    },
+    {
+      "key": "sample-release",
+      "title": "Sample Product Release",
+      "profile": "portfolio",
+      "repositoryKeys": [
+        "sample-product",
+        "sample-software",
+        "shared-platform",
+        "sample-hardware",
+        "sample-manufacturing"
+      ]
+    }
+  ]
+}

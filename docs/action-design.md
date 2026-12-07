@@ -1,0 +1,69 @@
+# GitHub Actions design and operation routing
+
+Status: proposed action contracts; no privileged workflows activated. GitHub REST/GraphQL already support many project operations; the gap is the standard ChatGPT connector's exposed tools, not necessarily the GitHub API itself. Actions cannot make an unsupported API operation possible; such cases remain UI-only or unsupported.
+
+## Routing
+
+```mermaid
+flowchart TD
+  U["User request"] --> R["Resolve scope and business rules"]
+  R --> C{"Direct standard tool available?"}
+  C -- Yes --> D["Use standard connector"]
+  C -- No --> N{"Built-in GitHub automation sufficient?"}
+  N -- Yes --> B["Use native project workflow"]
+  N -- No --> A{"Fixed approved Action available?"}
+  A -- Yes --> W["Authorized Action: REST or GraphQL"]
+  A -- No --> F["Native UI or report limitation"]
+  D --> V["Verify outcome"]
+  B --> V
+  W --> V
+  V --> O["Report success, failure or pending"]
+```
+
+## Operation catalog
+
+- **discover-company** — Discover organization/repositories and read catalog; route: direct; standard connector. Verify org and repository identity; do not assume catalog access.
+- **search-work** — Search and read issues/PRs; route: direct; standard connector. Deduplicate using native identity; disclose missing scope.
+- **create-issue** — Create issue using approved form semantics; route: direct; standard connector. Check duplicates, role/type/workflow, fields and destination.
+- **update-issue** — Edit issue fields, assignees, comments, labels; route: direct; standard connector. Preserve unrelated labels and data; read back.
+- **transition-issue** — Move canonical workflow stage and close/reopen; route: direct; standard connector + policy. Read current state, validate transition/evidence, preserve other labels, verify.
+- **manage-docs** — Read/edit repository documents; route: direct; standard connector. Preserve files and history; scoped change.
+- **manage-pr** — Create/review/merge PR; route: direct; standard connector. Observe repository rules and review requirements.
+- **read-build** — Read runs, jobs, logs and artifacts; route: direct; standard connector. Do not disclose secrets.
+- **rerun-build** — Rerun supported failed jobs; route: direct; standard connector. Do not bypass deployment approvals.
+- **add-project-item** — Add existing issue to approved Project; route: action-candidate; native auto-add first; fixed GraphQL fallback. Resolve issue/project IDs and membership; no duplicate.
+- **project-status** — Project Status projection from canonical label; route: action-candidate; native project automation first; fixed GraphQL fallback. Verify event actor and allowlisted project/field/option; no reverse writes.
+- **project-field** — Set approved project-specific field; route: action-candidate; fixed GraphQL or REST. Verify type, IDs, actor and allowed value; no arbitrary field writes.
+- **project-report** — Read project data for authorized reports; route: action-candidate; fixed GraphQL or REST read. Do not publish restricted data; verify viewer scope.
+- **project-provision** — Create project, fields, views and links; route: admin-candidate; native template/UI then supported API. Dry run and explicit approval; UI fallback for unsupported settings.
+- **repo-provision** — Create repository from template or approved assets; route: admin-candidate; native template/UI then REST. Never adopt by name alone; private default.
+- **company-validate** — Validate target structure and drift; route: action-candidate; fixed read-only inventory and offline planner. No writes; paginate, verify scope and completeness.
+- **release-publish** — Create software release; route: admin-candidate; existing approved release workflow or REST. Approval, verified build/tag/version and rollback.
+- **native-relations** — Manage native sub-issues/dependencies; route: action-candidate; fixed supported REST/GraphQL. Verify same company and access; textual references are not equivalent.
+- **support-escalation** — Link or create sanitized engineering issue; route: direct-partial; standard connector; native relation optional. Never elevate support into restricted code repo; handoff to authorized engineer.
+- **unsupported-api** — Operation unavailable in GitHub API and native automation; route: ui-only; native UI or explicit limitation. No generic shell/API bridge or claimed completion.
+
+[Machine-readable operation catalog](../config/operation-catalog.json) is the capability baseline; discover available tools on every supported ChatGPT client instead of assuming all installations expose the same tools.
+
+## Action contracts — implementation order
+
+| Action | Trigger candidate | Allowed operation | Required controls | Output |
+|---|---|---|---|---|
+| Validate company package | Admin manual dispatch / review | Offline configuration and policy tests | No secret; contents read only | Test report |
+| Inventory and plan | Admin manual dispatch | Paginated read-only approved org resources | Verify owner ID, permission and coverage | Private inventory and dry-run report |
+| Project membership | Native auto-add first, otherwise approved issue event | Add existing issue to allowlisted Project via addProjectV2ItemById | Verify actor provenance and source repo, dedup membership, no arbitrary query | Correlated result |
+| Project stage projection | Verified issue event or admin reconciliation | updateProjectV2ItemFieldValue using project/item/field/option IDs | Canonical stage, live membership, no reverse update, serialize/re-read | Verified projection or failure |
+| Project field update | Approved narrowly scoped request | Fixed allowed field mutation | Caller authorized on target, validate type/value, deny unresolved actor | Readback |
+| Provision company | Admin-only reviewed dispatch | Create missing approved resources, not delete or auto-adopt | Approved plan/version, least privilege, idempotence and explicit collision review | New identity registry and report |
+| Management report | Authorized read request or approved schedule | Read and aggregate scoped data | No broad data exposure, dedup IDs | Private authorized report |
+| Release | Existing release pipeline or authorized dispatch | Create approved release | Build/tag evidence, approval and rollback policy | Release URL |
+
+## Security gates before any write Action
+
+- Use native project automation when sufficient. Verify actual plugin-triggered event actor and delivery. Do not rely on comment/body text for caller authentication. GITHUB_TOKEN recursion restrictions may prevent triggering another workflow; test the actual path.
+- Organization Projects may require a GitHub App installation token with Projects permissions, provisioned once by an administrator; no end-user token or extra MCP. Restrict secrets to protected execution paths. No user-supplied GraphQL, shell commands, arbitrary URLs or unreviewed script execution.
+- Separate admin provisioning from normal issue processing. Verify target ownership, repository membership, field/option mapping, expected prior state and approval. Deny cross-org requests and untrusted actor attribution. No elevated access for ordinary support users.
+- Validate idempotence, duplicate events, concurrency, stale updates, retries, partial failures, credential scope and readback. When verification is unavailable, report pending/unverified. Do not publish private data in logs or artifacts visible to unauthorized users.
+- The first implementation may use native UI for administrator dispatch because the standard connector does not currently expose general workflow dispatch. No external service or runtime server is required.
+
+Official references: [GitHub Projects API](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects), [GraphQL Projects](https://docs.github.com/en/graphql/reference/projects), [Automating Projects using Actions](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/automating-projects-using-actions), [Workflow triggering](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).

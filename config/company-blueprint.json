@@ -1,0 +1,476 @@
+{
+  "schemaVersion": 1,
+  "templateVersion": "0.2.0",
+  "repositoryRoles": [
+    {
+      "key": "company-config",
+      "description": "Company catalog and deployment registry",
+      "required": true,
+      "workflows": [],
+      "forms": [],
+      "access": {
+        "engineering": "read",
+        "management": "read",
+        "business-support": "none"
+      }
+    },
+    {
+      "key": "documentation",
+      "description": "Company guides and approved documents",
+      "required": true,
+      "workflows": [
+        "operations"
+      ],
+      "forms": [
+        "general-work-item"
+      ],
+      "access": {
+        "engineering": "read",
+        "management": "read",
+        "business-support": "read"
+      }
+    },
+    {
+      "key": "customer-support",
+      "description": "Restricted internal customer tickets",
+      "required": true,
+      "workflows": [
+        "support"
+      ],
+      "forms": [
+        "customer-support-ticket"
+      ],
+      "access": {
+        "engineering": "none",
+        "management": "none",
+        "business-support": "triage"
+      }
+    },
+    {
+      "key": "business-operations",
+      "description": "General business work",
+      "required": true,
+      "workflows": [
+        "operations"
+      ],
+      "forms": [
+        "general-work-item"
+      ],
+      "access": {
+        "engineering": "none",
+        "management": "triage",
+        "business-support": "triage"
+      }
+    },
+    {
+      "key": "infrastructure",
+      "description": "Infrastructure source, runbooks and work",
+      "required": false,
+      "workflows": [
+        "operations",
+        "software"
+      ],
+      "forms": [
+        "general-work-item",
+        "bug-report",
+        "product-change"
+      ],
+      "access": {
+        "engineering": "write",
+        "management": "none",
+        "business-support": "none"
+      }
+    },
+    {
+      "key": "website",
+      "description": "Website source and work",
+      "required": false,
+      "workflows": [
+        "operations",
+        "software"
+      ],
+      "forms": [
+        "general-work-item",
+        "bug-report",
+        "product-change"
+      ],
+      "access": {
+        "engineering": "write",
+        "management": "none",
+        "business-support": "none"
+      }
+    },
+    {
+      "key": "marketing",
+      "description": "Marketing documents and work",
+      "required": false,
+      "workflows": [
+        "operations"
+      ],
+      "forms": [
+        "general-work-item"
+      ],
+      "access": {
+        "engineering": "none",
+        "management": "triage",
+        "business-support": "triage"
+      }
+    },
+    {
+      "key": "product-planning",
+      "description": "Product requirements, epics and release planning",
+      "required": false,
+      "workflows": [
+        "epic",
+        "operations"
+      ],
+      "forms": [
+        "general-work-item",
+        "product-change",
+        "user-story",
+        "release"
+      ],
+      "access": {
+        "engineering": "triage",
+        "management": "triage",
+        "business-support": "none"
+      }
+    },
+    {
+      "key": "software",
+      "description": "Software or firmware source and related issues",
+      "required": false,
+      "workflows": [
+        "software"
+      ],
+      "forms": [
+        "general-work-item",
+        "product-change",
+        "user-story",
+        "bug-report",
+        "release"
+      ],
+      "access": {
+        "engineering": "write",
+        "management": "none",
+        "business-support": "none"
+      }
+    },
+    {
+      "key": "hardware",
+      "description": "Hardware design and related issues",
+      "required": false,
+      "workflows": [
+        "hardware"
+      ],
+      "forms": [
+        "general-work-item",
+        "product-change",
+        "bug-report"
+      ],
+      "access": {
+        "engineering": "write",
+        "management": "none",
+        "business-support": "none"
+      }
+    },
+    {
+      "key": "manufacturing",
+      "description": "Manufacturing instructions and quality work",
+      "required": false,
+      "workflows": [
+        "manufacturing"
+      ],
+      "forms": [
+        "general-work-item",
+        "bug-report"
+      ],
+      "access": {
+        "engineering": "write",
+        "management": "none",
+        "business-support": "none"
+      }
+    }
+  ],
+  "teams": [
+    {
+      "key": "administrators",
+      "description": "Approved administrators; no automatic owner grants"
+    },
+    {
+      "key": "engineering",
+      "description": "engineering group; membership requires review"
+    },
+    {
+      "key": "management",
+      "description": "management group; membership requires review"
+    },
+    {
+      "key": "business-support",
+      "description": "business-support group; membership requires review"
+    }
+  ],
+  "projectProfiles": [
+    {
+      "key": "software",
+      "title": "Software Development",
+      "kind": "workflow",
+      "workflow": "software",
+      "statusSource": "issue-label",
+      "statusOptions": [
+        "Backlog",
+        "To Do",
+        "In Progress",
+        "Code Review",
+        "Testing",
+        "Done"
+      ],
+      "views": [
+        "Bug Tracking",
+        "Development Tasks",
+        "Development Board"
+      ],
+      "fieldKeys": [
+        "product",
+        "severity",
+        "affected-version",
+        "release-version"
+      ]
+    },
+    {
+      "key": "operations",
+      "title": "General Operations",
+      "kind": "workflow",
+      "workflow": "operations",
+      "statusSource": "issue-label",
+      "statusOptions": [
+        "To Do",
+        "In Progress",
+        "Review",
+        "Done"
+      ],
+      "views": [],
+      "fieldKeys": [
+        "product"
+      ]
+    },
+    {
+      "key": "support",
+      "title": "Customer Support",
+      "kind": "workflow",
+      "workflow": "support",
+      "statusSource": "issue-label",
+      "statusOptions": [
+        "New",
+        "In Progress",
+        "Waiting for Customer",
+        "Waiting for Engineering",
+        "Resolved",
+        "Closed"
+      ],
+      "views": [
+        "Support Queue"
+      ],
+      "fieldKeys": [
+        "product",
+        "communication-channel",
+        "support-level"
+      ]
+    },
+    {
+      "key": "epic",
+      "title": "Epic Management",
+      "kind": "workflow",
+      "workflow": "epic",
+      "statusSource": "issue-label",
+      "statusOptions": [
+        "Proposed",
+        "Under Review",
+        "Planned",
+        "In Progress",
+        "On Hold",
+        "Completed"
+      ],
+      "views": [],
+      "fieldKeys": [
+        "product",
+        "severity",
+        "affected-version",
+        "release-version"
+      ]
+    },
+    {
+      "key": "hardware",
+      "title": "Hardware Engineering",
+      "kind": "workflow",
+      "workflow": "hardware",
+      "statusSource": "issue-label",
+      "statusOptions": [
+        "Backlog",
+        "To Do",
+        "Design",
+        "Design Review",
+        "Prototyping",
+        "Testing",
+        "Done"
+      ],
+      "views": [
+        "Hardware Tasks",
+        "Hardware Board"
+      ],
+      "fieldKeys": [
+        "product",
+        "severity",
+        "affected-version",
+        "release-version"
+      ]
+    },
+    {
+      "key": "manufacturing",
+      "title": "Manufacturing",
+      "kind": "workflow",
+      "workflow": "manufacturing",
+      "statusSource": "issue-label",
+      "statusOptions": [
+        "Planned",
+        "Ready",
+        "In Production",
+        "Quality Control",
+        "Rework",
+        "Completed"
+      ],
+      "views": [
+        "Manufacturing Tasks",
+        "Manufacturing Board"
+      ],
+      "fieldKeys": [
+        "product",
+        "severity",
+        "affected-version",
+        "release-version"
+      ]
+    },
+    {
+      "key": "portfolio",
+      "title": "Company Portfolio / product initiative",
+      "kind": "reporting",
+      "workflow": null,
+      "statusSource": "report-only",
+      "statusOptions": [],
+      "views": [
+        "Product Roadmap",
+        "Product Plan",
+        "Product Status"
+      ],
+      "fieldKeys": [
+        "product"
+      ]
+    }
+  ],
+  "viewDefinitions": [
+    {
+      "name": "Product Roadmap",
+      "project": "portfolio",
+      "layout": "roadmap",
+      "filter": "Epic, Milestone",
+      "groupBy": "product",
+      "implementation": "Semantic definition; native field mapping and filter syntax require validation"
+    },
+    {
+      "name": "Product Plan",
+      "project": "portfolio",
+      "layout": "table",
+      "filter": "Epic, Feature, Enhancement, Release, Milestone",
+      "groupBy": "type",
+      "implementation": "Semantic definition; native field mapping and filter syntax require validation"
+    },
+    {
+      "name": "Product Status",
+      "project": "portfolio",
+      "layout": "board",
+      "filter": "Product work",
+      "groupBy": "stage",
+      "implementation": "Semantic definition; native field mapping and filter syntax require validation"
+    },
+    {
+      "name": "Bug Tracking",
+      "project": "software",
+      "layout": "table",
+      "filter": "Bug",
+      "groupBy": "stage",
+      "implementation": "Semantic definition; native field mapping and filter syntax require validation"
+    },
+    {
+      "name": "Development Tasks",
+      "project": "software",
+      "layout": "table",
+      "filter": "Software",
+      "groupBy": "stage",
+      "implementation": "Semantic definition; native field mapping and filter syntax require validation"
+    },
+    {
+      "name": "Development Board",
+      "project": "software",
+      "layout": "board",
+      "filter": "Software",
+      "groupBy": "stage",
+      "implementation": "Semantic definition; native field mapping and filter syntax require validation"
+    },
+    {
+      "name": "Hardware Tasks",
+      "project": "hardware",
+      "layout": "table",
+      "filter": "Hardware",
+      "groupBy": "stage",
+      "implementation": "Semantic definition; native field mapping and filter syntax require validation"
+    },
+    {
+      "name": "Hardware Board",
+      "project": "hardware",
+      "layout": "board",
+      "filter": "Hardware",
+      "groupBy": "stage",
+      "implementation": "Semantic definition; native field mapping and filter syntax require validation"
+    },
+    {
+      "name": "Manufacturing Tasks",
+      "project": "manufacturing",
+      "layout": "table",
+      "filter": "Manufacturing",
+      "groupBy": "stage",
+      "implementation": "Semantic definition; native field mapping and filter syntax require validation"
+    },
+    {
+      "name": "Manufacturing Board",
+      "project": "manufacturing",
+      "layout": "board",
+      "filter": "Manufacturing",
+      "groupBy": "stage",
+      "implementation": "Semantic definition; native field mapping and filter syntax require validation"
+    },
+    {
+      "name": "Support Queue",
+      "project": "support",
+      "layout": "table",
+      "filter": "Support Ticket",
+      "groupBy": "stage",
+      "implementation": "Semantic definition; native field mapping and filter syntax require validation"
+    }
+  ],
+  "privacy": {
+    "visibility": "private",
+    "customerFields": [
+      "customer-name",
+      "customer-email"
+    ],
+    "customerStorage": "restricted-support-issue-body",
+    "organizationBasePermission": "none",
+    "autoGrant": false
+  },
+  "deployment": {
+    "mode": "offline-plan-only",
+    "allowApply": false,
+    "allowDelete": false,
+    "allowAutomaticAdoption": false
+  }
+}

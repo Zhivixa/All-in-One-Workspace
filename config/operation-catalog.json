@@ -1,0 +1,196 @@
+{
+  "schemaVersion": 1,
+  "policyVersion": 1,
+  "compatibleTemplateVersion": "0.2.0",
+  "routeOrder": [
+    "direct",
+    "native-automation",
+    "allowlisted-action",
+    "native-ui",
+    "unsupported"
+  ],
+  "operations": [
+    {
+      "key": "discover-company",
+      "name": "Discover organization/repositories and read catalog",
+      "route": "direct",
+      "mechanism": "standard connector",
+      "risk": "read",
+      "role": "All authorized roles",
+      "checks": "Verify org and repository identity; do not assume catalog access"
+    },
+    {
+      "key": "search-work",
+      "name": "Search and read issues/PRs",
+      "route": "direct",
+      "mechanism": "standard connector",
+      "risk": "read",
+      "role": "All authorized roles",
+      "checks": "Deduplicate using native identity; disclose missing scope"
+    },
+    {
+      "key": "create-issue",
+      "name": "Create issue using approved form semantics",
+      "route": "direct",
+      "mechanism": "standard connector",
+      "risk": "write",
+      "role": "Authorized repository contributor",
+      "checks": "Check duplicates, role/type/workflow, fields and destination"
+    },
+    {
+      "key": "update-issue",
+      "name": "Edit issue fields, assignees, comments, labels",
+      "route": "direct",
+      "mechanism": "standard connector",
+      "risk": "write",
+      "role": "Authorized repository contributor",
+      "checks": "Preserve unrelated labels and data; read back"
+    },
+    {
+      "key": "transition-issue",
+      "name": "Move canonical workflow stage and close/reopen",
+      "route": "direct",
+      "mechanism": "standard connector + policy",
+      "risk": "write",
+      "role": "Authorized issue contributor",
+      "checks": "Read current state, validate transition/evidence, preserve other labels, verify"
+    },
+    {
+      "key": "manage-docs",
+      "name": "Read/edit repository documents",
+      "route": "direct",
+      "mechanism": "standard connector",
+      "risk": "write",
+      "role": "Authorized document editor",
+      "checks": "Preserve files and history; scoped change"
+    },
+    {
+      "key": "manage-pr",
+      "name": "Create/review/merge PR",
+      "route": "direct",
+      "mechanism": "standard connector",
+      "risk": "write",
+      "role": "Authorized engineering",
+      "checks": "Observe repository rules and review requirements"
+    },
+    {
+      "key": "read-build",
+      "name": "Read runs, jobs, logs and artifacts",
+      "route": "direct",
+      "mechanism": "standard connector",
+      "risk": "read",
+      "role": "Authorized engineering/management",
+      "checks": "Do not disclose secrets"
+    },
+    {
+      "key": "rerun-build",
+      "name": "Rerun supported failed jobs",
+      "route": "direct",
+      "mechanism": "standard connector",
+      "risk": "write",
+      "role": "Authorized engineering",
+      "checks": "Do not bypass deployment approvals"
+    },
+    {
+      "key": "add-project-item",
+      "name": "Add existing issue to approved Project",
+      "route": "action-candidate",
+      "mechanism": "native auto-add first; fixed GraphQL fallback",
+      "risk": "write",
+      "role": "Approved project administration or scoped automation",
+      "checks": "Resolve issue/project IDs and membership; no duplicate"
+    },
+    {
+      "key": "project-status",
+      "name": "Project Status projection from canonical label",
+      "route": "action-candidate",
+      "mechanism": "native project automation first; fixed GraphQL fallback",
+      "risk": "write",
+      "role": "Scoped automation",
+      "checks": "Verify event actor and allowlisted project/field/option; no reverse writes"
+    },
+    {
+      "key": "project-field",
+      "name": "Set approved project-specific field",
+      "route": "action-candidate",
+      "mechanism": "fixed GraphQL or REST",
+      "risk": "write",
+      "role": "Authorized project editor",
+      "checks": "Verify type, IDs, actor and allowed value; no arbitrary field writes"
+    },
+    {
+      "key": "project-report",
+      "name": "Read project data for authorized reports",
+      "route": "action-candidate",
+      "mechanism": "fixed GraphQL or REST read",
+      "risk": "read",
+      "role": "Authorized manager",
+      "checks": "Do not publish restricted data; verify viewer scope"
+    },
+    {
+      "key": "project-provision",
+      "name": "Create project, fields, views and links",
+      "route": "admin-candidate",
+      "mechanism": "native template/UI then supported API",
+      "risk": "admin",
+      "role": "Approved administrator",
+      "checks": "Dry run and explicit approval; UI fallback for unsupported settings"
+    },
+    {
+      "key": "repo-provision",
+      "name": "Create repository from template or approved assets",
+      "route": "admin-candidate",
+      "mechanism": "native template/UI then REST",
+      "risk": "admin",
+      "role": "Approved administrator",
+      "checks": "Never adopt by name alone; private default"
+    },
+    {
+      "key": "company-validate",
+      "name": "Validate target structure and drift",
+      "route": "action-candidate",
+      "mechanism": "fixed read-only inventory and offline planner",
+      "risk": "read",
+      "role": "Approved administrator",
+      "checks": "No writes; paginate, verify scope and completeness"
+    },
+    {
+      "key": "release-publish",
+      "name": "Create software release",
+      "route": "admin-candidate",
+      "mechanism": "existing approved release workflow or REST",
+      "risk": "admin",
+      "role": "Authorized release maintainer",
+      "checks": "Approval, verified build/tag/version and rollback"
+    },
+    {
+      "key": "native-relations",
+      "name": "Manage native sub-issues/dependencies",
+      "route": "action-candidate",
+      "mechanism": "fixed supported REST/GraphQL",
+      "risk": "write",
+      "role": "Authorized issue contributor",
+      "checks": "Verify same company and access; textual references are not equivalent"
+    },
+    {
+      "key": "support-escalation",
+      "name": "Link or create sanitized engineering issue",
+      "route": "direct-partial",
+      "mechanism": "standard connector; native relation optional",
+      "risk": "write",
+      "role": "Authorized support and engineering roles",
+      "checks": "Never elevate support into restricted code repo; handoff to authorized engineer"
+    },
+    {
+      "key": "unsupported-api",
+      "name": "Operation unavailable in GitHub API and native automation",
+      "route": "ui-only",
+      "mechanism": "native UI or explicit limitation",
+      "risk": "none",
+      "role": "Authorized user",
+      "checks": "No generic shell/API bridge or claimed completion"
+    }
+  ],
+  "actionActivation": "disabled-until-live-security-validation",
+  "arbitraryApiRelay": false
+}

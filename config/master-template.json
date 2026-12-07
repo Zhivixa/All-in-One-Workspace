@@ -1,0 +1,439 @@
+{
+  "schemaVersion": 1,
+  "templateVersion": "0.2.0",
+  "status": "offline-template-package",
+  "workflows": [
+    {
+      "key": "software",
+      "name": "Software Development",
+      "stages": [
+        "Backlog",
+        "To Do",
+        "In Progress",
+        "Code Review",
+        "Testing",
+        "Done"
+      ],
+      "initial": "Backlog",
+      "terminal": "Done",
+      "transitions": {
+        "Backlog": [
+          "To Do"
+        ],
+        "To Do": [
+          "In Progress"
+        ],
+        "In Progress": [
+          "Code Review"
+        ],
+        "Code Review": [
+          "Testing",
+          "In Progress"
+        ],
+        "Testing": [
+          "Done",
+          "In Progress"
+        ],
+        "Done": [
+          "In Progress"
+        ]
+      }
+    },
+    {
+      "key": "operations",
+      "name": "General Operations",
+      "stages": [
+        "To Do",
+        "In Progress",
+        "Review",
+        "Done"
+      ],
+      "initial": "To Do",
+      "terminal": "Done",
+      "transitions": {
+        "To Do": [
+          "In Progress"
+        ],
+        "In Progress": [
+          "Review"
+        ],
+        "Review": [
+          "Done",
+          "In Progress"
+        ],
+        "Done": [
+          "In Progress"
+        ]
+      }
+    },
+    {
+      "key": "support",
+      "name": "Customer Support",
+      "stages": [
+        "New",
+        "In Progress",
+        "Waiting for Customer",
+        "Waiting for Engineering",
+        "Resolved",
+        "Closed"
+      ],
+      "initial": "New",
+      "terminal": "Closed",
+      "transitions": {
+        "New": [
+          "In Progress"
+        ],
+        "In Progress": [
+          "Waiting for Customer",
+          "Waiting for Engineering",
+          "Resolved"
+        ],
+        "Waiting for Customer": [
+          "In Progress"
+        ],
+        "Waiting for Engineering": [
+          "In Progress",
+          "Resolved"
+        ],
+        "Resolved": [
+          "Closed",
+          "In Progress"
+        ],
+        "Closed": [
+          "In Progress"
+        ]
+      }
+    },
+    {
+      "key": "epic",
+      "name": "Epic Management",
+      "stages": [
+        "Proposed",
+        "Under Review",
+        "Planned",
+        "In Progress",
+        "On Hold",
+        "Completed"
+      ],
+      "initial": "Proposed",
+      "terminal": "Completed",
+      "transitions": {
+        "Proposed": [
+          "Under Review"
+        ],
+        "Under Review": [
+          "Planned",
+          "Proposed"
+        ],
+        "Planned": [
+          "In Progress",
+          "On Hold"
+        ],
+        "In Progress": [
+          "On Hold",
+          "Completed"
+        ],
+        "On Hold": [
+          "Planned",
+          "In Progress"
+        ],
+        "Completed": [
+          "In Progress"
+        ]
+      }
+    },
+    {
+      "key": "hardware",
+      "name": "Hardware Engineering",
+      "stages": [
+        "Backlog",
+        "To Do",
+        "Design",
+        "Design Review",
+        "Prototyping",
+        "Testing",
+        "Done"
+      ],
+      "initial": "Backlog",
+      "terminal": "Done",
+      "transitions": {
+        "Backlog": [
+          "To Do"
+        ],
+        "To Do": [
+          "Design"
+        ],
+        "Design": [
+          "Design Review"
+        ],
+        "Design Review": [
+          "Design",
+          "Prototyping"
+        ],
+        "Prototyping": [
+          "Testing",
+          "Design"
+        ],
+        "Testing": [
+          "Done",
+          "Design",
+          "Prototyping"
+        ],
+        "Done": [
+          "Design"
+        ]
+      }
+    },
+    {
+      "key": "manufacturing",
+      "name": "Manufacturing",
+      "stages": [
+        "Planned",
+        "Ready",
+        "In Production",
+        "Quality Control",
+        "Rework",
+        "Completed"
+      ],
+      "initial": "Planned",
+      "terminal": "Completed",
+      "transitions": {
+        "Planned": [
+          "Ready"
+        ],
+        "Ready": [
+          "In Production"
+        ],
+        "In Production": [
+          "Quality Control"
+        ],
+        "Quality Control": [
+          "Rework",
+          "Completed"
+        ],
+        "Rework": [
+          "Quality Control"
+        ],
+        "Completed": [
+          "Quality Control"
+        ]
+      }
+    }
+  ],
+  "types": [
+    {
+      "name": "Task",
+      "template": "general-work-item"
+    },
+    {
+      "name": "Epic",
+      "template": "general-work-item"
+    },
+    {
+      "name": "Technical Task",
+      "template": "general-work-item"
+    },
+    {
+      "name": "Research",
+      "template": "general-work-item"
+    },
+    {
+      "name": "Decision",
+      "template": "general-work-item"
+    },
+    {
+      "name": "Feature",
+      "template": "product-change"
+    },
+    {
+      "name": "Enhancement",
+      "template": "product-change"
+    },
+    {
+      "name": "Story",
+      "template": "user-story"
+    },
+    {
+      "name": "Bug",
+      "template": "bug-report"
+    },
+    {
+      "name": "Release",
+      "template": "release"
+    },
+    {
+      "name": "Support Ticket",
+      "template": "customer-support-ticket"
+    },
+    {
+      "name": "Milestone",
+      "template": null
+    }
+  ],
+  "fields": [
+    {
+      "key": "product",
+      "name": "Product",
+      "type": "select",
+      "scope": "company",
+      "options": []
+    },
+    {
+      "key": "severity",
+      "name": "Severity",
+      "type": "select",
+      "scope": "product",
+      "options": [
+        "Critical",
+        "Major",
+        "Minor",
+        "Cosmetic"
+      ]
+    },
+    {
+      "key": "affected-version",
+      "name": "Affected Version",
+      "type": "text",
+      "scope": "product",
+      "options": []
+    },
+    {
+      "key": "release-version",
+      "name": "Release Version",
+      "type": "text",
+      "scope": "product",
+      "options": []
+    },
+    {
+      "key": "customer-name",
+      "name": "Customer Name",
+      "type": "text",
+      "scope": "support",
+      "options": []
+    },
+    {
+      "key": "customer-email",
+      "name": "Customer Email",
+      "type": "email",
+      "scope": "support",
+      "options": []
+    },
+    {
+      "key": "communication-channel",
+      "name": "Communication Channel",
+      "type": "select",
+      "scope": "support",
+      "options": [
+        "Email",
+        "Website",
+        "SMS",
+        "WhatsApp",
+        "Messenger",
+        "Telegram",
+        "Other"
+      ]
+    },
+    {
+      "key": "support-level",
+      "name": "Support Level",
+      "type": "select",
+      "scope": "support",
+      "options": [
+        "Unclassified",
+        "Level 1 — Support",
+        "Level 2 — Engineering"
+      ]
+    }
+  ],
+  "views": [
+    {
+      "name": "Product Roadmap",
+      "project": "portfolio",
+      "layout": "roadmap",
+      "filter": "Epic, Milestone"
+    },
+    {
+      "name": "Product Plan",
+      "project": "portfolio",
+      "layout": "table",
+      "filter": "Epic, Feature, Enhancement, Release, Milestone"
+    },
+    {
+      "name": "Product Status",
+      "project": "portfolio",
+      "layout": "board",
+      "filter": "Product work"
+    },
+    {
+      "name": "Bug Tracking",
+      "project": "software",
+      "layout": "table",
+      "filter": "Bug"
+    },
+    {
+      "name": "Development Tasks",
+      "project": "software",
+      "layout": "table",
+      "filter": "Software"
+    },
+    {
+      "name": "Development Board",
+      "project": "software",
+      "layout": "board",
+      "filter": "Software"
+    },
+    {
+      "name": "Hardware Tasks",
+      "project": "hardware",
+      "layout": "table",
+      "filter": "Hardware"
+    },
+    {
+      "name": "Hardware Board",
+      "project": "hardware",
+      "layout": "board",
+      "filter": "Hardware"
+    },
+    {
+      "name": "Manufacturing Tasks",
+      "project": "manufacturing",
+      "layout": "table",
+      "filter": "Manufacturing"
+    },
+    {
+      "name": "Manufacturing Board",
+      "project": "manufacturing",
+      "layout": "board",
+      "filter": "Manufacturing"
+    },
+    {
+      "name": "Support Queue",
+      "project": "support",
+      "layout": "table",
+      "filter": "Support Ticket"
+    }
+  ],
+  "checklists": [
+    "General Completion",
+    "Development Definition of Done",
+    "Bug Fix Verification",
+    "Release Readiness",
+    "Business Operations Verification"
+  ],
+  "roles": [
+    "engineering",
+    "management",
+    "business-support"
+  ],
+  "canonicalStage": "issue-label",
+  "projectStatus": "optional-projection",
+  "labelConvention": {
+    "workflow": "workflow:<key>",
+    "stage": "stage:<slug>",
+    "type": "type:<slug>",
+    "product": "product:<key>",
+    "severity": "severity:<slug>",
+    "communication-channel": "communication-channel:<slug>",
+    "support-level": "support-level:<slug>"
+  }
+}

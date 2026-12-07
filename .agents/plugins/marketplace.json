@@ -1,0 +1,15 @@
+{
+  "name": "zhivixa-company-master",
+  "interface": {
+    "displayName": "Zhivixa Company Master"
+  },
+  "plugins": [
+    {
+      "name": "master-company-assistant",
+      "source": {
+        "source": "local",
+        "path": "./plugins/master-company-assistant"
+      }
+    }
+  ]
+}
