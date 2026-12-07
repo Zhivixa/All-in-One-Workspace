@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "master-company-assistant",
-  "version": "0.1.3",
-  "description": "Operate All-in-One Workspace Template companies using the standard GitHub plugin, documented business rules and verified native capabilities. Preview; native project deployment and write Actions are not yet validated.",
+  "version": "0.1.4",
+  "description": "Operate All-in-One Workspace using the standard GitHub plugin, canonical business rules and verified owner-operated provisioning. Private pilot; automatic privileged actions and independent mobile acceptance pending.",
   "author": {
     "name": "Zhivixa"
   },
