@@ -12,3 +12,8 @@
 
 ## Branding update
 - Adopt All-in-One Workspace as the product name; update guide links, package presentation and configuration paths. Assistant 0.1.3 retains its existing package identity.
+
+## Installer deployment preview
+
+- Extend the independent one-command installer beyond bootstrap with isolated sample repositories, teams and permission mapping, Projects and fields, repository links, named layouts, read-only work-item audits and incremental deployment receipts.
+- The existing bootstrap validation succeeded in the isolated pilot; new deployment code is not yet live verified. No privileged credentials or destructive reset.

@@ -1,16 +1,25 @@
 # All-in-One Workspace Installer
 
-Run one command from the [Administrator Installation Guide](../docs/administrator-installation.md#automated-installation-recommended). The Windows PowerShell or Bash launcher checks prerequisites, requests consent for package installation, fetches a pinned shared engine and starts interactive setup. ChatGPT is not required.
+Start with the single command in the [Administrator Installation Guide](../docs/administrator-installation.md#automated-installation-recommended). ChatGPT is not required. Windows uses PowerShell 5.1+ with winget or official checksum-verified MSI fallback; Bash uses a supported local package manager. Both use the same Node.js 20+ engine and GitHub CLI.
 
 | File | Purpose |
 | --- | --- |
-| [install.ps1](install.ps1) | Windows PowerShell 5.1+ launcher; winget or official verified MSI fallback |
-| [install.sh](install.sh) | Bash launcher; curl and supported package manager |
-| [bootstrap.mjs](bootstrap.mjs) | Shared Node.js engine using GitHub CLI |
-| [test-bootstrap.mjs](test-bootstrap.mjs) | 17 bootstrap policy tests |
+| [install.ps1](install.ps1) | Windows launcher |
+| [install.sh](install.sh) | Unix launcher |
+| [bootstrap.mjs](bootstrap.mjs) | Shared bootstrap and sample deployment engine |
+| [test-bootstrap.mjs](test-bootstrap.mjs) | 17 bootstrap policy checks |
+| [test-deployment.mjs](test-deployment.mjs) | 12 deployment policy checks |
 
-**Advanced usage:** after authenticating GitHub CLI, run the launcher with explicit organization and ID for plan-only operation, or add apply and validation options. The PowerShell parameters are `-Organization`, `-OrganizationId`, `-SourceCommit`, `-Prefix`, `-ResumeRepositoryId`, `-Apply` and `-RunValidation`. Bash accepts `--organization`, `--organization-id`, `--source-commit`, `--prefix`, `--resume-repository-id`, `--apply` and `--run-validation`. No options starts the interactive wizard. The default source revision is pinned in the engine. Do not use the publisher organization as a test target.
+## Preview scope
 
-Run local checks from this directory: `node test-bootstrap.mjs`. The 17 policy cases were checked in the authoring JavaScript runtime using a stand-in hash; real Node, shell, package installation, authentication and live API tests are still pending.
+The interactive installer requests GitHub CLI authorization for repo, workflow, organization administration and Projects. It uses the administrator's local session, never copies its token to Actions or ChatGPT, verifies the organization ID, blocks the publisher organization, and asks for confirmation. If an existing bootstrap is found, confirm its native ID. The pinned sample company definition proposes 10 repositories (including company-config), four teams and eight Projects. Names are isolated with the aio-poc- prefix except company-config. The installer creates private repositories and Projects, installs role assets, issue forms, checklists and canonical labels, creates role teams, configures repository grants, creates Project fields/status options, links repositories, creates named view layouts, and installs a manual read-only work-item audit Action in each sample repository. The original validation and privileged provisioning workflow starters are installed in company-config; no privileged credentials are enabled. The private config/deployment/installation-state.json stores incremental receipts. Use the same reviewed source version and explicit repository ID to resume. Unbound collisions, identity changes and unexpected files stop the installer. After partial creation without a saved receipt, reconcile the actual ID manually before retrying; do not delete or adopt automatically.
 
-The current installer covers bootstrap only. It does not enable privileged credentials, create sample repositories, Projects or teams, or reset resources. No automatic adoption, destructive cleanup or forced updates. On 64-bit Windows, missing or unsuccessful winget installation falls back to the official Node.js or GitHub CLI MSI, verifies its published SHA-256 checksum, and checks the installed version. The fallback is not yet runtime-tested. If the OS, package installer or network prevents installation, resolve the reported error and rerun. Continue with the [Administrator guideline](../docs/administrator-installation.md) and [Repository provisioning](../docs/repository-provisioning.md).
+The installer can set organization base permission to none only when unrelated repositories are absent. It does not invite members or grant organization ownership. Project-specific access, native view filters/grouping, organization-wide issue types, workflow enforcement and cross-repository privileged Actions remain pending. The local CLI authorization is not a new capability of the standard ChatGPT connector. No admin token or App key is placed in workflows. No reset, deletion or production certification. Test actual runner results and role access before operational use.
+
+## Advanced usage
+
+No options starts the interactive sample deployment. For explicit bootstrap-only plan/apply, provide the organization and native ID, optionally source commit, prefix, resume repository ID, apply and validation. Add -Deploy (PowerShell) or --deploy (Bash) with apply for the sample deployment. Never run simultaneous installers.
+
+Run local tests from this directory: `node test-bootstrap.mjs` and `node test-deployment.mjs`. The 17 bootstrap checks previously passed in the authoring runtime using a stand-in hash; the 12 new deployment policy cases passed in the authoring JavaScript runtime. This does not verify PowerShell/MSI, Node.js runtime behavior, actual REST/GraphQL mutations or the new Actions. Keep the preview status until independently verified.
+
+References: [GitHub Projects API](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects), [GitHub GraphQL Projects schema](https://docs.github.com/en/graphql/reference/projects), [Repository provisioning](../docs/repository-provisioning.md).

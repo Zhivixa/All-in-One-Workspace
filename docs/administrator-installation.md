@@ -11,18 +11,18 @@ The installer is designed to automate the manual installation steps below. Run o
 ### Windows — PowerShell
 
 ```powershell
-$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/e37b862ea1456a562abb9cddaace1d8e156d2143/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p
+$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/e0b00d441a13f73c643dee1ce5495de097137602/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p
 ```
 
 ### Linux / Ubuntu / macOS — Bash
 
 ```bash
-f="$(mktemp)" && curl -fsSL 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/e37b862ea1456a562abb9cddaace1d8e156d2143/installer/install.sh' -o "$f" && bash "$f"
+f="$(mktemp)" && curl -fsSL 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/e0b00d441a13f73c643dee1ce5495de097137602/installer/install.sh' -o "$f" && bash "$f"
 ```
 
-The installer checks and installs missing prerequisites, authenticates GitHub, and prepares the workspace.
+The installer checks prerequisites, authenticates GitHub, and deploys the sample workspace: repositories, teams, Projects, fields, views, issue forms and validation Actions.
 
-**Preview:** currently automates initial repository and workflow setup. Complete the remaining manual steps below. Live installation testing is pending.
+**Preview:** extended deployment is not yet live-tested. View filters/grouping, Project access and privileged Actions still require review. Complete the remaining manual steps below.
 
 [Review installer source and troubleshooting](../installer/).
 
