@@ -1,0 +1,44 @@
+# Delivery plan and acceptance
+
+| Phase | Deliverable | State |
+|---|---|---|
+| 1 | ADR, mapping, role views, layered design, Mermaid diagrams | Authored |
+| 2 | Generic baseline JSON, six issue forms, five draft checklists | Starter authored |
+| 3 | Repository/Project definitions, role permissions and product catalog | v0.2.0 offline package; native deployment pending |
+| 4 | Direct connector lifecycle and reporting POC | Pending |
+| 5 | Native event trigger and least-privilege Project projection POC | Pending |
+| 6 | Skills-only Master Company Assistant AI and adapted command library | Pending |
+| 7 | Independent deployment, Free-plan/role/device validation | Pending |
+| 8 | Optional migration and ClickUp retirement | Pending approval after acceptance |
+
+See [domain model](company-domain-model.md) and [deployment model](company-template-deployment.md). Phase 3 includes native template inventory, copy/rebind tests, target catalog, dry-run plan and independent organization provisioning. No full-organization native template is assumed.
+
+## v0.2.0 progress
+
+The [offline planner](template-as-code.md) and role starters are implemented. Twenty-one pure-function checks passed against fictional inventory in the authoring runtime. Node.js CLI and live GitHub resources are not yet executed or validated. No apply functionality or elevated Actions is enabled.
+
+## Business rules and Actions preparation
+
+[Business rules](business-rules.md), [issue policy validator](../tools/issue-policy.mjs) and [operation routing / Action contracts](action-design.md) are authored. Seventeen pure-function policy tests passed; no live Action or elevated credentials installed. Validate all new rules, native role/field behavior and actual connector event path before implementation of write Actions. Structure and policy precede native automation.
+
+## Acceptance gates
+
+1. Deploy generic template into disposable independent Organization, no production writes. Validate actual Free-plan features, six workflows, twelve logical types, eight fields, eleven views, six forms and five checklists; report native vs fallback.
+2. Validate repeated deployment and rename safety: two organizations, multiple products and duplicate names, dynamically resolved IDs, no leaked credentials or cross-company writes.
+3. Exercise existing issue search, description/assignment/field updates, status moves, failed review, close/reopen, epic links and support escalation without duplicates. Test permission denial and incomplete data.
+4. Test direct connector tool availability, event actor/provenance, Actions trigger from actual connector, least-privilege credentials, fixed operation allowlist, duplicate events, concurrent updates and verification. Deny elevated operations without trustworthy identity.
+5. Demonstrate technical, management and support user journeys on supported mobile and desktop/web clients; no additional token/CLI for normal users; native UI fallback if unavailable.
+6. Validate report accuracy, code/customer confidentiality, support handoff, documentation access, packaging and update/rollback. No private planning or real customer data in release.
+7. Compare maintenance effort, usability, quotas and feature gaps against ClickUp. Obtain explicit migration approval before retiring ClickUp.
+
+## Initial POC boundary
+
+Starter files are not deployed native Projects, Actions or repositories. No repository creation or Project management tools are currently exposed in the standard connector. An administrator may need to create a disposable repo and Projects through GitHub UI, then import the approved files. Do not imply the connector can automate unavailable operations. No credentials or running privileged workflow until the authorization tests pass.
+
+## Assistant preview
+
+The 12-skill Assistant 0.1.1 source and acceptance guide are included. Live testing, actual role/device validation, and write Actions remain pending. A manual offline validation Action starter is included.
+
+## Administrator-only credentials acceptance requirement
+
+The owner approved [administrator installation and user onboarding](administrator-installation.md). All ordinary user groups must use their own ChatGPT and standard GitHub sign-in without additional token configuration. Company-owned protected credentials and trustworthy actor checks are mandatory for elevated Actions. Verify separate users, private plugin distribution and both desktop/mobile. No live pass claimed yet.

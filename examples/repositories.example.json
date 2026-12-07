@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "organization": {
+    "login": "example-company",
+    "id": "123456789"
+  },
+  "purpose": "Fictional repository provisioning test fixture; never apply these IDs to a real organization.",
+  "prefix": "master-poc-",
+  "repositories": [
+    {
+      "key": "company-config",
+      "name": "master-poc-company-config",
+      "role": "company-config"
+    },
+    {
+      "key": "documentation",
+      "name": "master-poc-documentation",
+      "role": "documentation"
+    },
+    {
+      "key": "customer-support",
+      "name": "master-poc-customer-support",
+      "role": "customer-support"
+    },
+    {
+      "key": "business-operations",
+      "name": "master-poc-business-operations",
+      "role": "business-operations"
+    },
+    {
+      "key": "sample-product",
+      "name": "master-poc-sample-product",
+      "role": "product-planning"
+    },
+    {
+      "key": "sample-software",
+      "name": "master-poc-sample-software",
+      "role": "software"
+    },
+    {
+      "key": "sample-hardware",
+      "name": "master-poc-sample-hardware",
+      "role": "hardware"
+    },
+    {
+      "key": "sample-manufacturing",
+      "name": "master-poc-sample-manufacturing",
+      "role": "manufacturing"
+    }
+  ],
+  "bindings": {}
+}

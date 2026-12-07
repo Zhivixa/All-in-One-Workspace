@@ -14,3 +14,9 @@ A versioned GitHub-native company management template and skills-only ChatGPT co
 See [distribution and updates](docs/installation-and-updates.md). Company admins own configuration, deployment, credentials and resource permissions. Ordinary users only need normal GitHub sign-in, their ChatGPT account and the available Assistant. Repository templates create independent copies; no automatic modification of deployed company data. Preview limitations apply.
 
 License selection is pending publisher decision. Public repository visibility alone is not a reuse license.
+
+## Governance and administration
+
+- [Administrator installation](docs/administrator-installation.md), [architecture](docs/system-design.md), [user roles](docs/users-and-access.md), [deployment](docs/company-template-deployment.md) and [security](docs/automation-and-security.md).
+- [Repository governance](docs/repository-governance.md): public read, authorized maintainer write only. Do not archive the distribution repository.
+- [Repository provisioning engine](docs/repository-provisioning.md) and [delivery plan](docs/delivery-plan.md).
