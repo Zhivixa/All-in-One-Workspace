@@ -39,21 +39,23 @@ async function main(){
  const context={identity,registry,master:originalConfig("config/workspace-template.json"),blueprint:originalConfig("config/company-blueprint.json"),policy:originalConfig("config/business-rules.json"),company:originalConfig("examples/company.example.json")};
  const active=dest=>["queued","in_progress","waiting","requested","pending"].some(status=>api("repos/"+dest+"/actions/runs?status="+status+"&per_page=1").total_count>0);
  const repos=Object.entries(registry.repositories);
- function read(){
+ const cache=new Map();
+ function read(keyOnly){
   owner();check(head(target,boot.default_branch)===configCommit,"Bootstrap changed");
-  const inventory=[],audits=[];
   for(const [key,b] of repos){
+   if(keyOnly&&key!==keyOnly)continue;
    check(/^aio-poc-[a-z0-9-]+$/.test(b.name),"Unregistered repository");const dest=org+"/"+b.name,r=api("repos/"+dest);verify(r,b.id,b.name);check(r.node_id===b.nodeId,"Repository node identity mismatch");
    const h=head(dest,r.default_branch),f=file(dest,auditPath,h);
-   inventory.push({key,id:String(r.id),nodeId:r.node_id,name:r.name,ownerId:String(r.owner.id),private:r.private,complete:true,labels:api("repos/"+dest+"/labels?per_page=100","GET",undefined,true),issues:api("repos/"+dest+"/issues?state=all&per_page=100","GET",undefined,true)});
+   const inventory={key,id:String(r.id),nodeId:r.node_id,name:r.name,ownerId:String(r.owner.id),private:r.private,complete:true,labels:api("repos/"+dest+"/labels?per_page=100","GET",undefined,true),issues:api("repos/"+dest+"/issues?state=all&per_page=100","GET",undefined,true)};
    const running=active(dest);check(head(dest,r.default_branch)===h,"Repository changed during preview");
-   audits.push({key,id:b.id,head:h,sha:f.sha,content:f.content,active:running});
+   cache.set(key,{inventory,audit:{key,id:b.id,head:h,sha:f.sha,content:f.content,active:running}});
   }
   check(head(target,boot.default_branch)===configCommit,"Bootstrap changed during preview");
-  return auditUpgradePlan({...context,inventory},audits,restore);
+  return auditUpgradePlan({...context,inventory:[...cache.values()].map(x=>x.inventory)},[...cache.values()].map(x=>x.audit),restore);
  }
  const preview=read(),digest=hash(preview);
- console.log(JSON.stringify({...preview,repositories:preview.repositories.map(({desired,...r})=>r),digest},null,2));
+ const {inventory:privateInventory,...summary}=preview;
+ console.log(JSON.stringify({...summary,repositories:preview.repositories.map(({desired,...r})=>r),digest},null,2));
  if(!apply){console.log("PLAN ONLY: no resources changed.");return}
  check(stdin.isTTY&&!preview.repositories.some(r=>r.decision==="BLOCK_UNKNOWN_CONTENT"),"Interactive review required; unknown workflow content blocks apply");
  const phrase=(restore?"RESTORE AUDITS ":"UPGRADE AUDITS ")+org+"/"+orgId+" "+digest;
