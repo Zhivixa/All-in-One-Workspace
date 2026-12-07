@@ -44,7 +44,8 @@ async function main(){
   const {value:baseRegistry,sha:registrySha}=readConfig("config/deployment/installation-state.json");
   check(baseRegistry.organizationId===orgId&&baseRegistry.bootstrapId===bootstrapId&&baseRegistry.prefix==="aio-poc-"&&/^[a-f0-9]{40}$/.test(baseRegistry.sourceCommit),"Registered sandbox identity mismatch");
   const master=readConfig("config/workspace-template.json").value,blueprint=readConfig("config/company-blueprint.json").value,policy=readConfig("config/business-rules.json").value,baseCompany=readConfig("examples/company.example.json").value;
-  const gitTree=rest("repos/"+target+"/git/trees/"+head+"?recursive=1");check(!gitTree.truncated,"Incomplete bootstrap tree");
+  const treeSha=rest("repos/"+target+"/git/commits/"+head).tree.sha;
+ const gitTree=rest("repos/"+target+"/git/trees/"+treeSha+"?recursive=1");check(!gitTree.truncated,"Incomplete bootstrap tree");
   const overlay=gitTree.tree.some(x=>x.path===productStatePath)?readConfig(productStatePath).value:null;
   const {company,registry}=effectiveProductState(baseCompany,baseRegistry,registrySha,overlay);
   const rb=registry.repositories[repoKey],pb=registry.projects[projectKey],def=company.repositories.find(r=>r.key===repoKey),role=blueprint.repositoryRoles.find(r=>r.key===def?.role);
