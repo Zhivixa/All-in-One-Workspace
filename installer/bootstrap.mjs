@@ -102,16 +102,18 @@ function treeMap(target,sha){
 function verifyFiles(map,files){for(const [p,c] of files)assert(map.get(p)===blobSha(c),"Installed/proposed file hash mismatch: "+p)}
 
 function ghInteractive(args){
- const r=spawnSync("gh",args,{stdio:"inherit",windowsHide:true});
+ // API-only authorization: disable optional Git/SSH credential setup prompts.
+ // Explicit --web on login still uses GitHub's browser/device authorization.
+ const r=spawnSync("gh",args,{stdio:"inherit",windowsHide:true,env:{...process.env,GH_PROMPT_DISABLED:"1"}});
  assert(!r.error&&r.status===0,"GitHub authorization did not complete. Retry the installer.");
 }
 async function interactiveArgs(){
  assert(stdin.isTTY,"Run the installer in an interactive terminal.");
  console.log("\nAll-in-One Workspace | Interactive installer");
- const status=spawnSync("gh",["auth","status","--hostname","github.com"],{encoding:"utf8",windowsHide:true});
+ const status=spawnSync("gh",["auth","status","--hostname","github.com","--active"],{encoding:"utf8",windowsHide:true});
  if(status.error)throw Error("GitHub CLI is not available.");
  if(status.status!==0){
-  console.log("Sign in to GitHub in your browser.");
+  console.log("Sign in to GitHub in your browser (API access only; Git is not required).");
   ghInteractive(["auth","login","--hostname","github.com","--web","--scopes","repo,read:org,workflow"]);
  }else{
   console.log("Using the existing GitHub CLI session.");
