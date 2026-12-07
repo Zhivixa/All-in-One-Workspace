@@ -42,3 +42,7 @@ The 13-skill Assistant 0.1.3 source and acceptance guide are included. The guide
 ## Administrator-only credentials acceptance requirement
 
 The owner approved [administrator installation and user onboarding](administrator-installation.md). All ordinary user groups must use their own ChatGPT and standard GitHub sign-in without additional token configuration. Company-owned protected credentials and trustworthy actor checks are mandatory for elevated Actions. Verify separate users, private plugin distribution and both desktop/mobile. No live pass claimed yet.
+
+## Repository provisioning starter
+
+The inactive company-owned starter now includes plan, metadata-only inspect and digest-bound apply modes, with 16 pure execution-context checks passed in the authoring runtime. Live runner execution, independent access/code review, actual API creation and all other deployment gates remain pending. See [Repository provisioning](repository-provisioning.md).

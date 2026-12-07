@@ -1,13 +1,23 @@
-# Repository provisioning — reusable engine
+# Repository provisioning
 
-The standard ChatGPT GitHub connector may not expose repository creation even though GitHub REST supports POST /orgs/{org}/repos. The included [repository provisioning engine](../tools/repository-provisioner.mjs) validates private repository proposals, refuses unbound collisions, preserves existing verified IDs, verifies returned ownership and visibility, and reads back each created repository. It has no credentials or network transport of its own. The [fictional manifest](../examples/repositories.example.json) and [mock tests](../tools/test-repository-provisioner.mjs) are examples only; do not use fictional IDs in live deployment.
+The reusable engine creates only approved private repositories in a verified organization. The public source includes an inactive workflow starter, not an enabled privileged workflow. Each company owns its private execution repository, manifest, App and credentials.
 
-## Administrator setup
+| Step | Location | Action |
+| ---: | --- | --- |
+| 1 | Target organization | Create private `company-config` with README. Record actual organization and repository IDs. Restrict writes and verify protections. |
+| 2 | Private company-config → Code | Copy reviewed `config/`, `tools/`, `examples/` and `starter/` from a recorded source commit. Copy [validation](../starter/actions/validate-company-template.yml) and [provisioning](../starter/actions/provision-company-repositories.yml) starters into `.github/workflows/` only in the private repository. |
+| 3 | Private configuration | Copy [deployment example](../examples/deployment-repositories.example.json) to `config/deployment/repositories.json`. Replace fictional organization and bootstrap IDs, choose isolated names and bind verified existing IDs. Do not include the existing company-config in the create list. |
+| 4 | Actions → Validate Company Template | Run all offline checks: 21 planner, 17 policy, 10 engine and 16 execution-context checks. Confirm every test ran. |
+| 5 | Actions → Provision Company Repositories | Run `plan` on the default branch without credentials; review proposals. |
+| 6 | Administrator guideline, groups 6–7 | Independently review code, access, protections and actual runner results before configuring the company-owned App, administrator variable, App ID and private-key secret. |
+| 7 | Provision Company Repositories | Run `inspect` with exact organization login in `confirm_organization`. Review metadata-only decisions and `approved_digest`. |
+| 8 | Same Action | Run `apply` only after approval, with exact login and reviewed digest from the same commit. The runner rechecks observed decisions before creating repositories. |
+| 9 | Actions logs / registry | Record verified IDs in the private bindings and registry. Reconcile partial failure before retrying; inspect again after changes. |
 
-Create/select the target organization. Use a separate owner-controlled private automation repository. Review and copy approved code, supply the verified organization login/ID and desired private repository manifest, and validate a dry run. A dedicated company-owned GitHub App may be configured with repository Administration read/write and installed only on the target organization for repository provisioning. Store the App ID as a protected variable and private key as an Actions secret. Scope and rotate credentials; use short-lived installation tokens and validate installation account and request authorization. Never put these credentials in the public distribution repository, issue text or ChatGPT messages. The engine requires a reviewed company-specific workflow/transport; there is no live apply workflow in this public preview.
+## Safety and preview
 
-Use native UI/manual dispatch where the standard connector lacks the operation. Ordinary users never configure API tokens. No automatic repository adoption, deletion or rename. After partial failure, verify IDs and record bindings before retrying. See [administrator setup](administrator-installation.md), [Action design](action-design.md) and [security](automation-and-security.md).
+Manual dispatch only, private company-config with verified native ID and owner, default branch, configured administrator as original and triggering actor, active App installation in target organization. Administration write and all-repository App installation are broad permissions: approve only the isolated pilot scope and restrict source edits and credentials to trusted administrators. Verify permissions and code review independently. Inspection covers manifest names, not a complete organization inventory. The digest binds the commit, manifest and decisions, but cannot lock outside changes. The engine rechecks collisions, never deletes or adopts resources, and verifies ownership and visibility. Revoke short-lived tokens when possible. Never expose credentials.
 
-Run offline tests from the repository root with Node.js 20 or newer: `node tools/test-repository-provisioner.mjs`. Live creation and actual workflow execution are not certified. The distribution repository is not an execution host for company credentials.
+The 16 execution-context tests passed in the authoring runtime. Actual GitHub runner/API execution remains unverified, as do Project, team and permission provisioning. No company credentials or active privileged workflow in the public repository.
 
-Official reference: [Create an organization repository](https://docs.github.com/en/rest/repos/repos#create-an-organization-repository).
+[Administrator guideline](administrator-installation.md) · [GitHub App installation tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app)
