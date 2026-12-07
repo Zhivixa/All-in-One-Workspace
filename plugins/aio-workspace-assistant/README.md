@@ -9,3 +9,7 @@ Administrator-only setup: company owners configure and maintain any required pro
 ## Learn through the Assistant
 
 Ask “Explain this system for my role, one topic at a time” or “Guide me through the next administrator setup step.” The [guided tour](skills/guided-tour/SKILL.md) uses the [learning guide](references/learning-guide.md) and canonical public documentation. Learning and demonstrations do not modify company data.
+
+## Phase 1 operation checkpoints
+
+Review the [candidate operation contracts](references/phase1-operations.md) for product planning, support transitions, forward-only Project projection, reporting and execution tracking. These source changes do not update the installed ChatGPT plugin or certify mobile access.
