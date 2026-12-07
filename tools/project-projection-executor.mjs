@@ -8,8 +8,8 @@ export function projectionDelta(snapshot){
   check(item.id&&item.projectId===plan.projectId&&item.issueNodeId===plan.issueNodeId&&!item.archived,"Wrong or archived Project membership");
   check(plan.desiredProduct||item.product==null,"Existing Product value without canonical label; manual review required");
  }
- const fields=[{name:"Status",...plan.desiredStatus},...(plan.desiredProduct?[{name:"Product",...plan.desiredProduct}]:[])];
- return {add:!item,fields:fields.filter(f=>!item||item[f.name.toLowerCase()]!==f.optionId)};
+ const fields=[{fieldName:"Status",...plan.desiredStatus},...(plan.desiredProduct?[{fieldName:"Product",...plan.desiredProduct}]:[])];
+ return {add:!item,fields:fields.filter(f=>!item||item[f.fieldName.toLowerCase()]!==f.optionId)};
 }
 function identity(s){return {actor:s.actor,registrySha:s.registrySha,projectId:s.plan.projectId,issueId:s.plan.issueId,issueNodeId:s.plan.issueNodeId,issueVersion:s.issueVersion,labels:s.labels,desiredStatus:s.plan.desiredStatus,desiredProduct:s.plan.desiredProduct??null}}
 export async function reconcileProjection(preview,adapter){
@@ -26,7 +26,7 @@ export async function reconcileProjection(preview,adapter){
  const itemId=s.item.id;
  for(const name of ["Status","Product"]){
   const old=s.item;s=await read();check(equal(s.item,old)&&s.item.id===itemId,"Project item changed during reconciliation");
-  const field=projectionDelta(s).fields.find(f=>f.name===name);
+  const field=projectionDelta(s).fields.find(f=>f.fieldName===name);
   if(!field)continue;
   await adapter.set(s.plan.projectId,itemId,field.fieldId,field.optionId);
   const after=await read();check(after.item?.id===itemId&&after.item[name.toLowerCase()]===field.optionId,"Field write not verified");
