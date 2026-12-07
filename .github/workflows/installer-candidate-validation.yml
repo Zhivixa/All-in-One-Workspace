@@ -39,6 +39,12 @@ jobs:
         run: node tools/test-product-planner.mjs
       - name: Phase 1 binding, migration and reporting tests
         run: node tools/test-phase1-planning.mjs
+      - name: Canonical rules and Project reconciliation tests
+        run: node tools/test-canonical-automation.mjs
+      - name: Canonical company planning regression
+        run: node tools/test-planner.mjs
+      - name: Project GraphQL CLI syntax
+        run: node --check tools/run-project-projection.mjs
       - name: Product CLI example (offline only)
         run: node tools/plan-product.mjs examples/company.example.json examples/product-request.example.json
       - name: Bash launcher syntax
