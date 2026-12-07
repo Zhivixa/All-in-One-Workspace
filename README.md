@@ -21,7 +21,7 @@ The goal is a simpler experience for staff, technicians, engineers, managers and
 | Start here | Discover |
 | --- | --- |
 | 🧩 [Fundamentals](docs/fundamentals.md) | Understand products, Projects, repositories, workflows and views. |
-| ⚙️ [Administrator guideline](docs/administrator-installation.md) | Set up and test your company, step by step. |
+| ⚙️ [Administrator guideline](docs/administrator-installation.md) | Install independently with PowerShell or Bash, or follow the manual guide. |
 | 💬 [User guideline](docs/user-guideline.md) | Learn the system and start working through ChatGPT. |
 
 Already using the Assistant? Ask: **“Show me how this system works for my role. Guide me one step at a time.”**

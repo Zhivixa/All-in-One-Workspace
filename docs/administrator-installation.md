@@ -4,6 +4,109 @@
 
 Follow the steps in order for each company. Replace `<company>` with the company's GitHub organization login. Use a disposable organization and fictional records for the first test. Keep the public All-in-One Workspace repository separate from company configuration, data and credentials.
 
+## Automated installation (recommended)
+
+All-in-One Workspace Core is independent of ChatGPT. Install from a local shell using GitHub CLI and the shared bootstrap engine. ChatGPT and its GitHub connector are optional interfaces for the separately installed Assistant; they are not installer prerequisites.
+
+**Current scope — bootstrap preview:** the installer verifies the organization owner, organization ID and pinned source revision, prepares a read-only plan, creates or verifies a private `company-config`, installs the reviewed configuration and two manual workflows, and checks committed file hashes. It can request the offline validation workflow. It does not yet complete all ten manual groups, create the sample repositories, configure App credentials, Projects or teams, change organization-wide security settings, or reset resources.
+
+### Step 1 — Prepare and authenticate
+
+| Environment | Requirements |
+| --- | --- |
+| Windows | PowerShell 7.2+, Node.js 20+, current GitHub CLI (`gh`) |
+| Linux, Ubuntu, macOS and compatible Unix | Bash, Node.js 20+, current GitHub CLI, curl |
+
+Install prerequisites from [PowerShell](https://learn.microsoft.com/powershell/scripting/install/installing-powershell), [Node.js](https://nodejs.org/en/download) and [GitHub CLI](https://cli.github.com/). Use a supported Node.js LTS version. Confirm your GitHub account is an active owner of the target organization. In either shell, run:
+
+```sh
+node --version
+gh --version
+gh auth login --hostname github.com --web
+gh auth refresh --hostname github.com --scopes repo,read:org,workflow
+gh auth status --hostname github.com
+```
+
+Review the authorization scopes in GitHub. Organization SSO or OAuth policies may require approval. Do not paste tokens into ChatGPT or use environment token overrides. Keep the authenticated administrator's machine secure.
+
+### Step 2 — Download, review and run a read-only plan
+
+Use the pinned installer revision below. Replace `YOUR-ORGANIZATION` with the intended organization login. Review the downloaded launcher and engine before executing them; do not pipe a remote script directly into a shell. The script checks the source repository identity, organization membership and numeric ID, and verifies source Git blob hashes.
+
+**Windows / PowerShell**
+
+```powershell
+$org = 'YOUR-ORGANIZATION'
+$orgId = gh api "orgs/$org" --jq '.id'
+if ($LASTEXITCODE -ne 0) { throw 'Organization lookup failed' }
+$rev = '556c91847d02ab6b058be008fd2d24054ae595d9'
+$base = "https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/$rev/installer"
+New-Item -ItemType Directory -Force -Path ./aio-installer | Out-Null
+Set-Location ./aio-installer
+Invoke-WebRequest -Uri "$base/install.ps1" -OutFile install.ps1
+Invoke-WebRequest -Uri "$base/bootstrap.mjs" -OutFile bootstrap.mjs
+# Review both downloaded files before proceeding.
+```
+
+After review, verify the organization name and ID shown in the plan:
+
+```powershell
+pwsh -File ./install.ps1 -Organization $org -OrganizationId "$orgId" -SourceCommit $rev
+```
+
+**Linux / Ubuntu / macOS / Unix (Bash)**
+
+```bash
+org='YOUR-ORGANIZATION'
+org_id="$(gh api "orgs/$org" --jq '.id')" || exit 1
+rev='556c91847d02ab6b058be008fd2d24054ae595d9'
+base="https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/$rev/installer"
+mkdir -p aio-installer && cd aio-installer || exit 1
+curl --fail --location "$base/install.sh" --output install.sh || exit 1
+curl --fail --location "$base/bootstrap.mjs" --output bootstrap.mjs || exit 1
+# Review both downloaded files before proceeding.
+```
+
+After review:
+
+```bash
+bash ./install.sh --organization "$org" --organization-id "$org_id" --source-commit "$rev"
+```
+
+Both launchers use the same local engine. The plan does not change GitHub resources. Review the exact organization login and ID, source revision, visible repository inventory and proposed private repository names. Stop on unexpected targets, existing unbound repositories, or any error.
+
+### Step 3 — Apply and verify
+
+Run only the command for your shell, in the same terminal session after a successful plan.
+
+**PowerShell**
+
+```powershell
+pwsh -File ./install.ps1 -Organization $org -OrganizationId "$orgId" -SourceCommit $rev -Apply -RunValidation
+```
+
+**Bash**
+
+```bash
+bash ./install.sh --organization "$org" --organization-id "$org_id" --source-commit "$rev" --apply --run-validation
+```
+
+Type the exact organization login and ID in the requested confirmation format. Keep the printed repository ID and commit. Open the private `company-config` repository, confirm its ownership and contents, then check Actions → Validate Company Template. Review actual test results; dispatch alone is not a pass.
+
+If a bootstrap exists, verify its identity first and use `-ResumeRepositoryId <verified-id>` (PowerShell) or `--resume-repository-id <verified-id>` (Bash). The installer refuses drift or automatic adoption; resume is limited to the same reviewed bootstrap, not updates or full deployment. Never delete a resource to work around a failed check.
+
+### Continue after automated bootstrap
+
+Review manual steps 1.3, 2.2–2.4, 4.2 and 5.2–5.3 before enabling any App credentials. The bootstrap covers parts of groups 1, 2, 4 and 5; the remaining required core deployment, access review and acceptance steps still apply. Group 3 and Assistant distribution in group 10 are optional for core-only use. Complete Assistant-specific onboarding and acceptance only when choosing that interface. Do not mark unsupported or untested functions as passed.
+
+The shared installer has 17 local test cases in [test-bootstrap.mjs](../installer/test-bootstrap.mjs). Shell runtime and real GitHub execution are not yet certified. Use an isolated test organization first. See [installer source and details](../installer/) and [Repository provisioning](repository-provisioning.md).
+
+---
+
+## Manual installation (alternative and troubleshooting)
+
+The following original numbered administrator, user and acceptance groups remain the detailed reference. Use them when installing manually or completing stages not yet covered by the installer. No ChatGPT account is required for core setup; perform GitHub operations through GitHub UI, GitHub CLI or reviewed Actions. Assistant-specific steps apply only when that optional interface is selected.
+
 ## 1. Administrator setup
 
 Perform these steps using an authorized organization owner account. Complete each step and confirm its result before proceeding. Menu availability may depend on the GitHub or ChatGPT plan.
@@ -14,14 +117,14 @@ Complete the numbered substeps within each group in order. Matching numbers iden
 | ---: | --- | --- | --- | --- |
 | 1 | **Organization setup** | **1.1** [GitHub Organizations](https://github.com/settings/organizations) → New organization<br><br>**1.2** Organization → People; Settings → General / Billing; organization inventory<br><br>**1.3** Organization → Settings → Member privileges → Base permissions | **1.1 Create or select organization** — Create an organization if one does not exist. Select the intended plan, complete registration and open the organization home page. If it already exists, use it instead of creating another.<br><br>**1.2 Verify ownership and scope** — Confirm that you are an owner, the organization login and plan are correct, and existing resources have been reviewed. Record the actual numeric organization ID using verified inventory or authorized API lookup; do not use an example ID.<br><br>**1.3 Set default access** — Review existing member access. For a new organization, select No permission and save. For an existing company, assess the impact before changing organization-wide defaults. Before saving, check that users of existing private repositories retain their required explicit permissions. | **1.1** One independent GitHub organization per company.<br><br>**1.2** Prevent deployment into the wrong organization or disruption of existing resources.<br><br>**1.3** Membership alone must not grant access to private company resources. |
 | 2 | **Private configuration repository** | **2.1** [New repository](https://github.com/new)<br><br>**2.2** `company-config` → Settings → Collaborators and teams / Manage access<br><br>**2.3** `company-config` → Settings → Rules → Rulesets, or Branches<br><br>**2.4** `company-config` → Settings → Actions → General | **2.1 Create configuration repository** — Owner: `<company>`; Repository name: `company-config`; Description: Company configuration, deployment and administrative automation; Private; Add README: enabled; .gitignore and license: None unless required by the company. Click Create repository. If this repository already exists, inspect it and obtain approval before reuse. Open the repository after creation and confirm that the README exists on the default branch.<br><br>**2.2 Restrict repository access** — Review all direct users, teams and inherited permissions. Remove or reduce unnecessary Write, Maintain and Admin grants. Keep write access restricted to trusted administrators; ordinary users must not edit privileged workflow code.<br><br>**2.3 Protect workflow source** — Where supported, create an active rule targeting the default branch, restrict changes to trusted maintainers, block force pushes and deletion, and preserve a reviewed release path. Verify the rule. If the plan does not enforce private-repository protection, document the limitation and restrict all write-capable users and integrations to trusted administrators. Stop if safe isolation cannot be assured.<br><br>**2.4 Configure Actions permissions** — Enable only the required Actions. Under Workflow permissions, select Read repository contents and packages permissions. Leave Allow GitHub Actions to create and approve pull requests disabled. Save and review any inherited organization policy. | **2.1** One initialized private repository for configuration and automation.<br><br>**2.2** Only authorized maintainers can change automation.<br><br>**2.3** Protect code that will execute with company credentials. Do not assume public-repository protections are available on a private Free-plan repository.<br><br>**2.4** A read-only default token; grant more permissions only to reviewed jobs. |
-| 3 | **GitHub connector and access** | **3.1** ChatGPT → Plugins → GitHub → Connect; GitHub authorization page<br><br>**3.2** Organization → Settings → Third-party access / Installed GitHub Apps (as applicable) | **3.1 Connect administrator account** — Sign in with the administrator's own GitHub account. Complete normal authorization and approve the standard connector's required access. Do not create or paste a personal access token.<br><br>**3.2 Approve organization access** — Review the standard connector's installation or access request. Grant access to the intended private repository and approved company scope. In ChatGPT ask to inspect `<company>/company-config` and verify its actual repository ID and README. Verify the repository returned by the connector belongs to the intended organization; stop if the repository is missing or the owner does not match. | **3.1** Assistant uses the administrator's actual connected identity.<br><br>**3.2** Confirm connector visibility and correct organization scope before writing files. |
+| 3 | **Optional Assistant: GitHub connector and access** | **3.1** ChatGPT → Plugins → GitHub → Connect; GitHub authorization page<br><br>**3.2** Organization → Settings → Third-party access / Installed GitHub Apps (as applicable) | **3.1 Connect administrator account (Assistant only)** — Sign in with the administrator's own GitHub account. Complete normal authorization and approve the standard connector's required access. Do not create or paste a personal access token.<br><br>**3.2 Approve organization access** — Review the standard connector's installation or access request. Grant access to the intended private repository and approved company scope. In ChatGPT ask to inspect `<company>/company-config` and verify its actual repository ID and README. Verify the repository returned by the connector belongs to the intended organization; stop if the repository is missing or the owner does not match. | **3.1** Assistant uses the administrator's actual connected identity.<br><br>**3.2** Confirm connector visibility and correct organization scope before writing files. |
 | 4 | **Template version and configuration** | **4.1** [All-in-One Workspace](https://github.com/Zhivixa/All-in-One-Workspace) → Code / Tags; `release.json`<br><br>**4.2** `company-config` → Code; [Template as Code](template-as-code.md) | **4.1 Select template version** — Review the Template and Assistant versions, compatibility notes and [delivery status](delivery-plan.md). Record the exact approved commit or available release tag. Do not blindly deploy a moving branch.<br><br>**4.2 Prepare company configuration** — Copy the reviewed `config/`, required `tools/`, fictional `examples/` and `starter/` assets. Create separate private company configuration, inventory and registry files from the examples. Replace fictional names and IDs with verified values; bind the existing `company-config` by its real ID. Choose private repository roles, products, project profiles and test names. Do not use fictional provisioning IDs for a real apply. | **4.1** Reproducible installation with known preview limitations.<br><br>**4.2** Company-specific configuration is independent of the public template and contains no secrets. |
 | 5 | **Workflow installation and validation** | **5.1** `company-config` → Code → Add file, or authorized Assistant file tools<br><br>**5.2** `company-config` → Actions → Validate Company Template → Run workflow<br><br>**5.3** `company-config` → Code / Actions; [Repository provisioning](repository-provisioning.md) | **5.1 Install read-only validation** — Copy `starter/actions/validate-company-template.yml` to `.github/workflows/validate-company-template.yml`. Preserve the expected root-relative tools and example paths, review the pinned checkout dependency and commit the reviewed files. Open the Actions tab and confirm the validation workflow appears before attempting to run it.<br><br>**5.2 Run offline validation** — Choose the reviewed default branch and Run workflow. Open the run and inspect its jobs. The starter runs planner, issue-policy, repository-provisioner and execution-context tests and generates a fictional plan. Expect 21 + 17 + 10 + 16 checks to pass. A green workflow run must correspond to the reviewed commit; a skipped or missing test is not a pass.<br><br>**5.3 Prepare provisioning workflow** — Copy `starter/actions/provision-company-repositories.yml` into `.github/workflows/` in the private company-config repository. Copy `examples/deployment-repositories.example.json` to `config/deployment/repositories.json`, replace fictional organization and bootstrap IDs, and review isolated repository proposals. Run mode `plan` without credentials. **Starter implemented; live runner/API execution not yet certified.** Complete independent code/access review and actual offline runner tests before enabling credentials. | **5.1** Register a manual validation workflow that does not create resources or require credentials.<br><br>**5.2** Verify the installed code on an actual runner; offline success alone is not live deployment proof.<br><br>**5.3** Stop before enabling privileged credentials until this execution path is implemented, reviewed and tested. Native UI is the fallback if needed. |
 | 6 | **GitHub App registration and installation** | **6.1** Organization → Settings → Developer settings → GitHub Apps → New GitHub App<br><br>**6.2** New GitHub App → Permissions / Repository permissions<br><br>**6.3** GitHub App settings → Install App → target organization → Install<br><br>**6.4** GitHub App settings → General / Private keys | **6.1 Register automation App** — GitHub App name: a unique company automation name; Homepage URL: `https://github.com/Zhivixa/All-in-One-Workspace`; Callback URL and Setup URL: blank if not required; Request user authorization during installation: unchecked; Webhook Active: unchecked.<br><br>**6.2 Set App permissions** — Administration: Read and write; Metadata: Read-only; other repository, organization and account permissions: No access initially. Under Where can this GitHub App be installed?, choose Only on this account. Click Create GitHub App.<br><br>**6.3 Install automation App** — Confirm the target organization. For a disposable repository-creation pilot, select All repositories only after explicit review of its broad administration scope. Verify the installation and permissions. Do not install the App on another company.<br><br>**6.4 Obtain App credentials** — Record the App ID (not the Client ID). Click Generate a private key and save the downloaded PEM file securely. Never send it to the Assistant. Generate credentials only after substep 5.3 is complete. | **6.1** Create an organization-owned automation identity separate from the standard ChatGPT connector.<br><br>**6.2** Minimum initial permissions for repository creation; Projects and Issues permissions require a separate review.<br><br>**6.3** Permit creation and verification in the approved organization only.<br><br>**6.4** Prepare short-lived installation-token authentication inside Actions. |
 | 7 | **Actions variables and secrets** | **7.1** `company-config` → Settings → Secrets and variables → Actions → Variables → New repository variable<br><br>**7.2** Same page → Variables → New repository variable<br><br>**7.3** Same page → Secrets → New repository secret | **7.1 Set administrator variable** — Name: `COMPANY_PROVISION_ADMIN`; Value: the authorized administrator's exact GitHub login. Click Add variable. Use the name expected by the reviewed workflow.<br><br>**7.2 Set App ID variable** — Name: `COMPANY_PROVISION_APP_ID`; Value: numeric App ID from substep 6.4. Click Add variable.<br><br>**7.3 Store App private key** — Name: `COMPANY_PROVISION_APP_KEY`; Secret: complete PEM contents including header and footer. Click Add secret. Verify the secret name exists; do not print its value. Use repository-level storage, not public source or organization-level secrets unavailable to private repositories on GitHub Free. Confirm both repository variables and the secret name in the Actions settings; no credential value should appear in the repository or logs. | **7.1** Allow the workflow to enforce the approved administrator identity.<br><br>**7.2** Identify the dedicated GitHub App without exposing a secret.<br><br>**7.3** Secure credential storage accessible only to the reviewed execution path. |
 | 8 | **Deployment and company structure** | **8.1** `company-config` → Actions → approved provisioning workflow → Run workflow<br><br>**8.2** Same provisioning workflow → Run workflow<br><br>**8.3** Organization → Projects; target repositories → Settings / Issues; [Company deployment](company-template-deployment.md) | **8.1 Review live plan** — After substep 5.3 and reviewed credential setup, run `inspect` with exact `confirm_organization`. Review metadata-only decisions and `approved_digest`. Independently verify inventory completeness, organization ID, bindings and private visibility. Review proposed Projects and teams separately. If a name collides or an existing ID differs, stop and resolve the issue.<br><br>**8.2 Apply approved repositories** — Select the same reviewed default-branch commit, `apply` mode, exact `confirm_organization` and reviewed `approved_digest`. Inspect run logs and verified repository receipts. Record actual IDs in the private registry. For a partial failure, reconcile verified IDs before retrying; do not automatically delete or adopt resources.<br><br>**8.3 Configure native company structure** — Apply reviewed role starters, issue forms, canonical labels and checklists. Create required organization Projects, fields, views and associations; record their actual IDs and verify every mapping. Use native GitHub UI where approved automation is unavailable. Do not represent a logical field or label as a verified native field. Keep a private record of the configured repositories, Projects and their native IDs; distinguish manually configured features from automated ones. | **8.1** Approve an explicit deployment plan before any creation.<br><br>**8.2** Create and verify only the approved private repositories.<br><br>**8.3** Establish the selected company structure and workflow profiles. Native Project automation remains pending. |
 | 9 | **Teams and resource permissions** | **9.1** Organization → Teams → New team; People → Invite member<br><br>**9.2** Team → Repositories; repository → Settings → Manage access; Project → Settings → Manage access | **9.1 Create teams and invite users** — Create approved engineering, management and business/support teams. Invite the intended users through their own accounts. Keep administrative responsibility separate. Wait for accepted invitations before testing access.<br><br>**9.2 Assign resource permissions** — Grant only the repositories and Projects required by each role. Keep company-config and credentials administrator-only; restrict customer records; do not grant code access merely to enable management reports. See [Users and access](users-and-access.md). | **9.1** Establish independent user identities and role groups.<br><br>**9.2** Enforce role-based access through GitHub, not Assistant instructions alone. |
-| 10 | **Assistant distribution and sign-off** | **10.1** Eligible managed workspace: Admin Console → Plugins → Add → Import marketplace; otherwise supported personal-account installation<br><br>**10.2** ChatGPT / GitHub Issues / Projects / Actions; Section 3 below | **10.1 Distribute Assistant** — Source: `https://github.com/Zhivixa/All-in-One-Workspace`; Path: blank; Branch/ref: reviewed main or pinned version. Review the import, enable the intended Assistant for approved users, and verify their access. For personal accounts, use a supported install/update method; public source is not itself a public ChatGPT listing. See [Installation and updates](installation-and-updates.md).<br><br>**10.2 Run acceptance and sign off** — Use separate engineering, management and support accounts. Record actual results, evidence links, version and limitations. Complete negative and update tests before approving use. Repeat tests after significant changes; rotate credentials and revoke access when needed. | **10.1** Deliver a compatible Assistant without exposing company credentials.<br><br>**10.2** Confirm readiness before operational use; no automatic migration from another system. |
+| 10 | **Assistant distribution and sign-off** | **10.1** Eligible managed workspace: Admin Console → Plugins → Add → Import marketplace; otherwise supported personal-account installation<br><br>**10.2** ChatGPT / GitHub Issues / Projects / Actions; Section 3 below | **10.1 Distribute Assistant (optional)** — Source: `https://github.com/Zhivixa/All-in-One-Workspace`; Path: blank; Branch/ref: reviewed main or pinned version. Review the import, enable the intended Assistant for approved users, and verify their access. For personal accounts, use a supported install/update method; public source is not itself a public ChatGPT listing. See [Installation and updates](installation-and-updates.md).<br><br>**10.2 Run acceptance and sign off** — Use separate engineering, management and support accounts. Record actual results, evidence links, version and limitations. Complete negative and update tests before approving use. Repeat tests after significant changes; rotate credentials and revoke access when needed. | **10.1** Deliver a compatible Assistant without exposing company credentials.<br><br>**10.2** Confirm readiness before operational use; no automatic migration from another system. |
 
 **Security rule:** Only administrators configure credentials. Never place a token or private key in ChatGPT, source files, issue bodies, logs or the public distribution repository. A privileged Action must independently verify the actual caller, target, operation and authorization; if it cannot, deny the operation or use an administrator-approved native path.
 
