@@ -16,6 +16,10 @@ Instead of learning and connecting a different application for every team, bring
 
 The goal is a simpler experience for staff, technicians, engineers, managers and administrators — each working within their own access. No custom MCP, separate application server or per-user API token for supported routine work.
 
+## Delivery roadmap and continuation
+
+Phase 1 delivers native GitHub and the AI Assistant; Phase 2 adds the optional highly available Portal. See the [Product roadmap](docs/product-roadmap.md), [Project state and resumption guide](docs/project-state.md), [Delivery plan](docs/delivery-plan.md), and [Acceptance records](docs/acceptance-records.md). Use the project state as the entry point for continuing development; review the active branch and live evidence before changing deployment resources.
+
 ## Explore
 
 | Start here | Discover |
