@@ -7,10 +7,11 @@ param(
     [string]$Prefix = 'aio-poc-',
     [string]$ResumeRepositoryId,
     [switch]$Apply,
-    [switch]$RunValidation
+    [switch]$RunValidation,
+    [switch]$Deploy
 )
 $ErrorActionPreference = 'Stop'
-$engineUrl = 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/3569992c7ad001015a488cf8bd201f053076556e/installer/bootstrap.mjs'
+$engineUrl = 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/3bcfd4546b69d84308e79a52a743bc57e69e77a8/installer/bootstrap.mjs'
 if ($PSVersionTable.PSVersion.Major -lt 5 -or $env:OS -ne 'Windows_NT') { throw 'Use Windows PowerShell 5.1+ on Windows, or the Bash installer on Unix.' }
 foreach ($name in @('GH_TOKEN','GITHUB_TOKEN','GH_ENTERPRISE_TOKEN','GHE_TOKEN','GH_DEBUG')) {
     if ([Environment]::GetEnvironmentVariable($name)) { throw "Remove $name from this session before installation." }
@@ -127,13 +128,14 @@ try {
     $engine = Join-Path $work 'bootstrap.mjs'
     Invoke-WebRequest -UseBasicParsing -Uri $engineUrl -OutFile $engine -ErrorAction Stop
     $arguments = @($engine)
-    if ($Organization -or $OrganizationId -or $Apply -or $RunValidation -or $SourceCommit -or $ResumeRepositoryId -or $Prefix -ne 'aio-poc-') {
+    if ($Organization -or $OrganizationId -or $Apply -or $RunValidation -or $Deploy -or $SourceCommit -or $ResumeRepositoryId -or $Prefix -ne 'aio-poc-') {
         if (-not $Organization -or -not $OrganizationId) { throw 'Advanced mode requires Organization and OrganizationId; omit all options for interactive mode.' }
         $arguments += @('--organization',$Organization,'--organization-id',$OrganizationId,'--prefix',$Prefix)
         if ($SourceCommit) { $arguments += @('--source-commit',$SourceCommit) }
         if ($ResumeRepositoryId) { $arguments += @('--resume-repository-id',$ResumeRepositoryId) }
         if ($Apply) { $arguments += '--apply' }
         if ($RunValidation) { $arguments += '--run-validation' }
+        if ($Deploy) { $arguments += '--deploy' }
     }
     & node @arguments
     if ($LASTEXITCODE -ne 0) { throw "Installer stopped (exit $LASTEXITCODE). Review the reported reason before retrying." }
