@@ -67,3 +67,7 @@ flowchart TD
 - The first implementation may use native UI for administrator dispatch because the standard connector does not currently expose general workflow dispatch. No external service or runtime server is required.
 
 Official references: [GitHub Projects API](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects), [GraphQL Projects](https://docs.github.com/en/graphql/reference/projects), [Automating Projects using Actions](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/automating-projects-using-actions), [Workflow triggering](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).
+
+## Implemented read-only Phase 1 planning components
+
+The product CLI and registry binding planner generate proposals, the label migration planner compares legacy generated names with authoritative business policy, the Project projection planner maps canonical issue state to receipt field/option identities, and the work-item report aggregates authorized snapshots. All are offline and return no permission grant or mutation receipt. Native Project GraphQL membership/readback, label migration execution and privileged provisioning still require live verification, reviewed actor authorization and explicit approval. See the [candidate Assistant operation contracts](../plugins/aio-workspace-assistant/references/phase1-operations.md).
