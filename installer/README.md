@@ -8,7 +8,7 @@ Start with the single command in the [Administrator Installation Guide](../docs/
 | [install.sh](install.sh) | Unix launcher |
 | [bootstrap.mjs](bootstrap.mjs) | Shared bootstrap and sample deployment engine |
 | [test-bootstrap.mjs](test-bootstrap.mjs) | 17 bootstrap policy checks |
-| [test-deployment.mjs](test-deployment.mjs) | 33 deployment, source/schema and reset-plan checks |
+| [test-deployment.mjs](test-deployment.mjs) | 42 deployment, source/schema and reset-plan checks |
 
 ## Preview scope
 
@@ -55,3 +55,7 @@ Both launchers at commit `61f0b5b1fd2ee6e861c0f267e3ac83f316dcab8b` use the shar
 ### Reset preview acceptance checkpoint
 
 All 33 deployment/source/reset policy cases passed in an adapted JavaScript harness using fetched source and actual template assets. Native Node CI, live preview and destructive apply remain unverified. The earlier documentation-triggered CI startup failure ran zero jobs; trigger filters now exclude documentation-only commits. The next operator step is to run the pinned Windows launcher with explicit target IDs and `-Reset`, without `-Apply`. Review every blocker; an active audit run must complete or be reviewed before any reset. Preserve test evidence before deletion. The local journal is not a full backup.
+
+### Explicit owner-only team policy
+
+At launcher commit `cc9083b464605899b7878227630c28ef7ea42565`, `-AllowOwnerOnlyTeams` / `--allow-owner-only-teams` is supported only with reset/redeploy. Default still blocks nonempty teams. The explicit option permits a sole verified authenticated organization owner only (both ID and login), includes the membership in the plan digest, and rechecks before deletion. Teams with additional members remain blocked; active Actions and all other protections remain unchanged. Use only in read-only preview until candidate CI and live checks are reviewed. No change to actual memberships is performed by preview. Previous three-platform CI passed before this option was added.
