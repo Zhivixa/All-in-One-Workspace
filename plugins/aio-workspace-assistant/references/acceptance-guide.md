@@ -23,3 +23,7 @@ Use separate engineering, management and support accounts. Require only their ow
 ## Guided-learning acceptance
 
 Test conceptual learning before GitHub connection, each role introduction, read-only fictional demo, exact administrator substep retrieval, pause/resume at a checkpoint, blocked prerequisite and unavailable documentation. Verify the Assistant never claims a live change during a lesson, never asks for credentials and can explain the guide without requiring the user to open GitHub. Mark actual client behavior unverified until exercised.
+
+## Phase 1 regression and live acceptance
+
+See [operation checkpoints](phase1-operations.md). Test actual product creation and modification without duplicate resources, native Project membership and Status readback, synthetic support escalation and restricted-data reporting. Offline plans and isolated draft persistence do not satisfy live provisioning. Verify terminal execution results and explicitly test incomplete reporting coverage. Repeat the supported operations with independent user accounts on ChatGPT mobile before release.
