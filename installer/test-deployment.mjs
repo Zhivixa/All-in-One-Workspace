@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {parseArgs,companyPlan,bindCheck,desiredLabels,workItemAudit,validateDeploymentAssets,verifyProjectSchema,buildResetPlan,isDisposableResetTarget} from "./bootstrap.mjs";
+import {parseArgs,companyPlan,bindCheck,desiredLabels,workItemAudit,validateDeploymentAssets,verifyProjectSchema,buildResetPlan,isDisposableResetTarget,resetTeamMembersAllowed} from "./bootstrap.mjs";
 const args=["--organization","example-company","--organization-id","123"];
 const o=parseArgs(args);
 const master={templateVersion:"0.2.0",workflows:[{key:"software",stages:["To Do","Done"],terminal:"Done"}],types:[{name:"Bug",template:"bug-report"},{name:"Milestone",template:null}]};
@@ -63,5 +63,17 @@ tests.push(
  ["resource identity drift blocks reset",()=>assert.throws(()=>buildResetPlan(ro,rb,rp,rs,{...ri,repositories:[ri.repositories[0],{id:999,name:"aio-poc-software"}]}))],
  ["incomplete registry blocks reset",()=>assert.throws(()=>buildResetPlan(ro,rb,rp,{...rs,data:{...rs.data,teams:{}}},ri))],
  ["bootstrap identity drift blocks reset",()=>assert.throws(()=>buildResetPlan(ro,{id:999},rp,rs,ri))]
+);
+const owner={id:"123",login:"example-owner"};
+tests.push(
+ ["owner-only option requires reset",()=>assert.throws(()=>parseArgs([...args,"--allow-owner-only-teams"]))],
+ ["owner-only reset remains read-only by default",()=>assert.equal(parseArgs([...resetArgs,"--reset","--allow-owner-only-teams"]).apply,false)],
+ ["empty team allowed by default",()=>assert.equal(resetTeamMembersAllowed([],owner,false),true)],
+ ["owner membership blocked by default",()=>assert.equal(resetTeamMembersAllowed([{id:123,login:"example-owner"}],owner,false),false)],
+ ["explicit sole owner membership allowed",()=>assert.equal(resetTeamMembersAllowed([{id:123,login:"example-owner"}],owner,true),true)],
+ ["same login with different ID blocked",()=>assert.equal(resetTeamMembersAllowed([{id:999,login:"example-owner"}],owner,true),false)],
+ ["same ID with different login blocked",()=>assert.equal(resetTeamMembersAllowed([{id:123,login:"other"}],owner,true),false)],
+ ["owner plus other member blocked",()=>assert.equal(resetTeamMembersAllowed([{id:123,login:"example-owner"},{id:999,login:"other"}],owner,true),false)],
+ ["unverified owner blocked",()=>assert.equal(resetTeamMembersAllowed([{id:123,login:"example-owner"}],{login:"example-owner"},true),false)]
 );
 for(const [name,run] of tests){run();console.log("PASS "+name)}console.log(tests.length+" deployment checks passed");
