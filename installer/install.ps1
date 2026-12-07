@@ -8,10 +8,12 @@ param(
     [string]$ResumeRepositoryId,
     [switch]$Apply,
     [switch]$RunValidation,
-    [switch]$Deploy
+    [switch]$Deploy,
+    [switch]$Reset,
+    [switch]$Redeploy
 )
 $ErrorActionPreference = 'Stop'
-$engineUrl = 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/7d0ab0eaf802b6642d33adaada041128e77a8636/installer/bootstrap.mjs'
+$engineUrl = 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/ce1323c9be2fb278ad995992a8791de765348a1a/installer/bootstrap.mjs'
 if ($PSVersionTable.PSVersion.Major -lt 5 -or $env:OS -ne 'Windows_NT') { throw 'Use Windows PowerShell 5.1+ on Windows, or the Bash installer on Unix.' }
 foreach ($name in @('GH_TOKEN','GITHUB_TOKEN','GH_ENTERPRISE_TOKEN','GHE_TOKEN','GH_DEBUG')) {
     if ([Environment]::GetEnvironmentVariable($name)) { throw "Remove $name from this session before installation." }
@@ -128,7 +130,7 @@ try {
     $engine = Join-Path $work 'bootstrap.mjs'
     Invoke-WebRequest -UseBasicParsing -Uri $engineUrl -OutFile $engine -ErrorAction Stop
     $arguments = @($engine)
-    if ($Organization -or $OrganizationId -or $Apply -or $RunValidation -or $Deploy -or $SourceCommit -or $ResumeRepositoryId -or $Prefix -ne 'aio-poc-') {
+    if ($Organization -or $OrganizationId -or $Apply -or $RunValidation -or $Deploy -or $Reset -or $Redeploy -or $SourceCommit -or $ResumeRepositoryId -or $Prefix -ne 'aio-poc-') {
         if (-not $Organization -or -not $OrganizationId) { throw 'Advanced mode requires Organization and OrganizationId; omit all options for interactive mode.' }
         $arguments += @('--organization',$Organization,'--organization-id',$OrganizationId,'--prefix',$Prefix)
         if ($SourceCommit) { $arguments += @('--source-commit',$SourceCommit) }
@@ -136,6 +138,8 @@ try {
         if ($Apply) { $arguments += '--apply' }
         if ($RunValidation) { $arguments += '--run-validation' }
         if ($Deploy) { $arguments += '--deploy' }
+        if ($Reset) { $arguments += '--reset' }
+        if ($Redeploy) { $arguments += '--redeploy' }
     }
     & node @arguments
     if ($LASTEXITCODE -ne 0) { throw "Installer stopped (exit $LASTEXITCODE). Review the reported reason before retrying." }
