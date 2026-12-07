@@ -580,7 +580,7 @@ function resetInventory(o,bootstrap,plan,state,files){
   if(running)blockers.push("Active Actions run: "+r.name);
   // Only the untouched sample branches and explicitly synthetic acceptance issues may be discarded.
   if(branches.length!==1||branches[0].name!==actualRepo.default_branch||tags.length||releases.length)blockers.push("Non-sample branches, tags or releases: "+r.name);
-  if(issues.some(i=>i.pull_request||!/^\\[AIO-AC-[0-9]+\\]/.test(i.title??"")||!/^Synthetic acceptance fixture/.test(i.body??"")))blockers.push("Non-fixture work item: "+r.name);
+  if(issues.some(i=>i.pull_request||!/^\[AIO-AC-[0-9]+\]/.test(i.title??"")||!/^Synthetic acceptance fixture/.test(i.body??"")))blockers.push("Non-fixture work item: "+r.name);
   if(comments.length)blockers.push("Issue comments require manual backup/review: "+r.name);
   summaries.repositories.push({...r,head:head.sha,tree:head.tree.sha,branches:branches.map(b=>({name:b.name,sha:b.commit.sha})),issueCount:issues.length,issues:issues.map(i=>({id:i.id,number:i.number,title:i.title,body:i.body,state:i.state,labels:i.labels.map(l=>l.name)}))});
  }
@@ -608,8 +608,8 @@ function writeResetJournal(plan,state){
  const root=join(homedir(),".aio-workspace-reset");
  mkdirSync(root,{recursive:true,mode:0o700});
  const file=join(root,"reset-"+plan.organizationId+"-"+Date.now()+".jsonl");
- writeFileSync(file,JSON.stringify({event:"planned",at:new Date().toISOString(),plan,registry:state.data})+"\\n",{flag:"wx",mode:0o600});
- return (event,resource)=>appendFileSync(file,JSON.stringify({event,at:new Date().toISOString(),resource})+"\\n",{mode:0o600});
+ writeFileSync(file,JSON.stringify({event:"planned",at:new Date().toISOString(),plan,registry:state.data})+"\n",{flag:"wx",mode:0o600});
+ return (event,resource)=>appendFileSync(file,JSON.stringify({event,at:new Date().toISOString(),resource})+"\n",{mode:0o600});
 }
 async function runReset(o,bootstrap,files,plan,state){
  assert(bootstrap&&state,"Reset requires a complete existing installation registry");
