@@ -14,13 +14,14 @@ const same=(a,b)=>typeof a==="string"&&typeof b==="string"&&a.toLowerCase()===b.
 const id=x=>/^[1-9][0-9]*$/.test(String(x??""));
 const pretty=x=>JSON.stringify(x,null,2)+"\n";
 export function parseArgs(args){
- const opts={sourceCommit:DEFAULT_COMMIT,prefix:"aio-poc-",apply:false,runValidation:false};
+ const opts={sourceCommit:DEFAULT_COMMIT,prefix:"aio-poc-",apply:false,runValidation:false,deploy:false};
  const names={"--organization":"organization","--organization-id":"organizationId","--source-commit":"sourceCommit","--prefix":"prefix","--resume-repository-id":"resumeRepositoryId"};
  const seen=new Set();
  for(let i=0;i<args.length;i++){
   const key=args[i];assert(!seen.has(key),"Duplicate argument: "+key);seen.add(key);
   if(key==="--apply")opts.apply=true;
   else if(key==="--run-validation")opts.runValidation=true;
+  else if(key==="--deploy")opts.deploy=true;
   else {assert(Object.hasOwn(names,key)&&i+1<args.length,"Unknown or incomplete argument: "+key);opts[names[key]]=args[++i]}
  }
  assert(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(opts.organization??""),"Valid --organization required");
@@ -29,6 +30,7 @@ export function parseArgs(args){
  assert(/^[a-z0-9]+(?:-[a-z0-9]+)*-$/.test(opts.prefix),"Isolation prefix required");
  assert(!opts.resumeRepositoryId||id(opts.resumeRepositoryId),"Invalid resume ID");
  assert(!opts.runValidation||opts.apply,"--run-validation requires --apply");
+ assert(!opts.deploy||opts.apply,"--deploy requires --apply");
  return opts;
 }
 export function blobSha(content){const b=Buffer.from(content,"utf8");return createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex")}
@@ -114,7 +116,7 @@ async function interactiveArgs(){
  if(status.error)throw Error("GitHub CLI is not available.");
  if(status.status!==0){
   console.log("Sign in to GitHub in your browser (API access only; Git is not required).");
-  ghInteractive(["auth","login","--hostname","github.com","--web","--scopes","repo,read:org,workflow"]);
+  ghInteractive(["auth","login","--hostname","github.com","--web","--scopes","repo,read:org,workflow,admin:org,project"]);
  }else{
   console.log("Using the existing GitHub CLI session.");
  }
@@ -123,9 +125,9 @@ async function interactiveArgs(){
  const statusText=(current.stdout??"")+"\n"+(current.stderr??"");
  const scopes=statusText.match(/Token scopes:\s*([^\r\n]+)/i)?.[1]??"";
  const granted=new Set(scopes.replace(/['"]/g,"").split(",").map(s=>s.trim()));
- if(current.status!==0||!["repo","read:org","workflow"].every(s=>granted.has(s)||s==="read:org"&&granted.has("admin:org"))){
+ if(current.status!==0||!["repo","read:org","workflow","admin:org","project"].every(s=>granted.has(s)||s==="read:org"&&granted.has("admin:org"))){
   console.log("Authorize the repository, organization and workflow scopes if requested.");
-  ghInteractive(["auth","refresh","--hostname","github.com","--scopes","repo,read:org,workflow"]);
+  ghInteractive(["auth","refresh","--hostname","github.com","--scopes","repo,read:org,workflow,admin:org,project"]);
  }
  const account=api("user");
  const rl=createInterface({input:stdin,output:stdout});
@@ -150,9 +152,230 @@ async function interactiveArgs(){
    options.push("--resume-repository-id",answer);
   }
   // Default interactive path prints the full plan and then requests exact target confirmation.
-  options.push("--apply","--run-validation");
+  options.push("--apply","--run-validation","--deploy");
   return options;
  }finally{rl.close()}
+}
+
+
+// Local administrator deployment. Never export the CLI credential into Actions.
+const STATE_PATH="config/deployment/installation-state.json";
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function listRest(endpoint){
+ const data=JSON.parse(gh(["api","--hostname","github.com","--method","GET","--paginate","--slurp",endpoint+(endpoint.includes("?")?"&":"?")+"per_page=100"]));
+ assert(Array.isArray(data)&&data.every(Array.isArray),"Incomplete REST inventory");
+ return data.flat();
+}
+function gql(query,variables={}){
+ const r=api("graphql","POST",{query,variables});
+ assert(!r.errors?.length&&r.data,"GraphQL request failed; check scope and live schema");
+ return r.data;
+}
+function mutation(name,type,input,selection){
+ // Internal fixed mutation names and selections only. No externally supplied API relay.
+ return gql("mutation($input:"+type+"!){"+name+"(input:$input){"+selection+"}}",{input})[name];
+}
+function orgProjects(login){
+ const all=[];let cursor=null,owner;
+ do{
+  const r=gql("query($login:String!,$cursor:String){organization(login:$login){id login projectsV2(first:100,after:$cursor){nodes{id title number public closed} pageInfo{hasNextPage endCursor}}}}",{login,cursor}).organization;
+  assert(r&&same(r.login,login),"Project organization mismatch");owner=r.id;
+  all.push(...r.projectsV2.nodes);cursor=r.projectsV2.pageInfo.hasNextPage?r.projectsV2.pageInfo.endCursor:null;
+ }while(cursor);
+ return {owner,all};
+}
+function readState(o,bootstrap){
+ const target=o.organization+"/company-config";
+ const c=branchCommit(target,bootstrap),map=treeMap(target,c.tree.sha);
+ if(!map.has(STATE_PATH))return null;
+ const f=api("repos/"+target+"/contents/"+STATE_PATH+"?ref="+encodeURIComponent(bootstrap.default_branch));
+ assert(f.sha===map.get(STATE_PATH)&&f.encoding==="base64","State readback mismatch");
+ const data=JSON.parse(Buffer.from(f.content,"base64").toString("utf8"));
+ assert(data.schemaVersion===1&&data.organizationId===o.organizationId&&data.bootstrapId===String(bootstrap.id)&&data.sourceCommit===o.sourceCommit&&data.prefix===o.prefix,"Deployment state does not match target or source");
+ for(const k of ["repositories","teams","projects"])assert(data[k]&&typeof data[k]==="object"&&!Array.isArray(data[k]),"Invalid deployment state");
+ return {data,sha:f.sha};
+}
+function saveState(o,bootstrap,state){
+ const target=o.organization+"/company-config";
+ const content=pretty(state.data);
+ const body={message:"Record verified AIO installation receipts",content:Buffer.from(content).toString("base64"),branch:bootstrap.default_branch};
+ if(state.sha)body.sha=state.sha;
+ const r=api("repos/"+target+"/contents/"+STATE_PATH,"PUT",body);
+ assert(r.content?.sha===blobSha(content),"Deployment receipt write failed");
+ state.sha=r.content.sha;
+}
+function companyPlan(files,o){
+ const master=JSON.parse(files.get("config/workspace-template.json")),blueprint=JSON.parse(files.get("config/company-blueprint.json")),company=JSON.parse(files.get("examples/company.example.json"));
+ assert(master.templateVersion===blueprint.templateVersion&&company.templateVersion===master.templateVersion,"Template versions differ");
+ company.organization={login:o.organization,id:o.organizationId};
+ for(const r of company.repositories){assert(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(r.key),"Invalid repository key");r.name=r.role==="company-config"?"company-config":o.prefix+r.key;assert(r.name.length<=100,"Repository name too long")}
+ for(const p of company.projects)p.title=o.prefix+p.title;
+ return {master,blueprint,company};
+}
+function bindCheck(items,bindings,key,name,identity){
+ const bound=bindings[key],named=items.filter(r=>same(name,r.name??r.slug??r.title));
+ assert(named.length<=1,"Ambiguous resource: "+name);
+ if(bound){assert(named.length===1&&String(identity(named[0]))===String(bound.id),"Bound resource missing or changed: "+name);return named[0]}
+ assert(named.length===0,"Unbound collision: "+name+"; no automatic adoption");
+ return null;
+}
+function verifyPrivateRepo(r,o,name,bound){
+ assert(r&&String(r.owner?.id)===o.organizationId&&same(r.owner?.login,o.organization)&&r.name===name&&r.private===true&&r.visibility==="private"&&r.permissions?.admin===true&&!r.archived&&!r.fork&&id(r.id),"Private repository verification failed: "+name);
+ if(bound)assert(String(r.id)===String(bound.id),"Repository ID drift: "+name);
+}
+function installFiles(target,r,files){
+ const parent=branchCommit(target,r),current=treeMap(target,parent.tree.sha),entries=[];
+ for(const [path,content] of files){
+  if(current.has(path)){assert(current.get(path)===blobSha(content),"Existing file drift: "+target+"/"+path)}
+  else entries.push({path,mode:"100644",type:"blob",content});
+ }
+ if(entries.length){
+  const t=api("repos/"+target+"/git/trees","POST",{base_tree:parent.tree.sha,tree:entries});verifyFiles(treeMap(target,t.sha),files);
+  const c=api("repos/"+target+"/git/commits","POST",{message:"Install reviewed AIO repository assets",tree:t.sha,parents:[parent.sha]});
+  assert(branchCommit(target,r).sha===parent.sha,"Concurrent repository change");
+  api("repos/"+target+"/git/refs/heads/"+encodeURIComponent(r.default_branch),"PATCH",{sha:c.sha,force:false});
+ }
+ verifyFiles(treeMap(target,branchCommit(target,r).tree.sha),files);
+}
+function desiredLabels(master,role,products){
+ const m=new Map();
+ function add(name,color,description){m.set(name,{name,color,description})}
+ for(const w of master.workflows.filter(w=>role.workflows.includes(w.key))){
+  add("workflow:"+w.key,"1d76db","Canonical workflow");
+  for(const s of w.stages)add("stage:"+slug(s),"5319e7","Canonical workflow stage");
+ }
+ for(const t of master.types.filter(t=>t.template&&role.forms.includes(t.template)))add("type:"+slug(t.name),"0e8a16","Logical work item type");
+ for(const p of products)add("product:"+p.key,"0052cc","Product association");
+ return [...m.values()];
+}
+function configureLabels(target,labels){
+ const old=listRest("repos/"+target+"/labels");
+ for(const x of labels){
+  const found=old.find(y=>same(y.name,x.name));
+  if(found){assert(found.name===x.name&&found.color.toLowerCase()===x.color&&found.description===x.description,"Label drift: "+target+"/"+x.name);continue}
+  api("repos/"+target+"/labels","POST",x);
+ }
+ const verified=listRest("repos/"+target+"/labels");
+ for(const x of labels)assert(verified.some(y=>y.name===x.name&&y.color.toLowerCase()===x.color&&y.description===x.description),"Label verification failed");
+}
+function readProject(projectId,owner){
+ const r=gql("query($id:ID!){node(id:$id){... on ProjectV2{id title public closed owner{... on Organization{id}} fields(first:100){nodes{... on ProjectV2Field{id name dataType} ... on ProjectV2SingleSelectField{id name dataType options{id name color description}} ... on ProjectV2IterationField{id name dataType}} pageInfo{hasNextPage}}}}}",{id:projectId}).node;
+ assert(r&&r.owner?.id===owner&&r.public===false&&!r.closed&&!r.fields.pageInfo.hasNextPage,"Project scope, visibility or inventory invalid");
+ return r;
+}
+const optionsFor=names=>names.map(name=>({name,color:"GRAY",description:"AIO "+name}));
+function ensureFields(project,profile,master,products,owner){
+ let p=readProject(project.id,owner);
+ if(profile.statusOptions.length){
+  const status=p.fields.nodes.find(f=>f.name==="Status");
+  assert(status?.dataType==="SINGLE_SELECT","Native Status field missing");
+  if(JSON.stringify(status.options.map(x=>x.name))!==JSON.stringify(profile.statusOptions)){
+   // Only replace initial default status options on an empty managed project.
+   const count=gql("query($id:ID!){node(id:$id){... on ProjectV2{items(first:1){totalCount}}}}",{id:project.id}).node.items.totalCount;
+   assert(count===0,"Status drift on a nonempty project; no destructive update");
+   mutation("updateProjectV2Field","UpdateProjectV2FieldInput",{fieldId:status.id,singleSelectOptions:optionsFor(profile.statusOptions)},"projectV2Field{... on ProjectV2SingleSelectField{id}}");
+  }
+ }
+ for(const key of profile.fieldKeys){
+  const f=master.fields.find(x=>x.key===key);assert(f,"Unknown field");
+  assert(!["customer-name","customer-email"].includes(key),"Restricted customer fields cannot enter Projects");
+  const names=key==="product"?products.map(x=>x.name):f.options;
+  const dataType=f.type==="select"?"SINGLE_SELECT":"TEXT";
+  p=readProject(project.id,owner);
+  const matches=p.fields.nodes.filter(x=>x.name===f.name);assert(matches.length<=1,"Duplicate field");
+  if(matches.length){
+   assert(matches[0].dataType===dataType&&(!names.length||JSON.stringify(matches[0].options.map(x=>x.name))===JSON.stringify(names)),"Field drift: "+f.name);
+  }else{
+   const input={projectId:project.id,name:f.name,dataType};
+   if(dataType==="SINGLE_SELECT")input.singleSelectOptions=optionsFor(names);
+   mutation("createProjectV2Field","CreateProjectV2FieldInput",input,"projectV2Field{... on ProjectV2Field{id} ... on ProjectV2SingleSelectField{id}}");
+  }
+ }
+ p=readProject(project.id,owner);
+ if(profile.statusOptions.length)assert(JSON.stringify(p.fields.nodes.find(f=>f.name==="Status")?.options?.map(x=>x.name))===JSON.stringify(profile.statusOptions),"Status readback mismatch");
+ const needed=new Set([...profile.fieldKeys.map(k=>master.fields.find(f=>f.key===k).name),...(profile.statusOptions.length?["Status"]:[])]);
+ const result=p.fields.nodes.filter(f=>needed.has(f.name));
+ assert(result.length===needed.size,"Field readback incomplete");
+ return result.map(f=>({id:f.id,name:f.name,dataType:f.dataType,options:f.options?.map(x=>({id:x.id,name:x.name}))??[]}));
+}
+function deployCompany(o,bootstrap,files,plan,state){
+ const {master,blueprint,company}=plan,org=o.organization,target=org+"/company-config";
+ const orgData=api("orgs/"+org);assert(String(orgData.id)===o.organizationId&&same(orgData.login,org),"Organization scope changed");
+ const repos=inventory(org),teams=listRest("orgs/"+org+"/teams"),projects=orgProjects(org);
+ if(!state)state={data:{schemaVersion:1,organizationId:o.organizationId,bootstrapId:String(bootstrap.id),sourceCommit:o.sourceCommit,prefix:o.prefix,repositories:{},teams:{},projects:{},pending:[]},sha:null};
+ const s=state.data;
+ const rr=company.repositories.filter(r=>r.role!=="company-config");
+ const teamDefs=blueprint.teams.map(t=>({...t,name:o.prefix+t.key}));
+ // Preflight every resource before any new deployment write.
+ for(const r of rr)bindCheck(repos,s.repositories,r.key,r.name,x=>x.id);
+ for(const t of teamDefs)bindCheck(teams,s.teams,t.key,t.name,x=>x.id);
+ for(const p of company.projects)bindCheck(projects.all,s.projects,p.key,p.title,x=>x.id);
+ const known=new Set([String(bootstrap.id),...Object.values(s.repositories).map(x=>String(x.id))]);
+ assert(orgData.default_repository_permission==="none"||repos.every(r=>known.has(String(r.id))),"Organization base permission is not none; unrelated repositories exist. Review manually before continuing.");
+ assert(typeof orgData.default_repository_permission==="string","Cannot verify organization base permission");
+ if(orgData.default_repository_permission!=="none"){
+  api("orgs/"+org,"PATCH",{default_repository_permission:"none"});
+  assert(api("orgs/"+org).default_repository_permission==="none","Base permissions verification failed");
+ }
+ // No membership invitations, owner grants, or existing team adoption.
+ for(const t of teamDefs){
+  let team=bindCheck(teams,s.teams,t.key,t.name,x=>x.id);
+  if(!team){
+   const made=api("orgs/"+org+"/teams","POST",{name:t.name,description:t.description,privacy:"secret"});
+   console.log("Team receipt: "+made.id+" "+made.slug);
+   team=api("orgs/"+org+"/teams/"+encodeURIComponent(made.slug));
+   assert(String(team.id)===String(made.id)&&team.slug===t.name&&team.privacy==="secret","Team readback mismatch");
+   s.teams[t.key]={id:String(team.id),slug:team.slug,nodeId:team.node_id};saveState(o,bootstrap,state);
+  }
+  assert(team.privacy==="secret","Unexpected team visibility");
+ }
+ for(const r of rr){
+  let current=bindCheck(repos,s.repositories,r.key,r.name,x=>x.id);
+  const role=blueprint.repositoryRoles.find(x=>x.key===r.role);assert(role,"Unknown role");
+  if(!current){
+   const made=api("orgs/"+org+"/repos","POST",{name:r.name,private:true,auto_init:true,has_issues:true,has_wiki:false,description:"All-in-One Workspace | "+role.description});
+   console.log("Repository receipt: "+made.id+" "+made.name);
+   current=api("repos/"+org+"/"+r.name);verifyPrivateRepo(current,o,r.name,{id:made.id});
+   s.repositories[r.key]={id:String(current.id),name:r.name,nodeId:current.node_id,role:r.role};saveState(o,bootstrap,state);
+  }else{current=api("repos/"+org+"/"+r.name);verifyPrivateRepo(current,o,r.name,s.repositories[r.key])}
+  const dest=org+"/"+r.name,assets=new Map();
+  assets.set("AIO-ROLE.md",files.get("starter/repository-roles/"+r.role+"/README.md"));
+  assets.set("AIO-CHECKLISTS.md",files.get("starter/checklists.md"));
+  for(const form of role.forms)assets.set(".github/ISSUE_TEMPLATE/"+form+".yml",files.get("starter/issue-forms/"+form+".yml"));
+  for(const [p,c] of assets)assert(typeof c==="string","Missing starter: "+p);
+  installFiles(dest,current,assets);
+  configureLabels(dest,desiredLabels(master,role,company.products.filter(p=>p.repositoryKeys.includes(r.key))));
+  // Grant only blueprint permissions to the explicitly created, empty role teams.
+  // Never grant access to a preexisting team or individual.
+  for(const [key,permission] of Object.entries(role.access)){
+   if(permission==="none")continue;
+   const t=s.teams[key];assert(t,"Missing role team");
+   const mapped={read:"pull",write:"push",triage:"triage"}[permission];assert(mapped,"Unsupported permission");
+   api("orgs/"+org+"/teams/"+t.slug+"/repos/"+dest,"PUT",{permission:mapped});
+   const granted=api("orgs/"+org+"/teams/"+t.slug+"/repos/"+dest);
+   assert(String(granted.id)===String(current.id)&&granted.permissions?.[mapped]===true,"Team repository grant readback failed");
+  }
+  console.log("[VERIFIED] "+dest+" assets, labels and configured grants");
+ }
+ for(const p of company.projects){
+  const profile=blueprint.projectProfiles.find(x=>x.key===p.profile);assert(profile,"Unknown project profile");
+  let current=bindCheck(projects.all,s.projects,p.key,p.title,x=>x.id);
+  if(!current){
+   const created=mutation("createProjectV2","CreateProjectV2Input",{ownerId:projects.owner,title:p.title},"projectV2{id title number public url}").projectV2;
+   console.log("Project receipt: "+created.id+" "+created.title);
+   assert(created.title===p.title&&created.public===false,"Project is not private; stop before adding data");
+   current=readProject(created.id,projects.owner);
+   s.projects[p.key]={id:current.id,number:created.number,title:current.title,fields:[]};saveState(o,bootstrap,state);
+  }else current=readProject(current.id,projects.owner);
+  s.projects[p.key].fields=ensureFields(current,profile,master,company.products,projects.owner);
+  saveState(o,bootstrap,state);
+  console.log("[VERIFIED] Project "+p.title+" and fields");
+ }
+ s.pending=["Native project repository links, views/filters and project collaborator access: separate live API verification required","GitHub App registration and secrets: not enabled","Privileged action triggers and runtime operation routing: not certified","Independent role acceptance and reset: pending"];
+ saveState(o,bootstrap,state);
+ console.log("DEPLOYMENT RECEIPTS: https://github.com/"+target+"/blob/"+bootstrap.default_branch+"/"+STATE_PATH);
+ console.log("Verified resource counts: "+(Object.keys(s.repositories).length+1)+" repositories, "+Object.keys(s.teams).length+" teams, "+Object.keys(s.projects).length+" projects.");
+ for(const p of s.pending)console.log("PENDING: "+p);
 }
 
 async function main(){
@@ -171,13 +394,21 @@ async function main(){
   bootstrap=api("repos/"+target);verifyRepo(bootstrap,o);
  }else assert(!o.resumeRepositoryId,"Bound repository missing; do not recreate");
  const files=readSource(o);
- const manifest=buildManifest(JSON.parse(files.get("examples/deployment-repositories.example.json")),o,member.organization.login,repos,bootstrap?String(bootstrap.id):null);
+ let state=o.deploy&&bootstrap?readState(o,bootstrap):null;
+ const deployment=o.deploy?companyPlan(files,o):null;
+ if(state){
+  for(const r of deployment.company.repositories.filter(r=>r.role!=="company-config")){const found=bindCheck(repos,state.data.repositories,r.key,r.name,x=>x.id);if(found)verifyPrivateRepo(api("repos/"+o.organization+"/"+r.name),o,r.name,state.data.repositories[r.key])}
+ }
+ const boundIds=new Set(Object.values(state?.data.repositories??{}).map(r=>r.id));
+ const manifest=buildManifest(JSON.parse(files.get("examples/deployment-repositories.example.json")),o,member.organization.login,repos.filter(r=>!boundIds.has(String(r.id))),bootstrap?String(bootstrap.id):null);
  console.log("All-in-One Workspace | Bootstrap preview\nSigned in as: "+user.login+"\nTarget: "+target+" (organization ID "+o.organizationId+")\nSource: "+o.sourceCommit+"\nVisible repositories: "+repos.length+"\nFiles: "+(files.size+1));
- console.log("Future private repository proposals (not created here):");for(const r of manifest.repositories)console.log("  "+r.name+" ["+r.role+"]");
+ console.log(o.deploy?"Approved sample deployment plan:":"Future private repository proposals (not created here):");
+ for(const r of (deployment?.company.repositories??manifest.repositories))console.log("  "+r.name+" ["+r.role+"]");
+ if(o.deploy){console.log("Projects: "+deployment.company.projects.map(p=>p.title).join(", "));console.log("Teams: "+deployment.blueprint.teams.map(t=>o.prefix+t.key).join(", "));console.log("Set organization base permission to none only if no unrelated repositories; grant role permissions on managed repositories. No App credentials, invites or deletion.");}
  if(!o.apply){console.log("PLAN ONLY: no resources changed.");return}
  assert(stdin.isTTY,"Interactive administrator confirmation required");
  const rl=createInterface({input:stdin,output:stdout});let confirmation;
- try{confirmation=await rl.question("Type "+o.organization+"/"+o.organizationId+" to authorize bootstrap only: ")}finally{rl.close()}
+ try{confirmation=await rl.question("Type "+o.organization+"/"+o.organizationId+" to authorize "+(o.deploy?"sample workspace deployment":"bootstrap only")+": ")}finally{rl.close()}
  assert(confirmation===o.organization+"/"+o.organizationId,"Confirmation mismatch. No writes performed.");
  if(!bootstrap){
   const created=api("orgs/"+o.organization+"/repos","POST",{name:"company-config",private:true,auto_init:true,has_issues:true,has_wiki:false,description:"All-in-One Workspace private company configuration"});
@@ -185,7 +416,9 @@ async function main(){
   bootstrap=api("repos/"+target);verifyRepo(bootstrap,o);assert(String(bootstrap.id)===String(created.id),"Creation readback ID mismatch");
  }
  manifest.executionRepository.id=String(bootstrap.id);files.set("config/deployment/repositories.json",pretty(manifest));
- const parent=branchCommit(target,bootstrap),current=treeMap(target,parent.tree.sha),entries=additions(current,files);
+ const parent=branchCommit(target,bootstrap),current=treeMap(target,parent.tree.sha);
+ if(state)current.delete(STATE_PATH);
+ const entries=additions(current,files);
  if(entries.length){
   const t=api("repos/"+target+"/git/trees","POST",{base_tree:parent.tree.sha,tree:entries});verifyFiles(treeMap(target,t.sha),files);
   const c=api("repos/"+target+"/git/commits","POST",{message:"Install reviewed All-in-One Workspace bootstrap",tree:t.sha,parents:[parent.sha]});
@@ -199,5 +432,6 @@ async function main(){
   gh(["workflow","run","validate-company-template.yml","--repo",target,"--ref",verified.default_branch]);
   console.log("Validation requested (not verified): https://github.com/"+target+"/actions");
  }
+ if(o.deploy)deployCompany(o,verified,files,deployment,state);
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(e.message);process.exitCode=1});
