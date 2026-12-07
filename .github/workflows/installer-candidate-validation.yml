@@ -37,6 +37,10 @@ jobs:
         run: node installer/test-deployment.mjs
       - name: Universal product lifecycle planning tests
         run: node tools/test-product-planner.mjs
+      - name: Phase 1 binding, migration and reporting tests
+        run: node tools/test-phase1-planning.mjs
+      - name: Product CLI example (offline only)
+        run: node tools/plan-product.mjs examples/company.example.json examples/product-request.example.json
       - name: Bash launcher syntax
         if: runner.os != 'Windows'
         shell: bash
