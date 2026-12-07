@@ -4,7 +4,7 @@ Run one command from the [Administrator Installation Guide](../docs/administrato
 
 | File | Purpose |
 | --- | --- |
-| [install.ps1](install.ps1) | Windows PowerShell 5.1+ launcher; winget |
+| [install.ps1](install.ps1) | Windows PowerShell 5.1+ launcher; winget or official verified MSI fallback |
 | [install.sh](install.sh) | Bash launcher; curl and supported package manager |
 | [bootstrap.mjs](bootstrap.mjs) | Shared Node.js engine using GitHub CLI |
 | [test-bootstrap.mjs](test-bootstrap.mjs) | 17 bootstrap policy tests |
@@ -13,4 +13,4 @@ Run one command from the [Administrator Installation Guide](../docs/administrato
 
 Run local checks from this directory: `node test-bootstrap.mjs`. The 17 policy cases were checked in the authoring JavaScript runtime using a stand-in hash; real Node, shell, package installation, authentication and live API tests are still pending.
 
-The current installer covers bootstrap only. It does not enable privileged credentials, create sample repositories, Projects or teams, or reset resources. No automatic adoption, destructive cleanup or forced updates. If a package manager cannot provide a supported version, install the missing prerequisite from its official source and rerun. Continue with the [Administrator guideline](../docs/administrator-installation.md) and [Repository provisioning](../docs/repository-provisioning.md).
+The current installer covers bootstrap only. It does not enable privileged credentials, create sample repositories, Projects or teams, or reset resources. No automatic adoption, destructive cleanup or forced updates. On 64-bit Windows, missing or unsuccessful winget installation falls back to the official Node.js or GitHub CLI MSI, verifies its published SHA-256 checksum, and checks the installed version. The fallback is not yet runtime-tested. If the OS, package installer or network prevents installation, resolve the reported error and rerun. Continue with the [Administrator guideline](../docs/administrator-installation.md) and [Repository provisioning](../docs/repository-provisioning.md).
