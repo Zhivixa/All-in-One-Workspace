@@ -786,3 +786,6 @@ async function main(){
  if(o.deploy)deployCompany(o,verified,files,deployment,state);
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(e.message);process.exitCode=1});
+
+// Reuse fixed native installation primitives in the owner-operated product CLI.
+export { api, gql, mutation, inventory, orgProjects, listRest, branchCommit, treeMap, verifyPrivateRepo, installFiles, configureLabels, readProject, ensureFields, configureProjectStructure, projectStructure };
