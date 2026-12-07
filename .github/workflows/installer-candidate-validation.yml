@@ -2,7 +2,18 @@ name: Installer candidate validation
 on:
   push:
     branches: [installer-finalization]
+    paths:
+      - 'installer/**'
+      - 'config/**'
+      - 'examples/**'
+      - 'starter/**'
+      - 'tools/**'
+      - 'release.json'
+      - '.github/workflows/installer-candidate-validation.yml'
   workflow_dispatch:
+concurrency:
+  group: installer-validation-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
