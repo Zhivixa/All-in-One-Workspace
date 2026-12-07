@@ -6,142 +6,31 @@ Follow the steps in order for each company. Replace `<company>` with the company
 
 ## Automated installation (recommended)
 
-All-in-One Workspace Core is independent of ChatGPT. Install from a local shell using GitHub CLI and the shared bootstrap engine. ChatGPT and its GitHub connector are optional interfaces for the separately installed Assistant; they are not installer prerequisites.
+Install All-in-One Workspace directly from your own computer. No ChatGPT account or plugin is required. Use an existing GitHub organization and sign in as its owner.
 
-**Current scope — bootstrap preview:** the installer verifies the organization owner, organization ID and pinned source revision, prepares a read-only plan, creates or verifies a private `company-config`, installs the reviewed configuration and two manual workflows, and checks committed file hashes. It can request the offline validation workflow. It does not yet complete all ten manual groups, create the sample repositories, configure App credentials, Projects or teams, change organization-wide security settings, or reset resources.
+### Windows — PowerShell
 
-### Step 1 — Prepare and authenticate
-
-| Environment | Requirements |
-| --- | --- |
-| Windows | PowerShell 7.2+, Node.js 20+, current GitHub CLI (`gh`) |
-| Linux, Ubuntu, macOS and compatible Unix | Bash, Node.js 20+, current GitHub CLI, curl |
-
-Use a currently supported Node.js LTS release. Confirm your GitHub account is an active owner of the target organization.
-
-#### 1.1 Windows / PowerShell — verify prerequisites
-
-Open PowerShell and run these commands individually:
+Copy and run this single command in Windows PowerShell 5.1 or later:
 
 ```powershell
-$PSVersionTable.PSVersion
-Get-Command node, gh -ErrorAction SilentlyContinue
-node --version
-gh --version
+$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/57c0e6f77593f941282fb18f65b3cae55c264b63/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p
 ```
 
-| Check | Expected result |
-| --- | --- |
-| `$PSVersionTable.PSVersion` | PowerShell 7.2 or newer (not Windows PowerShell 5.1) |
-| `Get-Command node, gh` | Both commands are found; their executable locations are displayed |
-| `node --version` | A version beginning with v20 or higher, preferably a supported LTS release |
-| `gh --version` | GitHub CLI version information; use a current release |
+### Linux / Ubuntu / macOS — Bash
 
-If a command is missing, or its version is below the requirement, install or update the corresponding component. If Windows Package Manager is available, use only the commands for missing components:
-
-```powershell
-winget install --id Microsoft.PowerShell --exact
-winget install --id OpenJS.NodeJS.LTS --exact
-winget install --id GitHub.cli --exact
-```
-
-For an already installed but outdated component, use `winget upgrade --id <package-id> --exact` with its corresponding package ID. Alternatively, use the official installers: [PowerShell](https://learn.microsoft.com/powershell/scripting/install/installing-powershell), [Node.js LTS](https://nodejs.org/en/download), and [GitHub CLI](https://cli.github.com/).
-
-Close and reopen the terminal after installation so that PATH changes take effect. Open PowerShell 7 (`pwsh`) rather than Windows PowerShell 5.1. Repeat the four verification commands above. Continue only when both executables are found and all version checks pass.
-
-#### 1.2 Linux / Ubuntu / macOS / Unix (Bash) — verify prerequisites
+Copy and run this single command in Bash (curl must be available):
 
 ```bash
-bash --version
-command -v node gh curl
-node --version
-gh --version
-curl --version
+f="$(mktemp)" && curl -fsSL 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/57c0e6f77593f941282fb18f65b3cae55c264b63/installer/install.sh' -o "$f" && bash "$f"
 ```
 
-Install or update missing components using the appropriate package manager or the official download pages linked above. Use a supported Node.js LTS release meeting the minimum version. Repeat the checks before proceeding.
+The installer automatically checks Node.js and GitHub CLI, offers to install or update missing prerequisites, opens GitHub authorization when needed, asks for the target organization, resolves its ID, presents the plan, and requests confirmation before changing GitHub. No manual variables, separate downloads or API tokens are required.
 
-#### 1.3 Authenticate GitHub CLI (both shells)
+**What you need to do:** answer the prompts and approve the correct organization. Review the pinned [PowerShell launcher](../installer/install.ps1), [Bash launcher](../installer/install.sh) and [shared engine](../installer/bootstrap.mjs) before execution. Do not bypass local execution policies. If the package manager is missing, its packages are too old, authorization is restricted, or a restart is required, the installer stops with instructions; resolve the issue and rerun the same command. Windows uses winget; Bash supports installed Homebrew, apt-get or dnf. Node.js 20+ and GitHub CLI 2.65+ are the minimum runtime checks; prefer supported LTS/current releases.
 
-```sh
-gh auth login --hostname github.com --web
-gh auth refresh --hostname github.com --scopes repo,read:org,workflow
-gh auth status --hostname github.com
-```
+**Current scope — bootstrap preview:** creates or verifies private `company-config`, installs reviewed files and two manual workflows, verifies file hashes and requests offline validation. Check the actual run in GitHub Actions. Existing resources require explicit verified ID approval; drift is refused. App registration, secrets, live sample repository creation, Projects, teams, reset and full acceptance remain pending. Complete the relevant manual security and deployment steps below before enabling privileged automation. ChatGPT is an optional interface only.
 
-Complete browser authorization. The status command must confirm that you are logged in to github.com with the intended administrator account. Do not use token-display options. Review the authorization scopes in GitHub. Organization SSO or OAuth policies may require approval. Do not paste tokens into ChatGPT or use environment token overrides. Keep the authenticated administrator's machine secure.
-
-### Step 2 — Download, review and run a read-only plan
-
-Use the pinned installer revision below. Replace `YOUR-ORGANIZATION` with the intended organization login. Review the downloaded launcher and engine before executing them; do not pipe a remote script directly into a shell. The script checks the source repository identity, organization membership and numeric ID, and verifies source Git blob hashes.
-
-**Windows / PowerShell**
-
-```powershell
-$org = 'YOUR-ORGANIZATION'
-$orgId = gh api "orgs/$org" --jq '.id'
-if ($LASTEXITCODE -ne 0) { throw 'Organization lookup failed' }
-$rev = '556c91847d02ab6b058be008fd2d24054ae595d9'
-$base = "https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/$rev/installer"
-New-Item -ItemType Directory -Force -Path ./aio-installer | Out-Null
-Set-Location ./aio-installer
-Invoke-WebRequest -Uri "$base/install.ps1" -OutFile install.ps1
-Invoke-WebRequest -Uri "$base/bootstrap.mjs" -OutFile bootstrap.mjs
-# Review both downloaded files before proceeding.
-```
-
-After review, verify the organization name and ID shown in the plan:
-
-```powershell
-pwsh -File ./install.ps1 -Organization $org -OrganizationId "$orgId" -SourceCommit $rev
-```
-
-**Linux / Ubuntu / macOS / Unix (Bash)**
-
-```bash
-org='YOUR-ORGANIZATION'
-org_id="$(gh api "orgs/$org" --jq '.id')" || exit 1
-rev='556c91847d02ab6b058be008fd2d24054ae595d9'
-base="https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/$rev/installer"
-mkdir -p aio-installer && cd aio-installer || exit 1
-curl --fail --location "$base/install.sh" --output install.sh || exit 1
-curl --fail --location "$base/bootstrap.mjs" --output bootstrap.mjs || exit 1
-# Review both downloaded files before proceeding.
-```
-
-After review:
-
-```bash
-bash ./install.sh --organization "$org" --organization-id "$org_id" --source-commit "$rev"
-```
-
-Both launchers use the same local engine. The plan does not change GitHub resources. Review the exact organization login and ID, source revision, visible repository inventory and proposed private repository names. Stop on unexpected targets, existing unbound repositories, or any error.
-
-### Step 3 — Apply and verify
-
-Run only the command for your shell, in the same terminal session after a successful plan.
-
-**PowerShell**
-
-```powershell
-pwsh -File ./install.ps1 -Organization $org -OrganizationId "$orgId" -SourceCommit $rev -Apply -RunValidation
-```
-
-**Bash**
-
-```bash
-bash ./install.sh --organization "$org" --organization-id "$org_id" --source-commit "$rev" --apply --run-validation
-```
-
-Type the exact organization login and ID in the requested confirmation format. Keep the printed repository ID and commit. Open the private `company-config` repository, confirm its ownership and contents, then check Actions → Validate Company Template. Review actual test results; dispatch alone is not a pass.
-
-If a bootstrap exists, verify its identity first and use `-ResumeRepositoryId <verified-id>` (PowerShell) or `--resume-repository-id <verified-id>` (Bash). The installer refuses drift or automatic adoption; resume is limited to the same reviewed bootstrap, not updates or full deployment. Never delete a resource to work around a failed check.
-
-### Continue after automated bootstrap
-
-Review manual steps 1.3, 2.2–2.4, 4.2 and 5.2–5.3 before enabling any App credentials. The bootstrap covers parts of groups 1, 2, 4 and 5; the remaining required core deployment, access review and acceptance steps still apply. Group 3 and Assistant distribution in group 10 are optional for core-only use. Complete Assistant-specific onboarding and acceptance only when choosing that interface. Do not mark unsupported or untested functions as passed.
-
-The shared installer has 17 local test cases in [test-bootstrap.mjs](../installer/test-bootstrap.mjs). Shell runtime and real GitHub execution are not yet certified. Use an isolated test organization first. See [installer source and details](../installer/) and [Repository provisioning](repository-provisioning.md).
+The commands use a pinned revision rather than a moving branch. The interactive launchers and live installation have not yet been verified on real Windows/Linux systems. See [installer details](../installer/) for troubleshooting and advanced use.
 
 ---
 
