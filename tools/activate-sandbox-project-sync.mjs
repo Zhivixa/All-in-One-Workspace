@@ -6,12 +6,10 @@ import {createSign} from "node:crypto";
 import {createInterface} from "node:readline/promises";
 import {stdin,stdout} from "node:process";
 const check=(ok,msg)=>{if(!ok)throw Error(msg)};
-const target="Zhivixa-Sandbox/company-config",org="Zhivixa-Sandbox",orgId="366129306",bootId="1487387749";
+const [org,orgId,bootId]=process.argv.slice(2),target=org+"/company-config";
 const path="config/deployment/project-sync.json";
-const repositories=["company-config","aio-poc-shared-platform"];
-const expectedIds=["1487387749","1487442387"];
-const expectedGrant={repositoryKey:"shared-platform",projectKey:"software",issueNumber:"1",issueId:"6857565992",actorIds:["10707957"]};
-function gh(args,input){const r=spawnSync("gh",args,{encoding:"utf8",input,timeout:60000,maxBuffer:8*1024*1024,windowsHide:true});check(!r.error&&r.status===0,"GitHub CLI operation failed: "+args.slice(0,2).join(" ")+"; inspect current state before retry");return r.stdout}
+
+function gh(args,input){const r=spawnSync("gh",args,{encoding:"utf8",input,timeout:60000,maxBuffer:8*1024*1024,windowsHide:true,env:{...process.env,GH_HOST:"github.com"}});check(!r.error&&r.status===0,"GitHub CLI operation failed: "+args.slice(0,2).join(" ")+"; inspect current state before retry");return r.stdout}
 const api=p=>JSON.parse(gh(["api","--hostname","github.com","--method","GET",p]));
 const pages=p=>{const x=JSON.parse(gh(["api","--hostname","github.com","--paginate","--slurp",p]));check(Array.isArray(x)&&x.every(Array.isArray),"Incomplete collaborator inventory");return x.flat()};
 const readConfig=()=>{const f=api("repos/"+target+"/contents/"+path+"?ref=main");check(f.encoding==="base64","Invalid config");return {sha:f.sha,value:JSON.parse(Buffer.from(f.content,"base64").toString("utf8"))}};
@@ -25,14 +23,21 @@ async function request(endpoint,token,method="GET"){
 }
 async function main(){
  check(Number(process.versions.node.split(".")[0])>=20&&stdin.isTTY,"Node 20+ and interactive terminal required");
+ check(process.argv.length===5&&/^[a-z0-9][a-z0-9-]*-sandbox$/i.test(org??"")&&[orgId,bootId].every(x=>/^[1-9][0-9]*$/.test(x)),"Provide a registered disposable sandbox organization and exact IDs");
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Use existing interactive gh login without token/debug overrides");
  const user=api("user"),member=api("user/memberships/orgs/"+org),boot=api("repos/"+target);
- check(String(boot.id)===bootId&&String(boot.owner.id)===orgId&&boot.private===true&&boot.default_branch==="main"&&boot.permissions?.admin===true&&String(member.organization?.id)===orgId&&member.state==="active"&&member.role==="admin"&&String(member.user?.id)===String(user.id)&&String(user.id)===expectedGrant.actorIds[0],"Wrong organization, bootstrap or authenticated owner");
+ check(String(boot.id)===bootId&&String(boot.owner.id)===orgId&&boot.private===true&&boot.default_branch==="main"&&boot.permissions?.admin===true&&String(member.organization?.id)===orgId&&member.state==="active"&&member.role==="admin"&&String(member.user?.id)===String(user.id),"Wrong organization, bootstrap or authenticated owner");
  const verifyWriters=()=>{const writers=pages("repos/"+target+"/collaborators?affiliation=all&per_page=100");check(writers.some(x=>String(x.id)===String(user.id)&&x.permissions?.admin===true)&&writers.every(x=>x.permissions&&(!x.permissions.push&&!x.permissions.maintain&&!x.permissions.admin||String(x.id)===String(user.id))),"Bootstrap has another writer or unknown permissions; do not store App key")};
  verifyWriters();
  const before=readConfig(),c=before.value;
- check(c.schemaVersion===1&&c.organization===org&&c.organizationId===orgId&&c.bootstrapId===bootId&&c.sourceCommit==="c1b57956db1480dfbcfd033e6fd06316d710d810"&&JSON.stringify(c.grants)===JSON.stringify([expectedGrant])&&c.enabled===c.apply&&typeof c.enabled==="boolean","Unexpected synchronization grant configuration");
- const vars=()=>Object.fromEntries(JSON.parse(gh(["variable","list","--repo",target,"--json","name,value","--limit","100"])).map(v=>[v.name,v.value]));
+ const f=api("repos/"+target+"/contents/config/deployment/installation-state.json?ref=main"),registry=JSON.parse(Buffer.from(f.content,"base64").toString("utf8"));
+ check(registry.organizationId===orgId&&registry.bootstrapId===bootId&&registry.prefix==="aio-poc-"&&/^[a-f0-9]{40}$/.test(registry.sourceCommit)&&c.schemaVersion===1&&c.organization===org&&c.organizationId===orgId&&c.bootstrapId===bootId&&c.sourceCommit===registry.sourceCommit&&Array.isArray(c.grants)&&c.grants.length===1&&c.enabled===c.apply&&typeof c.enabled==="boolean","Unexpected synchronization grant configuration");
+ const expectedGrant=c.grants[0],bound=registry.repositories[expectedGrant.repositoryKey],project=registry.projects[expectedGrant.projectKey];
+ check(bound&&project&&/^aio-poc-[a-z0-9-]+$/.test(bound.name)&&project.repositoryNodeIds.includes(bound.nodeId)&&JSON.stringify(expectedGrant.actorIds)===JSON.stringify([String(user.id)])&&/^[1-9][0-9]*$/.test(expectedGrant.issueId)&&/^[1-9][0-9]*$/.test(expectedGrant.issueNumber),"Owner-only registered fixture grant required");
+ const source=api("repos/"+org+"/"+bound.name),issue=api("repos/"+org+"/"+bound.name+"/issues/"+expectedGrant.issueNumber);
+ check(String(source.id)===bound.id&&source.node_id===bound.nodeId&&String(source.owner.id)===orgId&&source.private===true&&String(issue.id)===expectedGrant.issueId&&/^\[AIO-AC-[0-9]+\]/.test(issue.title??"")&&/^Synthetic acceptance fixture/.test(issue.body??""),"Fixture identity mismatch");
+ const repositories=["company-config",bound.name],expectedIds=[bootId,bound.id];
+ const vars=()=>Object.fromEntries(JSON.parse(gh(["variable","list","--repo",target,"--json","name,value"])).map(v=>[v.name,v.value]));
  const v=vars();check(v.AIO_PROJECT_SYNC_ENABLED!=="true","Synchronization is already enabled; inspect Actions instead of repeating activation");
  check(!v.AIO_SYNC_REPOSITORIES||v.AIO_SYNC_REPOSITORIES===repositories.join(","),"Existing repository scope differs");
  const rl=createInterface({input:stdin,output:stdout});let clientId,pemPath;
@@ -40,7 +45,7 @@ async function main(){
  check(/^[a-zA-Z0-9]+$/.test(clientId)&&(!v.AIO_SYNC_APP_CLIENT_ID||v.AIO_SYNC_APP_CLIENT_ID===clientId),"Invalid or conflicting Client ID");
  const pem=readFileSync(pemPath,"utf8");check(pem.includes("PRIVATE KEY-----"),"Not a private-key PEM");
  const now=Math.floor(Date.now()/1000),msg=b64({alg:"RS256",typ:"JWT"})+"."+b64({iat:now-60,exp:now+480,iss:clientId});
- const jwt=msg+"."+createSign("RSA-SHA256").update(msg).end().sign(pem,"base64url");
+ const signer=createSign("RSA-SHA256");signer.update(msg);signer.end();const jwt=msg+"."+signer.sign(pem,"base64url");
  const app=await request("/app",jwt);
  check(String(app.owner?.id)===orgId&&app.public===false&&exactPermissions(app.permissions),"App must be private, owned by this sandbox, with only the specified permissions");
  const installs=await request("/app/installations?per_page=100",jwt);
