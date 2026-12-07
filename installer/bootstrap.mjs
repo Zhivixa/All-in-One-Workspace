@@ -100,10 +100,65 @@ function treeMap(target,sha){
  return map;
 }
 function verifyFiles(map,files){for(const [p,c] of files)assert(map.get(p)===blobSha(c),"Installed/proposed file hash mismatch: "+p)}
+
+function ghInteractive(args){
+ const r=spawnSync("gh",args,{stdio:"inherit",windowsHide:true});
+ assert(!r.error&&r.status===0,"GitHub authorization did not complete. Retry the installer.");
+}
+async function interactiveArgs(){
+ assert(stdin.isTTY,"Run the installer in an interactive terminal.");
+ console.log("\nAll-in-One Workspace | Interactive installer");
+ const status=spawnSync("gh",["auth","status","--hostname","github.com"],{encoding:"utf8",windowsHide:true});
+ if(status.error)throw Error("GitHub CLI is not available.");
+ if(status.status!==0){
+  console.log("Sign in to GitHub in your browser.");
+  ghInteractive(["auth","login","--hostname","github.com","--web","--scopes","repo,read:org,workflow"]);
+ }else{
+  console.log("Using the existing GitHub CLI session.");
+ }
+ // Read status without displaying or retrieving a token. Refresh only when necessary.
+ const current=spawnSync("gh",["auth","status","--hostname","github.com","--active"],{encoding:"utf8",windowsHide:true});
+ const statusText=(current.stdout??"")+"\n"+(current.stderr??"");
+ const scopes=statusText.match(/Token scopes:\s*([^\r\n]+)/i)?.[1]??"";
+ const granted=new Set(scopes.replace(/['"]/g,"").split(",").map(s=>s.trim()));
+ if(current.status!==0||!["repo","read:org","workflow"].every(s=>granted.has(s)||s==="read:org"&&granted.has("admin:org"))){
+  console.log("Authorize the repository, organization and workflow scopes if requested.");
+  ghInteractive(["auth","refresh","--hostname","github.com","--scopes","repo,read:org,workflow"]);
+ }
+ const account=api("user");
+ const rl=createInterface({input:stdin,output:stdout});
+ try{
+  console.log("Signed in as: "+account.login);
+  const organization=(await rl.question("Target GitHub organization login: ")).trim();
+  assert(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(organization),"Invalid organization login.");
+  const member=api("user/memberships/orgs/"+organization);
+  assert(member.state==="active"&&member.role==="admin"&&same(member.organization?.login,organization)&&id(member.organization?.id),"Active organization owner required.");
+  const organizationId=String(member.organization.id);
+  console.log("Verified organization: "+member.organization.login+" (ID "+organizationId+")");
+  const repos=inventory(organization);
+  const existing=repos.filter(r=>same(r.name,"company-config"));
+  assert(existing.length<=1,"Ambiguous bootstrap repository.");
+  const options=["--organization",member.organization.login,"--organization-id",organizationId];
+  if(existing.length){
+   const r=api("repos/"+organization+"/company-config");
+   verifyRepo(r,{organization,organizationId});
+   console.log("Existing private company-config: "+r.html_url+" (ID "+r.id+"). No automatic adoption.");
+   const answer=(await rl.question("To resume this exact bootstrap, enter its verified repository ID (otherwise leave blank): ")).trim();
+   assert(answer===String(r.id),"Resume not approved. No resources changed.");
+   options.push("--resume-repository-id",answer);
+  }
+  // Default interactive path prints the full plan and then requests exact target confirmation.
+  options.push("--apply","--run-validation");
+  return options;
+ }finally{rl.close()}
+}
+
 async function main(){
  assert(Number(process.versions.node.split(".")[0])>=20,"Node.js 20 or newer required");
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])assert(!process.env[k],"Remove token/debug environment overrides; use gh browser login.");
- const o=parseArgs(process.argv.slice(2));const target=o.organization+"/company-config";
+ let args=process.argv.slice(2);
+ if(args.length===0)args=await interactiveArgs();
+ const o=parseArgs(args);const target=o.organization+"/company-config";
  const user=api("user"),member=api("user/memberships/orgs/"+o.organization);
  assert(member.state==="active"&&member.role==="admin"&&String(member.organization?.id)===o.organizationId&&same(member.organization?.login,o.organization),"Active organization owner and exact organization ID required");
  const repos=inventory(o.organization),matches=repos.filter(r=>same(r.name,"company-config"));
