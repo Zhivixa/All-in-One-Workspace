@@ -555,7 +555,7 @@ export function buildResetPlan(o,bootstrap,plan,state,live){
  assert(live.teams.length===teams.length&&live.projects.length===projects.length,"Unrelated team or project; reset refused");
  return {schemaVersion:1,organization:o.organization,organizationId:o.organizationId,bootstrapId:String(bootstrap.id),sourceCommit:o.sourceCommit,registrySha:state.sha,repositories,teams,projects};
 }
-function resetInventory(o,bootstrap,plan,state){
+function resetInventory(o,bootstrap,plan,state,files){
  const org=o.organization,actual=api("orgs/"+org),p=orgProjects(org);
  assert(String(actual.id)===o.organizationId&&same(actual.login,org)&&p.owner===actual.node_id,"Reset organization identity mismatch");
  assert(actual.default_repository_permission==="none","Organization base permission must already be none");
@@ -570,7 +570,11 @@ function resetInventory(o,bootstrap,plan,state){
   const issues=listRest("repos/"+target+"/issues?state=all");
   const releases=listRest("repos/"+target+"/releases");
   const role=plan.blueprint.repositoryRoles.find(x=>x.key===state.data.repositories[r.key].role);
-  assert(role,"Unknown registered repository role");
+  assert(role&&role.key===plan.company.repositories.find(d=>d.key===r.key).role,"Unknown or changed registered repository role");
+  const expected=new Map([["README.md","# "+r.name+"\nAll-in-One Workspace | "+role.description+"\n"],["AIO-ROLE.md",files.get("starter/repository-roles/"+role.key+"/README.md")],["AIO-CHECKLISTS.md",files.get("starter/checklists.md")],[".github/workflows/aio-audit-work-item.yml",workItemAudit(plan.master,role,plan.company.products.filter(p=>p.repositoryKeys.includes(r.key)))]]);
+  for(const form of role.forms)expected.set(".github/ISSUE_TEMPLATE/"+form+".yml",files.get("starter/issue-forms/"+form+".yml"));
+  const currentTree=treeMap(target,head.tree.sha);
+  if(currentTree.size!==expected.size||[...expected].some(([path,content])=>typeof content!=="string"||currentTree.get(path)!==blobSha(content)))blockers.push("Repository contents differ from installed sample: "+r.name);
   const comments=listRest("repos/"+target+"/issues/comments");
   const running=["queued","in_progress","waiting","requested","pending"].some(status=>api("repos/"+target+"/actions/runs?status="+status+"&per_page=1").total_count>0);
   if(running)blockers.push("Active Actions run: "+r.name);
@@ -617,7 +621,7 @@ async function runReset(o,bootstrap,files,plan,state){
  assert(additions(current,files).length===0,"Bootstrap files missing; reset refused");
  verifyFiles(current,files);
  const org=o.organization;
- const preview=resetInventory(o,bootstrap,plan,state),digest=resetDigest(preview);
+ const preview=resetInventory(o,bootstrap,plan,state,files),digest=resetDigest(preview);
  console.log("RESET PLAN (company-config and organization preserved):");
  for(const kind of ["projects","repositories","teams"])for(const item of preview[kind])console.log("  DELETE "+kind+" "+item.name+" ("+item.id+")");
  console.log("Plan SHA-256: "+digest);
@@ -634,7 +638,7 @@ async function runReset(o,bootstrap,files,plan,state){
  assert(answer===phrase,"Reset confirmation mismatch; no deletion");
  ghInteractive(["auth","refresh","--hostname","github.com","--scopes","delete_repo"]);
  const fresh=readState(o,bootstrap);assert(fresh?.sha===state.sha,"Registry changed; reset cancelled");
- assert(resetDigest(resetInventory(o,bootstrap,plan,fresh))===digest,"Reset plan changed; review again");
+ assert(resetDigest(resetInventory(o,bootstrap,plan,fresh,files))===digest,"Reset plan changed; review again");
  const schema=gql("query { __schema { mutationType { fields { name } } } }").__schema;
  assert(schema?.mutationType?.fields?.some(f=>f.name==="deleteProjectV2"),"Project deletion unavailable");
  const journal=writeResetJournal(preview,state);
@@ -642,6 +646,7 @@ async function runReset(o,bootstrap,files,plan,state){
  try{
   for(const x of preview.projects){
    const live=orgProjects(org);assert(live.all.some(p=>p.id===x.id&&p.title===x.name&&!p.public),"Project identity changed");
+   assert(gql("query($id:ID!){node(id:$id){... on ProjectV2{items(first:1){totalCount}}}}",{id:x.id}).node.items.totalCount===0,"Project acquired items");
    journal("delete-request",x);
    mutation("deleteProjectV2","DeleteProjectV2Input",{projectId:x.id},"clientMutationId");
    assert(!orgProjects(org).all.some(p=>p.id===x.id||p.title===x.name),"Project deletion not verified");
@@ -650,7 +655,11 @@ async function runReset(o,bootstrap,files,plan,state){
   for(const x of preview.repositories){
    const target=org+"/"+x.name,r=api("repos/"+target);
    verifyPrivateRepo(r,o,x.name,{id:x.id});
-   assert(branchCommit(target,r).sha===preview.summaries.repositories.find(y=>y.id===x.id).head,"Repository head changed");
+   const expected=preview.summaries.repositories.find(y=>y.id===x.id);
+   assert(branchCommit(target,r).sha===expected.head,"Repository head changed");
+   const issues=listRest("repos/"+target+"/issues?state=all");
+   assert(JSON.stringify(issues.map(i=>({id:i.id,number:i.number,title:i.title,body:i.body,state:i.state,labels:i.labels.map(l=>l.name)})))===JSON.stringify(expected.issues),"Repository issues changed during reset");
+   assert(listRest("repos/"+target+"/issues/comments").length===0&&listRest("repos/"+target+"/releases").length===0&&listRest("repos/"+target+"/tags").length===0&&listRest("repos/"+target+"/branches").length===1,"Repository acquired new content during reset");
    journal("delete-request",x);
    api("repos/"+target,"DELETE");
    assert(!inventory(org).some(r=>String(r.id)===x.id||same(r.name,x.name)),"Repository deletion not verified");
