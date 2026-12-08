@@ -31,3 +31,33 @@ const result=await registerApp(org,orgId,{timeoutMs:5000,open:url=>{callback=(as
  })()},fetcher:async(url,options)=>{calls++;assert.equal(url,"https://api.github.com/app-manifests/"+code+"/conversions");assert.equal(options.method,"POST");return {status:201,json:async()=>fixture}}});
 await callback;assert.equal(calls,1);assert.equal(result.appId,42);assert.equal(result.clientId,"Iv1.example");
 console.log("Manifest installer: sandbox-only flags, permission checks, state validation, loopback callback and mocked conversion passed.");
+
+import {verifyScopedInstallation} from "./activate-sandbox-project-sync.mjs";
+const install={id:42,account:{id:123},repository_selection:"selected",suspended_at:null,permissions:appPermissions};
+const required=["456","789"], permitted=required.map(id=>({id:Number(id),private:true,owner:{id:123}}));
+function scopedFixture(overrides={},available=permitted){
+ const calls=[];
+ const requester=async(endpoint,token,method="GET",body)=>{
+  calls.push({endpoint,method,body});
+  if(method==="POST"){assert.deepEqual(body,{repository_ids:[456,789]});return {token:"mock-token"}}
+  if(method==="DELETE")return null;
+  return {total_count:available.length,repositories:available};
+ };
+ return {calls,options:{installs:[{...install,...overrides}],orgId:"123",expectedIds:required,jwt:"mock-jwt",requester}};
+}
+for(const mode of ["selected","all"]){
+ const f=scopedFixture({repository_selection:mode});
+ assert.equal(await verifyScopedInstallation(f.options),mode);
+ assert.equal(f.calls.length,3);assert.equal(f.calls.at(-1).method,"DELETE");
+}
+for(const overrides of [{repository_selection:"unknown"},{account:{id:999}},{suspended_at:"2026-01-01"},{permissions:{...appPermissions,administration:"write"}}]){
+ const f=scopedFixture(overrides);
+ await assert.rejects(verifyScopedInstallation(f.options),/mismatch/);assert.equal(f.calls.length,0);
+}
+for(const available of [permitted.slice(0,1),[...permitted,{id:999,private:true,owner:{id:123}}],[{...permitted[0],private:false},permitted[1]],[{...permitted[0],owner:{id:999}},permitted[1]]]){
+ const f=scopedFixture({repository_selection:"all"},available);
+ await assert.rejects(verifyScopedInstallation(f.options),/exactly the approved/);assert.equal(f.calls.at(-1).method,"DELETE");
+}
+const duplicate=scopedFixture();await assert.rejects(verifyScopedInstallation({...duplicate.options,expectedIds:["456","456"]}),/Invalid explicit/);
+const multi=scopedFixture();await assert.rejects(verifyScopedInstallation({...multi.options,installs:[install,install]}),/exactly one App/);
+console.log("Installation access: all/selected, exact scoped token, denial of extra/missing repositories and invalid installations, and token revocation passed.");

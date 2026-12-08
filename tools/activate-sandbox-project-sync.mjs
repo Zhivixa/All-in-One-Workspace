@@ -17,10 +17,24 @@ const pages=p=>{const x=JSON.parse(gh(["api","--hostname","github.com","--pagina
 const b64=x=>Buffer.from(JSON.stringify(x)).toString("base64url");
 const expectedPermissions={contents:"read",issues:"read",metadata:"read",organization_projects:"write"};
 const exactPermissions=p=>p&&Object.entries(expectedPermissions).every(([k,v])=>p[k]===v)&&Object.entries(p).every(([k,v])=>expectedPermissions[k]===v);
-async function request(endpoint,token,method="GET"){
- const r=await fetch("https://api.github.com"+endpoint,{method,headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"},signal:AbortSignal.timeout(30000)});
+async function request(endpoint,token,method="GET",body){
+ const r=await fetch("https://api.github.com"+endpoint,{method,headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(body===undefined?{}:{"Content-Type":"application/json"})},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(30000)});
  check(r.ok,"GitHub App verification failed: "+method+" "+endpoint+" (HTTP "+r.status+")");
  return r.status===204?null:await r.json();
+}
+// Installation scope and per-run token scope are deliberately independent.
+export async function verifyScopedInstallation({installs,orgId,expectedIds,jwt,requester=request}){
+ check(Array.isArray(installs)&&installs.length===1,"Expected exactly one App installation on the approved organization");
+ const installation=installs[0];
+ check(String(installation.account?.id)===orgId&&["selected","all"].includes(installation.repository_selection)&&!installation.suspended_at&&exactPermissions(installation.permissions),"App installation owner, status, scope mode or permissions mismatch");
+ check(Array.isArray(expectedIds)&&expectedIds.length>0&&expectedIds.length<=500&&new Set(expectedIds).size===expectedIds.length&&expectedIds.every(x=>/^[1-9][0-9]*$/.test(x)&&Number.isSafeInteger(Number(x))),"Invalid explicit token repository IDs");
+ const token=await requester("/app/installations/"+installation.id+"/access_tokens",jwt,"POST",{repository_ids:expectedIds.map(Number)});
+ check(typeof token?.token==="string"&&token.token.length>0,"Scoped installation token unavailable");
+ try{
+  const available=await requester("/installation/repositories?per_page=100",token.token);
+  check(available.total_count===expectedIds.length&&Array.isArray(available.repositories)&&available.repositories.length===expectedIds.length&&expectedIds.every(id=>available.repositories.some(r=>String(r.id)===id&&r.private===true&&String(r.owner?.id)===orgId)),"Scoped token must access exactly the approved repositories");
+ }finally{await requester("/installation/token",token.token,"DELETE")}
+ return installation.repository_selection;
 }
 export async function activateSync({org,orgId,bootId,registerApp,openBrowser,guarded=false}){
  const target=org+"/company-config";
@@ -91,13 +105,13 @@ export async function activateSync({org,orgId,bootId,registerApp,openBrowser,gua
  check(/^[NES]$/i.test(mode),"Choose new, existing, or skip");
  if(/^s$/i.test(mode))return {status:"DISABLED"};
  if(/^n$/i.test(mode)){
-  console.log("Required installation repositories: "+desiredScope+"; do not register a duplicate App.");
+  console.log("Required token repositories: "+desiredScope+"; choose All repositories or selected repositories including these; do not register a duplicate App.");
   registration=await registerApp(org,orgId);
   ({clientId,pem}=registration);
   const url="https://github.com/apps/"+registration.slug+"/installations/new";
-  console.log("Approve installation on "+org+"; select only: "+desiredScope+"\n"+url);
+  console.log("Approve installation on "+org+"; choose All repositories or select at least: "+desiredScope+"\n"+url);
   if(openBrowser)openBrowser(url);
-  check(/^y(es)?$/i.test(await ask("Installed on the exact listed repositories in GitHub? [y/N] ")),"App registered but not activated. Reuse this App; do not register another.");
+  check(/^y(es)?$/i.test(await ask("Installed on the approved organization with access to the listed repositories? [y/N] ")),"App registered but not activated. Reuse this App; do not register another.");
  }else{
   clientId=v.AIO_SYNC_APP_CLIENT_ID||await ask("Existing GitHub App Client ID: ");
   const pemPath=(await ask("Path to existing App private-key PEM file: ")).replace(/^"(.*)"$/,"$1");
@@ -122,12 +136,9 @@ export async function activateSync({org,orgId,bootId,registerApp,openBrowser,gua
   throw Error("App permission mismatch: "+[...missing,...extra].join("; "));
  }
  const installs=await request("/app/installations?per_page=100",jwt);
- check(Array.isArray(installs)&&installs.length>0,"App not installed: select Install App and only the two approved repositories");
- check(Array.isArray(installs)&&installs.length===1&&String(installs[0].account?.id)===orgId&&installs[0].repository_selection==="selected"&&!installs[0].suspended_at&&exactPermissions(installs[0].permissions),"App installation scope or permissions mismatch");
- const token=await request("/app/installations/"+installs[0].id+"/access_tokens",jwt,"POST");
- check(typeof token.token==="string","Installation token unavailable");
- try{const available=await request("/installation/repositories?per_page=100",token.token);check(available.total_count===expectedIds.length&&available.repositories.length===expectedIds.length&&expectedIds.every(id=>available.repositories.some(r=>String(r.id)===id&&r.private===true&&String(r.owner.id)===orgId)),"App must be installed only on the two approved repositories")}finally{await request("/installation/token",token.token,"DELETE")}
- console.log("App ownership, exact permissions and restricted repository installation verified.");
+ const selection=await verifyScopedInstallation({installs,orgId,expectedIds,jwt});
+ console.log("App ownership, exact permissions and scoped repository token verified; installation mode: "+selection+".");
+ if(selection==="all")console.log("All repositories installation approved in GitHub. The private key can authorize broader tokens; keep bootstrap writers restricted. Each synchronization run still requests only explicit registered repositories.");
  verifyWriters();check(readConfig().sha===before.sha,"Activation config changed; stop");
  set("AIO_PROJECT_SYNC_ENABLED","false");set("AIO_SYNC_APP_CLIENT_ID",clientId);set("AIO_SYNC_REPOSITORIES",desiredScope);
  gh(["secret","set","AIO_SYNC_APP_PRIVATE_KEY","--repo",target,"--app","actions"],pem);
