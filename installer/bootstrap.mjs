@@ -587,7 +587,64 @@ function verifiedResetOwner(o){
  return {id:String(user.id),login:user.login};
 }
 function resetMemberSnapshot(members){return members.map(m=>({id:String(m.id),login:m.login})).sort((a,b)=>a.id.localeCompare(b.id))}
-function resetInventory(o,bootstrap,plan,state,files){
+
+// Reset accepts only installation-bound, explicitly synthetic product extensions.
+export function resetProductExtension(base,overlay,baseRegistry,baseRegistrySha){
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ assert(overlay?.schemaVersion===1&&overlay.baseRegistrySha===baseRegistrySha&&overlay.organizationId===baseRegistry.organizationId&&overlay.bootstrapId===baseRegistry.bootstrapId&&overlay.sourceCommit===baseRegistry.sourceCommit,"Product overlay identity mismatch");
+ const registry=overlay.registry,company=overlay.company,records=overlay.records;
+ assert(registry&&company&&records&&typeof records==="object"&&!Array.isArray(records)&&company.templateVersion===base.templateVersion,"Invalid product overlay");
+ for(const k of ["organizationId","bootstrapId","sourceCommit","prefix","schemaVersion"])assert(registry[k]===baseRegistry[k],"Product registry identity mismatch");
+ assert(eq(registry.teams,baseRegistry.teams),"Product overlay changed teams");
+ for(const kind of ["repositories","projects","products"]){
+  assert(Array.isArray(company[kind])&&new Set(company[kind].map(r=>r.key)).size===company[kind].length,"Invalid overlay definitions");
+  for(const d of base[kind])assert(eq(company[kind].find(x=>x.key===d.key),d),"Existing product definition changed; manual review required");
+ }
+ const extraProducts=company.products.filter(p=>!base.products.some(b=>b.key===p.key));
+ assert(Object.keys(records).length===extraProducts.length&&extraProducts.every(p=>/^aio-ac-[0-9]+-[a-z0-9-]+$/.test(p.key)&&p.status==="active"&&/^Synthetic acceptance fixture/.test(p.description??"")&&eq(records[p.key],p)),"Only registered synthetic product extensions supported");
+ for(const kind of ["repositories","projects"]){
+  const old=baseRegistry[kind],next=registry[kind];
+  assert(next&&Object.keys(next).length===company[kind].filter(x=>x.role!=="company-config").length,"Incomplete product registry");
+  for(const [k,v] of Object.entries(old))assert(eq(next[k],v),"Existing resource receipt changed; review required");
+  const definitions=company[kind].filter(x=>!base[kind].some(b=>b.key===x.key));
+  for(const d of definitions){
+   const r=next[d.key],owners=extraProducts.filter(p=>d.key.startsWith(p.key+"-")&&Object.values(p.resources??{}).some(m=>Object.values(m[kind]??{}).includes(d.key)));
+   assert(owners.length===1&&r&&typeof r.id==="string"&&(kind==="repositories"?d.name===d.key&&r.name===baseRegistry.prefix+d.key&&r.role===d.role&&typeof r.nodeId==="string":d.title===d.key&&r.title===baseRegistry.prefix+d.key),"Unbound product resource");
+   if(kind==="projects")assert(d.repositoryKeys.every(k=>definitions.length&&company.repositories.some(x=>x.key===k)&&registry.repositories[k]?.nodeId&&r.repositoryNodeIds.includes(registry.repositories[k].nodeId))&&r.repositoryNodeIds.length===d.repositoryKeys.length,"Product Project link mismatch");
+  }
+  assert(new Set(Object.values(next).map(x=>x.id)).size===Object.keys(next).length,"Duplicate resource receipt identity");
+ }
+ return {company,registry,records};
+}
+export function resetFixtureProjectItems(items,fixtures,projectId){
+ assert(Array.isArray(items)&&new Set(items.map(i=>i.id)).size===items.length,"Incomplete Project item inventory");
+ return items.every(i=>typeof i.id==="string"&&i.projectId===projectId&&i.contentType==="Issue"&&!i.archived&&fixtures.some(f=>f.nodeId===i.contentId&&f.repositoryNodeId===i.repositoryNodeId));
+}
+function readResetProjectItems(projectId){
+ const out=[];let cursor=null;
+ do{
+  const p=gql("query($id:ID!,$cursor:String){node(id:$id){... on ProjectV2{id items(first:100,after:$cursor){totalCount nodes{id isArchived project{id} content{__typename ... on Issue{id repository{id}}} fieldValues(first:100){totalCount nodes{__typename ... on ProjectV2ItemFieldSingleSelectValue{optionId name field{... on ProjectV2SingleSelectField{id name}}} ... on ProjectV2ItemFieldTextValue{text field{... on ProjectV2Field{id name}}} ... on ProjectV2ItemFieldNumberValue{number} ... on ProjectV2ItemFieldDateValue{date} ... on ProjectV2ItemFieldIterationValue{iterationId}} pageInfo{hasNextPage}}} pageInfo{hasNextPage endCursor}}}}}",{id:projectId,cursor}).node;
+  assert(p?.id===projectId&&Array.isArray(p.items?.nodes)&&p.items.nodes.every(i=>i&&i.fieldValues&&!i.fieldValues.pageInfo.hasNextPage),"Incomplete Project items or field inventory");
+  for(const i of p.items.nodes)out.push({id:i.id,projectId:i.project.id,archived:i.isArchived,contentType:i.content?.__typename??null,contentId:i.content?.id??null,repositoryNodeId:i.content?.repository?.id??null,fields:i.fieldValues.nodes});
+  cursor=p.items.pageInfo.hasNextPage?p.items.pageInfo.endCursor:null;
+  assert(!p.items.pageInfo.hasNextPage||cursor,"Missing Project item cursor");
+  if(!cursor)assert(out.length===p.items.totalCount,"Project items changed during inventory");
+ }while(cursor);
+ return out.sort((a,b)=>a.id.localeCompare(b.id));
+}
+function resetActiveRuns(target){
+ const result=[];
+ for(const status of ["queued","in_progress","waiting","requested","pending"]){
+  const pages=JSON.parse(gh(["api","--hostname","github.com","--method","GET","--paginate","--slurp","repos/"+target+"/actions/runs?status="+status+"&per_page=100"]));
+  assert(Array.isArray(pages)&&pages.length&&pages.every(p=>Array.isArray(p.workflow_runs)),"Incomplete active Actions inventory");
+  const rows=pages.flatMap(p=>p.workflow_runs);
+  assert(rows.length===pages[0].total_count,"Active Actions inventory changed");
+  for(const r of rows)result.push({id:String(r.id),status:r.status,event:r.event,path:r.path,head:r.head_sha});
+ }
+ return [...new Map(result.map(r=>[r.id,r])).values()].sort((a,b)=>a.id.localeCompare(b.id));
+}
+
+function resetInventory(o,bootstrap,plan,state,files,baseline=plan,canonical=plan.canonical){
  const org=o.organization,actual=api("orgs/"+org),p=orgProjects(org);
  assert(String(actual.id)===o.organizationId&&same(actual.login,org)&&p.owner===actual.node_id,"Reset organization identity mismatch");
  assert(actual.default_repository_permission==="none","Organization base permission must already be none");
@@ -595,7 +652,9 @@ function resetInventory(o,bootstrap,plan,state,files){
  const result=buildResetPlan(o,bootstrap,plan,state,live);
  const owner=verifiedResetOwner(o);
  const repoNodes=new Set(Object.values(state.data.repositories).map(r=>r.nodeId));
- const summaries={repositories:[],teams:[],projects:[]},blockers=[];
+ const summaries={repositories:[],teams:[],projects:[]},blockers=[],fixtures=[];
+ const bootstrapRuns=resetActiveRuns(org+"/company-config");
+ if(bootstrapRuns.length)blockers.push("Active bootstrap Actions runs: "+bootstrapRuns.map(r=>r.id+" ("+r.status+")").join(", "));
  for(const r of result.repositories){
   const target=org+"/"+r.name,actualRepo=api("repos/"+target);
   verifyPrivateRepo(actualRepo,o,r.name,{id:r.id});
@@ -607,15 +666,20 @@ function resetInventory(o,bootstrap,plan,state,files){
   const expected=new Map([["README.md","# "+r.name+"\nAll-in-One Workspace | "+role.description+"\n"],["AIO-ROLE.md",files.get("starter/repository-roles/"+role.key+"/README.md")],["AIO-CHECKLISTS.md",files.get("starter/checklists.md")],[".github/workflows/aio-audit-work-item.yml",repositoryPolicyAssets(plan,role,plan.company.repositories.find(d=>d.key===r.key)).audit]]);
   for(const form of role.forms)expected.set(".github/ISSUE_TEMPLATE/"+form+".yml",files.get("starter/issue-forms/"+form+".yml"));
   const currentTree=treeMap(target,head.tree.sha);
-  if(currentTree.size!==expected.size||[...expected].some(([path,content])=>typeof content!=="string"||currentTree.get(path)!==blobSha(content)))blockers.push("Repository contents differ from installed sample: "+r.name);
+  const auditPath=".github/workflows/aio-audit-work-item.yml",def=plan.company.repositories.find(d=>d.key===r.key),baseDef=baseline.company.repositories.find(d=>d.key===r.key);
+  const audits=new Set([expected.get(auditPath)]);
+  if(baseDef){audits.add(repositoryPolicyAssets({...baseline,canonical:null},role,baseDef).audit);if(canonical)audits.add(repositoryPolicyAssets({...baseline,canonical},role,baseDef).audit)}
+  if(canonical)audits.add(repositoryPolicyAssets({...plan,canonical},role,def).audit);
+  if(currentTree.size!==expected.size||[...expected].some(([path,content])=>typeof content!=="string"||(path===auditPath?![...audits].some(a=>currentTree.get(path)===blobSha(a)):currentTree.get(path)!==blobSha(content))))blockers.push("Repository contents differ from reviewed sample: "+r.name);
   const comments=listRest("repos/"+target+"/issues/comments");
-  const running=["queued","in_progress","waiting","requested","pending"].some(status=>api("repos/"+target+"/actions/runs?status="+status+"&per_page=1").total_count>0);
-  if(running)blockers.push("Active Actions run: "+r.name);
+  const running=resetActiveRuns(target);
+  if(running.length)blockers.push("Active Actions run: "+r.name+" / "+running.map(x=>x.id+" ("+x.status+")").join(", "));
   // Only the untouched sample branches and explicitly synthetic acceptance issues may be discarded.
   if(branches.length!==1||branches[0].name!==actualRepo.default_branch||tags.length||releases.length)blockers.push("Non-sample branches, tags or releases: "+r.name);
   if(issues.some(i=>i.pull_request||!/^\[AIO-AC-[0-9]+\]/.test(i.title??"")||!/^Synthetic acceptance fixture/.test(i.body??"")))blockers.push("Non-fixture work item: "+r.name);
   if(comments.length)blockers.push("Issue comments require manual backup/review: "+r.name);
-  summaries.repositories.push({...r,head:head.sha,tree:head.tree.sha,branches:branches.map(b=>({name:b.name,sha:b.commit.sha})),issueCount:issues.length,issues:issues.map(i=>({id:i.id,number:i.number,title:i.title,body:i.body,state:i.state,labels:i.labels.map(l=>l.name)}))});
+  for(const i of issues)if(!i.pull_request&&/^\[AIO-AC-[0-9]+\]/.test(i.title??"")&&/^Synthetic acceptance fixture/.test(i.body??""))fixtures.push({nodeId:i.node_id,repositoryNodeId:actualRepo.node_id,id:String(i.id)});
+  summaries.repositories.push({...r,head:head.sha,tree:head.tree.sha,branches:branches.map(b=>({name:b.name,sha:b.commit.sha})),issueCount:issues.length,activeRuns:running,issues:issues.map(i=>({id:i.id,number:i.number,title:i.title,body:i.body,state:i.state,labels:i.labels.map(l=>l.name)}))});
  }
  for(const t of result.teams){
   const current=api("orgs/"+org+"/teams/"+encodeURIComponent(t.name));
@@ -630,11 +694,11 @@ function resetInventory(o,bootstrap,plan,state,files){
   const current=readProject(x.id,p.owner);assert(current.title===x.name,"Project title changed");
   const structure=projectStructure(x.id,p.owner);
   assert(structure.repositories.nodes.every(r=>repoNodes.has(r.id)),"Project links an unrelated repository");
-  const count=gql("query($id:ID!){node(id:$id){... on ProjectV2{items(first:1){totalCount}}}}",{id:x.id}).node.items.totalCount;
-  if(count!==0)blockers.push("Nonempty project requires manual backup/review: "+x.name);
-  summaries.projects.push({...x,itemCount:count,fields:current.fields.nodes,links:structure.repositories.nodes.map(r=>r.id).sort(),views:structure.views.nodes});
+  const items=readResetProjectItems(x.id);
+  if(!resetFixtureProjectItems(items,fixtures,x.id))blockers.push("Non-fixture, archived or inaccessible Project item requires manual backup/review: "+x.name);
+  summaries.projects.push({...x,itemCount:items.length,items,fields:current.fields.nodes,links:structure.repositories.nodes.map(r=>r.id).sort(),views:structure.views.nodes});
  }
- return {...result,owner,allowOwnerOnlyTeams:o.allowOwnerOnlyTeams,summaries,blockers};
+ return {...result,owner,allowOwnerOnlyTeams:o.allowOwnerOnlyTeams,summaries,fixtures,bootstrapRuns,blockers};
 }
 function resetDigest(plan){return createHash("sha256").update(pretty(plan)).digest("hex")}
 function writeResetJournal(plan,state){
