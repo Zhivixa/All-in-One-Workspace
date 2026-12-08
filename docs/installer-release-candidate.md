@@ -47,3 +47,7 @@ Do not recreate an organization or bypass active-run guards to clear a stuck pro
 ## Rollback boundary
 
 For a local launcher problem, use the previously reviewed launcher and the installation's recorded source pin after checking compatibility. Do not treat a source rollback as a rollback of live GitHub resources; do not blindly revert workflow files, grants or secrets. Reconcile live state and use an approved exact-bundle migration. Preserve all receipts.
+
+## Migration implementation checkpoint
+
+The candidate now implements the exact synchronization checkout-v2 transformation in the shared engine, including recognition of legacy, guarded-v1 and v2 bundles, repeat/no-op behavior and reset retirement of the actual reviewed bytes. The existing owner-only upgrade path is reused. No live application yet; other installed workflows and old source pins remain unchanged. The earlier launcher/engine table remains the previous accepted candidate until this new engine passes CI and new launchers are pinned.

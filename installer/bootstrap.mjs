@@ -764,7 +764,7 @@ async function resetContext(o,bootstrap,files,basePlan,baseState){
   if(tree.has("tools/workflow-execution-guard.mjs"))modules.push("tools/workflow-execution-guard.mjs","tools/run-workflow-execution-guard.mjs");
   for(const source of [...modules,"starter/actions/aio-project-sync.yml"]){
    const path=source.startsWith("starter/")?workflowPath:source;
-   if(!files.has(path))retireFile(path,pinned(source));
+   if(!files.has(path)){const content=pinned(source);retireFile(path,path===workflowPath?reviewedSyncWorkflow(content,tree.get(path)):content); }
   }
  }
  assert(additions(current,files).length===0,"Bootstrap files missing; reset refused");
@@ -884,6 +884,38 @@ export function syncGuardUpgradeState(tree,oldAssets,newAssets){
  throw Error("Synchronization bundle is incomplete or differs from reviewed source");
 }
 
+// Versioned, byte-exact migration of the reviewed guarded synchronization workflow only.
+// Keep the immutable source marker and all non-workflow bundle members unchanged.
+const SYNC_WORKFLOW=".github/workflows/aio-project-sync.yml";
+const SYNC_CHECKOUT_V1_BLOB="da2cd5a3b1aa87efda629b3c5aeb9cca1ff37ea1";
+const CHECKOUT_V1="actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683";
+const CHECKOUT_V2="actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd";
+export function syncCheckoutV2(content){
+ if(typeof content!=="string"||blobSha(content)!==SYNC_CHECKOUT_V1_BLOB)return null;
+ assert(content.split(CHECKOUT_V1).length===2,"Unexpected reviewed checkout count");
+ return content.replace(CHECKOUT_V1,CHECKOUT_V2);
+}
+export function reviewedSyncWorkflow(content,actualSha){
+ if(blobSha(content)===actualSha)return content;
+ const upgraded=syncCheckoutV2(content);
+ assert(upgraded!==null&&blobSha(upgraded)===actualSha,"Unknown or changed synchronization workflow");
+ return upgraded;
+}
+export function syncCheckoutUpgradePlan(tree,legacy,guarded){
+ const current=guarded.get(SYNC_WORKFLOW),v2=syncCheckoutV2(current);
+ const next=new Map(guarded);
+ if(v2!==null)next.set(SYNC_WORKFLOW,v2);
+ const exact=assets=>[...assets].every(([p,c])=>tree.get(p)===blobSha(c));
+ let status;
+ if(exact(next))status=v2===null?"GUARDED":"CHECKOUT_V2";
+ else if(exact(guarded))status="GUARDED";
+ else if(legacy&&syncGuardUpgradeState(tree,legacy,guarded)==="LEGACY")status="LEGACY";
+ else throw Error("Synchronization bundle is incomplete or differs from reviewed source");
+ const changes=[...next].filter(([p,c])=>tree.get(p)!==blobSha(c)).map(([path,content])=>({path,mode:"100644",type:"blob",content}));
+ assert(changes.length===(status==="LEGACY"?4:status==="GUARDED"&&v2!==null?1:0),"Unexpected checkout migration file set");
+ return {status,assets:next,changes};
+}
+
 async function setupSynchronization(o,bootstrap,user){
  assert(isDisposableResetTarget(o)&&o.apply&&stdin.isTTY,"Interactive sandbox automation setup required");
  const target=o.organization+"/company-config",parent=branchCommit(target,bootstrap),tree=treeMap(target,parent.tree.sha),configPath="config/deployment/project-sync.json";
@@ -902,12 +934,14 @@ async function setupSynchronization(o,bootstrap,user){
  };
  const pinned=["tools/run-automatic-project-sync.mjs","tools/automatic-project-sync.mjs","tools/product-state.mjs","tools/canonical-policy.mjs","tools/project-projection-plan.mjs","tools/project-projection-executor.mjs","starter/actions/aio-project-sync.yml"];
  const bundle=(paths,rev)=>new Map(paths.map(p=>[p.startsWith("starter/")?".github/workflows/aio-project-sync.yml":p,readPinned(p,rev)]));
- const assets=bundle([...pinned,guardPath,"tools/run-workflow-execution-guard.mjs"],guardSource);
+ const guardedAssets=bundle([...pinned,guardPath,"tools/run-workflow-execution-guard.mjs"],guardSource);
+ let assets=new Map(guardedAssets);
+ const freshV2=syncCheckoutV2(assets.get(SYNC_WORKFLOW));if(freshV2!==null)assets.set(SYNC_WORKFLOW,freshV2);
  const activateCode=readPinned("tools/activate-sandbox-project-sync.mjs"),manifestCode=readPinned("tools/github-app-manifest.mjs");
  if(tree.has(configPath)){
-  if(state.sourceCommit===LEGACY_INSTALL_SOURCE){
-   const oldAssets=bundle(pinned,SYNC_COMMIT),status=syncGuardUpgradeState(tree,oldAssets,assets);
-   if(status==="LEGACY"){
+  const oldAssets=state.sourceCommit===LEGACY_INSTALL_SOURCE?bundle(pinned,SYNC_COMMIT):null;
+  const migration=syncCheckoutUpgradePlan(tree,oldAssets,guardedAssets);assets=migration.assets;
+  if(migration.changes.length){
     assert(resetActiveRuns(target).length===0,"An active bootstrap Actions run must finish before guard upgrade");
     const config=api("repos/"+target+"/contents/"+configPath+"?ref="+parent.sha);
     assert(config.encoding==="base64"&&config.sha===tree.get(configPath),"Synchronization config identity mismatch");
@@ -919,11 +953,10 @@ async function setupSynchronization(o,bootstrap,user){
     assert(String(issue.id)===g.issueId&&/^Synthetic acceptance fixture/.test(issue.body??""),"Existing fixture identity mismatch");
     const vars=()=>JSON.parse(gh(["variable","list","--repo",target,"--json","name,value"]));
     assert(vars().some(v=>v.name==="AIO_PROJECT_SYNC_ENABLED"&&v.value==="true"),"Expected active synchronization variable");
-    const changes=[...assets].filter(([p,content])=>tree.get(p)!==blobSha(content)).map(([path,content])=>({path,mode:"100644",type:"blob",content}));
-    assert(changes.length===4,"Unexpected upgrade file set");
-    console.log("Upgrade existing synchronization guard only: "+changes.map(x=>x.path).join(", "));
+    const changes=migration.changes;
+    console.log("Synchronization migration "+migration.status+" -> CHECKOUT_V2: "+changes.map(x=>x.path).join(", "));
     const rl=createInterface({input:stdin,output:stdout});let answer;
-    try{answer=(await rl.question("Temporarily pause synchronization, upgrade the four reviewed files and resume with the existing App? [y/N] ")).trim()}finally{rl.close()}
+    try{answer=(await rl.question("Temporarily pause synchronization, install the reviewed bundle changes and resume with the existing App? [y/N] ")).trim()}finally{rl.close()}
     assert(/^y(es)?$/i.test(answer),"Guard upgrade declined");
     assert(branchCommit(target,bootstrap).sha===parent.sha&&resetActiveRuns(target).length===0,"Source or Actions inventory changed");
     gh(["variable","set","AIO_PROJECT_SYNC_ENABLED","--repo",target,"--body","false"]);
@@ -932,7 +965,7 @@ async function setupSynchronization(o,bootstrap,user){
      assert(resetActiveRuns(target).length===0&&branchCommit(target,bootstrap).sha===parent.sha,"Source or active run changed after pause");
      const t=api("repos/"+target+"/git/trees","POST",{base_tree:parent.tree.sha,tree:changes});
      verifyFiles(treeMap(target,t.sha),assets);
-     const next=api("repos/"+target+"/git/commits","POST",{message:"Install reviewed workflow execution guard for existing synchronization",tree:t.sha,parents:[parent.sha]});
+     const next=api("repos/"+target+"/git/commits","POST",{message:"Install reviewed synchronization guard / checkout v2 bundle",tree:t.sha,parents:[parent.sha]});
      assert(branchCommit(target,bootstrap).sha===parent.sha&&resetActiveRuns(target).length===0,"Concurrent bootstrap change");
      api("repos/"+target+"/git/refs/heads/"+encodeURIComponent(bootstrap.default_branch),"PATCH",{sha:next.sha,force:false});
      const end=branchCommit(target,bootstrap),verified=treeMap(target,end.tree.sha);
@@ -941,8 +974,7 @@ async function setupSynchronization(o,bootstrap,user){
      gh(["variable","set","AIO_PROJECT_SYNC_ENABLED","--repo",target,"--body","true"]);
      assert(vars().some(v=>v.name==="AIO_PROJECT_SYNC_ENABLED"&&v.value==="true"),"Reactivation not verified");
      console.log("Guarded synchronization installed: "+end.sha+"; existing App, key and grant retained.");
-    }catch(e){throw Error("Guard upgrade stopped after pause; inspect activation state and source before resuming. "+e.message)}
-   }else verifyFiles(tree,assets);
+    }catch(e){throw Error("Synchronization migration stopped after pause; inspect activation state and source before resuming. "+e.message)}
   }else verifyFiles(tree,assets);
   console.log("Existing synchronization setup detected. Reuse its App and secret; do not repeat deployment.");
  }else{
