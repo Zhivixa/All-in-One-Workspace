@@ -708,20 +708,97 @@ function writeResetJournal(plan,state){
  writeFileSync(file,JSON.stringify({event:"planned",at:new Date().toISOString(),plan,registry:state.data})+"\n",{flag:"wx",mode:0o600});
  return (event,resource)=>appendFileSync(file,JSON.stringify({event,at:new Date().toISOString(),resource})+"\n",{mode:0o600});
 }
+
+// Exact, source-bound operational files may be retired by a confirmed disposable reset.
+async function resetContext(o,bootstrap,files,basePlan,baseState){
+ const target=o.organization+"/company-config",head=branchCommit(target,bootstrap),tree=treeMap(target,head.tree.sha);
+ assert(tree.get(STATE_PATH)===baseState.sha,"Installation receipt changed");
+ const current=new Map(tree);current.delete(STATE_PATH);
+ const retire=[],contents={};
+ const read=path=>{
+  const f=api("repos/"+target+"/contents/"+path+"?ref="+head.sha);
+  assert(f.type==="file"&&f.encoding==="base64"&&f.sha===tree.get(path),"Operational file identity changed: "+path);
+  const content=Buffer.from(f.content,"base64").toString("utf8");assert(blobSha(content)===f.sha,"Operational file bytes changed");return content;
+ };
+ const pinned=path=>{
+  const f=api("repos/"+SOURCE+"/contents/"+path+"?ref="+SYNC_COMMIT);
+  assert(f.type==="file"&&f.encoding==="base64","Missing reviewed automation file: "+path);
+  const content=Buffer.from(f.content,"base64").toString("utf8");assert(blobSha(content)===f.sha,"Reviewed file hash mismatch");return content;
+ };
+ const retireFile=(path,content)=>{
+  assert(!files.has(path)&&current.get(path)===blobSha(content),"Unknown or changed operational file: "+path);
+  retire.push({path,sha:current.get(path)});contents[path]=content;current.delete(path);
+ };
+ const load=source=>import("data:text/javascript;base64,"+Buffer.from(source,"utf8").toString("base64"));
+ const module=basePlan.canonical?.module??await load(pinned("tools/canonical-policy.mjs")),policy=JSON.parse(files.get("config/business-rules.json"));
+ const canonical={module,policy};
+ let plan=basePlan,state=baseState,records={};
+ const productPath="config/deployment/product-state.json";
+ if(tree.has(productPath)){
+  const raw=read(productPath),overlay=JSON.parse(raw),base=JSON.parse(files.get("examples/company.example.json"));
+  const extension=resetProductExtension(base,overlay,baseState.data,baseState.sha);
+  const modified=new Map(files);modified.set("examples/company.example.json",JSON.stringify(extension.company));
+  plan=companyPlan(modified,o);plan.canonical=canonical;validateDeploymentAssets(modified,plan);
+  state={sha:baseState.sha,data:extension.registry};records=extension.records;
+  retireFile(productPath,raw);
+  for(const [key,record] of Object.entries(records)){
+   const path="catalog/products/"+key+".json",content=read(path);
+   assert(JSON.stringify(JSON.parse(content))===JSON.stringify(record),"Catalog record differs from overlay: "+key);retireFile(path,content);
+  }
+ }
+ const syncPath="config/deployment/project-sync.json",workflowPath=".github/workflows/aio-project-sync.yml";
+ let sync=null;
+ if(tree.has(syncPath)){
+  const raw=read(syncPath),s=JSON.parse(raw);
+  assert(s.schemaVersion===1&&s.organization===o.organization&&s.organizationId===o.organizationId&&s.bootstrapId===String(bootstrap.id)&&s.sourceCommit===baseState.data.sourceCommit&&typeof s.enabled==="boolean"&&typeof s.apply==="boolean"&&Array.isArray(s.grants)&&s.grants.length>0&&s.grants.length<=20,"Synchronization config scope mismatch");
+  for(const g of s.grants){
+   const r=state.data.repositories[g.repositoryKey],p=state.data.projects[g.projectKey];
+   assert(r&&p&&p.repositoryNodeIds.includes(r.nodeId)&&id(g.issueId)&&id(g.issueNumber)&&Array.isArray(g.actorIds)&&g.actorIds.length&&g.actorIds.every(id),"Unbound synchronization grant");
+  }
+  retireFile(syncPath,raw);sync={enabled:s.enabled,apply:s.apply,grants:s.grants};
+  const modules=["tools/run-automatic-project-sync.mjs","tools/automatic-project-sync.mjs","tools/product-state.mjs","tools/canonical-policy.mjs","tools/project-projection-plan.mjs","tools/project-projection-executor.mjs"];
+  for(const source of [...modules,"starter/actions/aio-project-sync.yml"]){
+   const path=source.startsWith("starter/")?workflowPath:source;
+   if(!files.has(path))retireFile(path,pinned(source));
+  }
+ }
+ assert(additions(current,files).length===0,"Bootstrap files missing; reset refused");
+ verifyFiles(current,files);
+ const vars=sync?JSON.parse(gh(["variable","list","--repo",target,"--json","name,value"])):[];
+ const enabled=vars.find(x=>x.name==="AIO_PROJECT_SYNC_ENABLED")?.value??null;
+ assert(!sync||enabled===null||["true","false"].includes(enabled),"Unexpected synchronization activation variable");
+ return {plan,state,canonical,head:head.sha,retire:retire.sort((a,b)=>a.path.localeCompare(b.path)),contents,sync,enabled};
+}
+function resetBootstrapFinish(o,bootstrap,context,baseState){
+ const target=o.organization+"/company-config",parent=branchCommit(target,bootstrap);
+ assert(parent.sha===context.head,"Bootstrap changed during reset");
+ const clean={schemaVersion:1,organizationId:o.organizationId,bootstrapId:String(bootstrap.id),sourceCommit:o.sourceCommit,prefix:o.prefix,repositories:{},teams:{},projects:{},pending:[]};
+ const entries=[...context.retire.map(x=>({path:x.path,mode:"100644",type:"blob",sha:null})),{path:STATE_PATH,mode:"100644",type:"blob",content:pretty(clean)}];
+ const t=api("repos/"+target+"/git/trees","POST",{base_tree:parent.tree.sha,tree:entries}),map=treeMap(target,t.sha);
+ assert(context.retire.every(x=>!map.has(x.path))&&map.get(STATE_PATH)===blobSha(pretty(clean)),"Reset bootstrap tree verification failed");
+ const c=api("repos/"+target+"/git/commits","POST",{message:"Reset reviewed disposable installation receipts and operational sample files",tree:t.sha,parents:[parent.sha]});
+ assert(branchCommit(target,bootstrap).sha===parent.sha,"Bootstrap changed before reset receipt update");
+ api("repos/"+target+"/git/refs/heads/"+encodeURIComponent(bootstrap.default_branch),"PATCH",{sha:c.sha,force:false});
+ const end=branchCommit(target,bootstrap),verified=treeMap(target,end.tree.sha);
+ assert(end.sha===c.sha&&context.retire.every(x=>!verified.has(x.path))&&verified.get(STATE_PATH)===blobSha(pretty(clean)),"Reset bootstrap receipt readback failed");
+ return {data:clean,sha:blobSha(pretty(clean))};
+}
+
 async function runReset(o,bootstrap,files,plan,state){
  assert(bootstrap&&state,"Reset requires a complete existing installation registry");
  // Ensure bootstrap remains an exact reviewed source installation before any deletion.
  const manifest=buildManifest(JSON.parse(files.get("examples/deployment-repositories.example.json")),o,o.organization,[],String(bootstrap.id));
  files.set("config/deployment/repositories.json",pretty(manifest));
- const current=treeMap(o.organization+"/company-config",branchCommit(o.organization+"/company-config",bootstrap).tree.sha);
- current.delete(STATE_PATH);
- assert(additions(current,files).length===0,"Bootstrap files missing; reset refused");
- verifyFiles(current,files);
- const org=o.organization;
- const preview=resetInventory(o,bootstrap,plan,state,files),digest=resetDigest(preview);
+ const org=o.organization,target=org+"/company-config";
+ const getContext=()=>resetContext(o,bootstrap,files,plan,state);
+ const context=await getContext();
+ const inventoryPreview=ctx=>({...resetInventory(o,bootstrap,ctx.plan,ctx.state,files,plan,ctx.canonical),bootstrapHead:ctx.head,retire:ctx.retire,sync:ctx.sync,automationEnabled:ctx.enabled});
+ const preview=inventoryPreview(context),digest=resetDigest(preview);
  console.log("RESET PLAN (company-config and organization preserved):");
  for(const kind of ["projects","repositories","teams"])for(const item of preview[kind])console.log("  DELETE "+kind+" "+item.name+" ("+item.id+")");
  for(const t of preview.summaries.teams)if(t.members.length&&resetTeamMembersAllowed(t.members,preview.owner,o.allowOwnerOnlyTeams))console.log("OWNER-ONLY TEAM MEMBERSHIP included in team deletion: "+t.name+" / "+t.members[0].login+" (ID "+t.members[0].id+")");
+ for(const f of context.retire)console.log("  RETIRE reviewed sample file "+f.path);
+ if(context.sync)console.log("  PAUSE AIO synchronization; retain App registration, key and installation. New resource IDs require re-binding after redeployment.");
  console.log("Plan SHA-256: "+digest);
  for(const b of preview.blockers)console.log("BLOCKED: "+b);
  if(!o.apply){console.log("PLAN ONLY: no resources changed.");return}
@@ -736,15 +813,24 @@ async function runReset(o,bootstrap,files,plan,state){
  assert(answer===phrase,"Reset confirmation mismatch; no deletion");
  ghInteractive(["auth","refresh","--hostname","github.com","--scopes","delete_repo"]);
  const fresh=readState(o,bootstrap);assert(fresh?.sha===state.sha,"Registry changed; reset cancelled");
- assert(resetDigest(resetInventory(o,bootstrap,plan,fresh,files))===digest,"Reset plan changed; review again");
+ const refreshed=await getContext();assert(resetDigest(inventoryPreview(refreshed))===digest,"Reset plan changed; review again");
  const schema=gql("query { __schema { mutationType { fields { name } } } }").__schema;
  assert(schema?.mutationType?.fields?.some(f=>f.name==="deleteProjectV2"),"Project deletion unavailable");
- const journal=writeResetJournal(preview,state);
+ const journal=writeResetJournal(preview,context.state);
+ if(context.retire.length)journal("retire-file-backup",context.contents);
  console.log("Local reset journal saved under "+join(homedir(),".aio-workspace-reset")+"; protect it as private data.");
  try{
+  if(context.sync){
+   gh(["variable","set","AIO_PROJECT_SYNC_ENABLED","--repo",target,"--body","false"]);
+   const vars=JSON.parse(gh(["variable","list","--repo",target,"--json","name,value"]));assert(vars.some(v=>v.name==="AIO_PROJECT_SYNC_ENABLED"&&v.value==="false"),"Synchronization pause not verified");journal("automation-paused",{retainedApp:true});
+  }
+  const rechecked=inventoryPreview(context);assert(!rechecked.blockers.length&&resetDigest(rechecked)===digest,"Inventory or active run changed after pause; no resource deletion");
+  assert(branchCommit(target,bootstrap).sha===context.head,"Bootstrap changed before reset");
   for(const x of preview.projects){
    const live=orgProjects(org);assert(live.all.some(p=>p.id===x.id&&p.title===x.name&&!p.public),"Project identity changed");
-   assert(gql("query($id:ID!){node(id:$id){... on ProjectV2{items(first:1){totalCount}}}}",{id:x.id}).node.items.totalCount===0,"Project acquired items");
+   const expected=preview.summaries.projects.find(p=>p.id===x.id),items=readResetProjectItems(x.id);
+   assert(resetFixtureProjectItems(items,preview.fixtures,x.id)&&JSON.stringify(items)===JSON.stringify(expected.items),"Project item inventory changed");
+   assert(resetActiveRuns(target).length===0&&branchCommit(target,bootstrap).sha===context.head,"Bootstrap activity changed");
    journal("delete-request",x);
    mutation("deleteProjectV2","DeleteProjectV2Input",{projectId:x.id},"clientMutationId");
    assert(!orgProjects(org).all.some(p=>p.id===x.id||p.title===x.name),"Project deletion not verified");
@@ -758,6 +844,7 @@ async function runReset(o,bootstrap,files,plan,state){
    const issues=listRest("repos/"+target+"/issues?state=all");
    assert(JSON.stringify(issues.map(i=>({id:i.id,number:i.number,title:i.title,body:i.body,state:i.state,labels:i.labels.map(l=>l.name)})))===JSON.stringify(expected.issues),"Repository issues changed during reset");
    assert(listRest("repos/"+target+"/issues/comments").length===0&&listRest("repos/"+target+"/releases").length===0&&listRest("repos/"+target+"/tags").length===0&&listRest("repos/"+target+"/branches").length===1,"Repository acquired new content during reset");
+   assert(resetActiveRuns(target).length===0,"Repository acquired an active Actions run");
    journal("delete-request",x);
    api("repos/"+target,"DELETE");
    assert(!inventory(org).some(r=>String(r.id)===x.id||same(r.name,x.name)),"Repository deletion not verified");
@@ -776,11 +863,10 @@ async function runReset(o,bootstrap,files,plan,state){
   }
   assert(inventory(org).length===1&&listRest("orgs/"+org+"/teams").length===0&&orgProjects(org).all.length===0,"Reset final inventory mismatch");
   const latest=readState(o,bootstrap);assert(latest?.sha===state.sha,"Registry changed during reset");
-  state.data={schemaVersion:1,organizationId:o.organizationId,bootstrapId:String(bootstrap.id),sourceCommit:o.sourceCommit,prefix:o.prefix,repositories:{},teams:{},projects:{},pending:[]};
-  saveState(o,bootstrap,state);
+  state=resetBootstrapFinish(o,bootstrap,context,state);
   journal("reset-completed",{bootstrapId:String(bootstrap.id)});
   console.log("RESET VERIFIED: bootstrap preserved; sample resources removed.");
-  if(o.redeploy){preflightDeployment(o,bootstrap,plan,state);deployCompany(o,bootstrap,files,plan,state);journal("redeploy-completed",{bootstrapId:String(bootstrap.id)});}
+  if(o.redeploy){preflightDeployment(o,bootstrap,plan,state);deployCompany(o,bootstrap,files,plan,state);journal("redeploy-completed",{bootstrapId:String(bootstrap.id)});if(context.sync)console.log("Synchronization remains paused; existing App must be rebound to the newly created repository IDs before reactivation.");}
  }catch(e){journal("stopped",{message:String(e.message??e)});throw Error("Reset/redeploy stopped. Do not retry blindly; reconcile local journal and live registry. "+e.message)}
 }
 
