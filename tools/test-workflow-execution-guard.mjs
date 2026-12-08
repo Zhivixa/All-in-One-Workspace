@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import {workflowExecutionGuard,requireWorkflowWrite} from "./workflow-execution-guard.mjs";
+import {workItemAudit} from "../installer/bootstrap.mjs";
+const t=Date.parse("2026-01-01T00:05:00Z"),sha="a".repeat(40);
+const env={GITHUB_ACTIONS:"true",GITHUB_REPOSITORY:"example-sandbox/company-config",GITHUB_RUN_ID:"10",GITHUB_RUN_ATTEMPT:"1",GITHUB_SHA:sha,GITHUB_REF:"refs/heads/main",AIO_GUARD_TOKEN:"fake-test-only"};
+const base={id:10,run_attempt:1,workflow_id:7,run_number:20,head_sha:sha,head_branch:"main",repository:{full_name:env.GITHUB_REPOSITORY},created_at:new Date(t-60000).toISOString(),status:"in_progress",conclusion:null};
+function fixture({run=base,list=[base],head=sha,clock=t,extra={},http=200}={}){
+ const requests=[];
+ const fetcher=async url=>{
+  requests.push(url);
+  let value=url.includes("/actions/runs/10")?run:url.includes("/actions/workflows/7/runs?")?{workflow_runs:list}:url.includes("/git/ref/heads/main")?{object:{sha:head}}:null;
+  assert.ok(value,"unexpected API request");
+  return {status:http,json:async()=>value};
+ };
+ return {requests,options:{env:{...env,...extra},fetcher,now:()=>clock}};
+}
+const ok=await workflowExecutionGuard(fixture().options);
+assert.equal(ok.allowed,true);assert.equal(ok.deadline,t+600000);
+const stale=fixture({run:{...base,created_at:new Date(t-300000).toISOString()}});
+assert.equal((await workflowExecutionGuard(stale.options)).reason,"QUEUE_EXPIRED");
+assert.equal(stale.requests.length,1);
+const replay=fixture({run:{...base,run_attempt:2},extra:{GITHUB_RUN_ATTEMPT:"2"}});
+assert.equal((await workflowExecutionGuard(replay.options)).reason,"REPLAY_REQUIRES_FRESH_DISPATCH");
+const terminal=fixture({run:{...base,status:"completed",conclusion:"success"}});
+assert.equal((await workflowExecutionGuard(terminal.options)).reason,"TERMINAL_RUN");
+const newer={...base,id:11,run_number:21};
+assert.equal((await workflowExecutionGuard({...fixture({list:[newer,base]}).options,supersede:true})).reason,"SUPERSEDED");
+assert.equal((await workflowExecutionGuard(fixture({list:[newer,base]}).options)).allowed,true);
+await assert.rejects(workflowExecutionGuard({...fixture({list:[newer]}).options,supersede:true}),/absent/);
+await assert.rejects(workflowExecutionGuard(fixture({run:{...base,head_sha:"b".repeat(40)}}).options),/identity/);
+await assert.rejects(workflowExecutionGuard(fixture({http:403}).options),/metadata unavailable/);
+await assert.rejects(workflowExecutionGuard(fixture({extra:{AIO_GUARD_TOKEN:""}}).options),/missing trusted/);
+const write=fixture({extra:{AIO_EXECUTION_DEADLINE:String(ok.deadline)}});
+assert.equal((await requireWorkflowWrite(write.options)).allowed,true);
+assert.ok(write.requests.some(x=>x.includes("/git/ref/heads/main")));
+await assert.rejects(requireWorkflowWrite(fixture({extra:{AIO_EXECUTION_DEADLINE:String(ok.deadline)},head:"b".repeat(40)}).options),/revision changed/);
+await assert.rejects(requireWorkflowWrite(fixture({extra:{AIO_EXECUTION_DEADLINE:String(ok.deadline)},clock:ok.deadline}).options),/EXECUTION_EXPIRED/);
+await assert.rejects(requireWorkflowWrite(fixture({extra:{AIO_EXECUTION_DEADLINE:String(t+3600000)}}).options),/invalid execution deadline/);
+await assert.rejects(requireWorkflowWrite({...fixture({extra:{AIO_EXECUTION_DEADLINE:String(ok.deadline)},list:[newer,base]}).options,supersede:true}),/SUPERSEDED/);
+const master={workflows:[{key:"software",stages:["To Do","Done"],terminal:"Done"}],types:[{name:"Bug",template:"bug-report"}]},role={workflows:["software"],forms:["bug-report"]},products=[{key:"sample"}];
+const old=workItemAudit(master,role,products),next=workItemAudit(master,role,products,null,workflowExecutionGuard);
+assert.ok(!old.includes("AIO_EXECUTION_GUARD"));
+assert.ok(next.includes("actions: read")&&next.includes("issues: read")&&!next.includes("issues: write"));
+assert.ok(next.indexOf("if(!decision.allowed)return;")<next.indexOf("execFileSync('gh'"));
+const code=next.split("node <<'AIO_AUDIT'\n")[1].split("\n          AIO_AUDIT")[0].split("\n").map(x=>x.slice(10)).join("\n");
+new Function(code);
+console.log("Execution Guard: 15 run metadata, expiry, supersession and mutation tests; standalone generated audit syntax verified.");
