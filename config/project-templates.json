@@ -1,0 +1,136 @@
+{
+  "schemaVersion": 1,
+  "version": "0.3.0",
+  "projectTemplates": [
+    {
+      "key": "software-development",
+      "name": "Software Development",
+      "profile": "software",
+      "role": "software",
+      "allocation": "dedicated",
+      "accessBoundary": "engineering"
+    },
+    {
+      "key": "hardware-engineering",
+      "name": "Hardware Engineering",
+      "profile": "hardware",
+      "role": "hardware",
+      "allocation": "dedicated",
+      "accessBoundary": "engineering"
+    },
+    {
+      "key": "customer-support",
+      "name": "Customer Support",
+      "profile": "support",
+      "role": "customer-support",
+      "allocation": "dedicated",
+      "accessBoundary": "restricted-support"
+    },
+    {
+      "key": "website-management",
+      "name": "Website Management",
+      "profile": "operations",
+      "role": "business-operations",
+      "allocation": "shared",
+      "accessBoundary": "business",
+      "poolKey": "shared-business-operations"
+    },
+    {
+      "key": "website-development",
+      "name": "Website Development",
+      "profile": "software",
+      "role": "website",
+      "allocation": "dedicated",
+      "accessBoundary": "engineering"
+    },
+    {
+      "key": "marketing",
+      "name": "Marketing",
+      "profile": "operations",
+      "role": "business-operations",
+      "allocation": "shared",
+      "accessBoundary": "business",
+      "poolKey": "shared-business-operations"
+    },
+    {
+      "key": "general-operations",
+      "name": "General Operations",
+      "profile": "operations",
+      "role": "business-operations",
+      "allocation": "shared",
+      "accessBoundary": "business",
+      "poolKey": "shared-business-operations"
+    },
+    {
+      "key": "documentation",
+      "name": "Documentation",
+      "profile": "operations",
+      "role": "documentation",
+      "allocation": "shared",
+      "accessBoundary": "documentation",
+      "poolKey": "shared-documentation"
+    },
+    {
+      "key": "manufacturing",
+      "name": "Manufacturing",
+      "profile": "manufacturing",
+      "role": "manufacturing",
+      "allocation": "shared",
+      "accessBoundary": "manufacturing",
+      "poolKey": "shared-manufacturing"
+    },
+    {
+      "key": "product-planning",
+      "name": "Product Planning",
+      "profile": "operations",
+      "role": "product-planning",
+      "allocation": "shared",
+      "accessBoundary": "planning",
+      "poolKey": "shared-product-planning"
+    },
+    {
+      "key": "epic-management",
+      "name": "Epic Management",
+      "profile": "epic",
+      "role": "product-planning",
+      "allocation": "shared",
+      "accessBoundary": "planning",
+      "poolKey": "shared-product-planning"
+    },
+    {
+      "key": "release-management",
+      "name": "Release Management",
+      "profile": "operations",
+      "role": "product-planning",
+      "allocation": "shared",
+      "accessBoundary": "planning",
+      "poolKey": "shared-product-planning"
+    },
+    {
+      "key": "infrastructure",
+      "name": "Infrastructure",
+      "profile": "software",
+      "role": "infrastructure",
+      "allocation": "dedicated",
+      "accessBoundary": "engineering"
+    }
+  ],
+  "productComponents": {
+    "product-planning": "product-planning",
+    "epic-management": "epic-management",
+    "software-development": "software-development",
+    "hardware-engineering": "hardware-engineering",
+    "manufacturing": "manufacturing",
+    "customer-support": "customer-support",
+    "documentation": "documentation",
+    "release-management": "release-management"
+  },
+  "rules": {
+    "requireRepositoryBackedIssues": true,
+    "repositoryChoiceExposedToAdministrator": false,
+    "reuseRequiresVerifiedRegistryAndIdenticalAccessBoundary": true,
+    "sharedRepoRequiresLiveAccessVerification": true,
+    "allowDraftIssueWorkflow": false,
+    "allowAutomaticAdoption": false
+  }
+}

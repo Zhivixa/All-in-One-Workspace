@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 2,
+  "version": "0.3.0",
+  "status": "candidate",
+  "repositories": {
+    "config": "aio-workspace-config",
+    "assistant": "aio-workspace-ai-assistant"
+  },
+  "installation": {
+    "createOperationalResources": false,
+    "createTeams": false,
+    "createSampleData": false,
+    "adoptExistingByName": false,
+    "requirePrivate": true,
+    "requireOrganizationBasePermission": "none"
+  },
+  "updates": {
+    "sourceRepository": "Zhivixa/All-in-One-Workspace",
+    "sourceRepositoryId": "1487068031",
+    "channel": "stable",
+    "schedule": "daily",
+    "mode": "automatic-compatible",
+    "automaticClasses": [
+      "security-fix",
+      "bug-fix",
+      "skills",
+      "documentation"
+    ],
+    "reviewClasses": [
+      "feature",
+      "breaking",
+      "schema-migration"
+    ],
+    "managedRoot": "core/",
+    "preserveRoots": [
+      "custom/",
+      "catalog/",
+      "registry/"
+    ],
+    "marketplaceSynchronization": false,
+    "executionStatus": "check-and-plan-only-pending-verified-release-applier"
+  },
+  "assistant": {
+    "distribution": "organization-owned-source",
+    "marketplaceSynchronization": false,
+    "deviceUpdate": "deferred",
+    "ordinaryUsersRequireExtraCredentials": false
+  }
+}
