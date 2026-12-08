@@ -32,6 +32,7 @@ export function buildManagedUpdate(kind,installed,release,current,contents){
 }
 export function verifyProtectedTree(before,after,changes){
  const allowed=new Map(changes.map(f=>[f.path,f.nextBlob]));
+ check(after.has("installed-version.json"),"Missing installed version receipt");
  allowed.set("installed-version.json",after.get("installed-version.json"));
  check([...before].every(([p,s])=>allowed.has(p)||after.get(p)===s)&&[...after].every(([p,s])=>allowed.has(p)?s===allowed.get(p):before.get(p)===s)&&[...allowed].every(([p,s])=>after.get(p)===s),"Protected path drift");
  return true;

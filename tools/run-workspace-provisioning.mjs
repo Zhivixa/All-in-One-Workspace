@@ -27,7 +27,8 @@ async function main(){
  const av=native.readBoundJson(assistant.full_name,"installed-version.json",native.branchCommit(assistant.full_name,assistant).sha);
  check(av.version===installed.version&&av.sourceCommit===installed.sourceCommit&&av.organizationId===organizationId&&av.repositoryId===String(assistant.id),"System repositories are on different versions");
  const conf=p=>get("core/config/"+p),defs=conf("project-templates.json"),blue=conf("company-blueprint.json"),master=conf("workspace-template.json"),policy=conf("business-rules.json"),productTemplate=conf("product-template.json");
- const request=JSON.parse(readFileSync(requestPath,"utf8"));
+ const queued=requestPath.match(/^(requests\/[a-z0-9-]+\.json)@([a-f0-9]{40})$/);
+ const request=queued?native.readBoundJson(target,queued[1],queued[2]):JSON.parse(readFileSync(requestPath,"utf8"));
  check(request&&["project","product"].includes(request.kind)&&Object.keys(request).every(k=>["kind","request"].includes(k)),"Invalid business-level request");
  const plan=request.kind==="project"?planProject(defs,blue,master,registry,request.request):planNewProduct(defs,productTemplate,blue,master,registry,request.request);
  const projectList=plan.projects??[{project:plan.project,repository:plan.repository}],repos=native.inventory(organization),projects=native.orgProjects(organization);

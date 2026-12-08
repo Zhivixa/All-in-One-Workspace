@@ -5,6 +5,9 @@ import {createHash} from "node:crypto";
 import {createInterface} from "node:readline/promises";
 import {stdin,stdout} from "node:process";
 import {pathToFileURL} from "node:url";
+import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join,dirname} from "node:path";
 const SOURCE="Zhivixa/All-in-One-Workspace",SOURCE_ID="1487068031";
 const PIN="a579fb97e5591d1503e7e891223312790ca73432";
 const NAMES={config:"aio-workspace-config",assistant:"aio-workspace-ai-assistant"};
@@ -71,9 +74,10 @@ function install(r,files){
 export function bundlePath(path){
  const prefix="plugins/aio-workspace-assistant/";
  if(path.startsWith(prefix))return ["assistant","core/"+path.slice(prefix.length)];
- if(["tools/run-system-update-check.mjs","tools/workspace-update-plan.mjs"].includes(path))return ["both","core/"+path];
+ if(["tools/run-system-update-check.mjs","tools/run-system-update-automatic.mjs","tools/workspace-release-reader.mjs","tools/workspace-update-plan.mjs","tools/workspace-update-apply.mjs","tools/workflow-execution-guard.mjs","tools/run-workflow-execution-guard.mjs"].includes(path))return ["both","core/"+path];
  if(path==="starter/system/aio-system-update-check.yml")return ["both",".github/workflows/aio-system-update-check.yml"];
- if(/^config\/[^/]+\.json$/.test(path)||path.startsWith("starter/")||["release.json","docs/adr-002-configuration-only-installation.md","tools/issue-policy.mjs","tools/canonical-policy.mjs","tools/workflow-execution-guard.mjs","tools/workspace-provisioning-plan.mjs","tools/workspace-update-plan.mjs","tools/test-workspace-configuration.mjs"].includes(path))return ["config","core/"+path];
+ if(path==="starter/system/aio-workspace-sync.yml")return ["config",".github/workflows/aio-workspace-sync.yml"];
+ if(/^config\/[^/]+\.json$/.test(path)||/^starter\/(issue-forms|repository-roles)\//.test(path)||["starter/checklists.md","release.json","docs/adr-002-configuration-only-installation.md","docs/generation-2-operations.md","tools/issue-policy.mjs","tools/canonical-policy.mjs","tools/workspace-provisioning-plan.mjs","tools/workspace-provisioning-executor.mjs","tools/workspace-native.mjs","tools/run-workspace-provisioning.mjs","tools/workspace-sync-policy.mjs","tools/run-workspace-sync-scope.mjs","tools/run-workspace-sync.mjs","tools/project-projection-executor.mjs","tools/github-app-manifest.mjs","tools/workspace-app-scope.mjs","tools/run-workspace-app-activation.mjs","tools/run-workspace-update-apply.mjs"].includes(path))return ["config","core/"+path];
  return null;
 }
 function bundles(){
@@ -90,7 +94,7 @@ function bundles(){
   else result[dest[0]].set(dest[1],s);
  }
  for(const p of ["core/config/system-installation.json","core/config/project-templates.json","core/config/workspace-template.json","core/config/product-template.json","core/tools/workspace-provisioning-plan.mjs"])check(result.config.has(p),"Missing required configuration: "+p);
- check(result.assistant.has("core/plugin.json"),"Assistant manifest missing");
+ check(result.assistant.has("core/plugin.json")&&result.config.has("core/tools/run-workspace-provisioning.mjs")&&result.config.has(".github/workflows/aio-workspace-sync.yml")&&["config","assistant"].every(k=>result[k].has(".github/workflows/aio-system-update-check.yml")&&result[k].has("core/tools/run-system-update-automatic.mjs")),"Incomplete generation 2 package");
  return result;
 }
 async function ask(prompt){const r=createInterface({input:stdin,output:stdout});try{return (await r.question(prompt)).trim()}finally{r.close()}}
@@ -135,6 +139,16 @@ async function main(){
  files.config.set("registry/resources.json",json(registry));files.config.set("catalog/README.md","# Organization catalog\nEmpty on installation. Provision only on approved request.\n");
  files.assistant.set("custom/README.md","# Organization-owned Assistant customizations\nPreserved during updates. Do not modify managed core files. Package and distribution review is separate; Marketplace sync is disabled.\n");
  for(const k of ["assistant","config"]){owner(o);const r=verifiedRepo(o,receipts[k].name,receipts[k].id);receipts[k].commit=install(r,files[k]);console.log("SYSTEM REPOSITORY VERIFIED: "+r.full_name+" "+receipts[k].commit)}
- console.log("CONFIGURATION-ONLY INSTALL VERIFIED: two private system repositories, empty operational registry.\nApp activation, on-demand native execution and release application require their separate reviewed acceptance paths. No Marketplace integration.");
+ console.log("CONFIGURATION-ONLY INSTALL VERIFIED: two private system repositories, empty operational registry. No Marketplace integration.");
+ if(/-sandbox$/i.test(o.organization)&&/^y(es)?$/i.test(await ask("Set up the private synchronization App now? [y/N] "))){
+  const temp=mkdtempSync(join(tmpdir(),"aio-workspace-app-"));
+  try{
+   const needed=["workspace-native.mjs","github-app-manifest.mjs","workspace-app-scope.mjs","workspace-sync-policy.mjs","run-workspace-app-activation.mjs"];
+   for(const p of needed){const content=files.config.get("core/tools/"+p);check(typeof content==="string","Missing reviewed activation helper");writeFileSync(join(temp,p),content,{mode:0o600})}
+   const result=spawnSync(process.execPath,[join(temp,"run-workspace-app-activation.mjs"),o.organization,o.organizationId,cfg.id,"--apply"],{stdio:"inherit",windowsHide:true});
+   check(!result.error&&result.status===0,"System repositories installed; App activation incomplete. Preserve the existing App and repository IDs; do not reinstall.")
+  }finally{rmSync(temp,{recursive:true,force:true})}
+ }
+ console.log("Core installation complete. Native provisioning and signed update acceptance remain candidate gates.");
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error("STOPPED: "+e.message);process.exitCode=1});

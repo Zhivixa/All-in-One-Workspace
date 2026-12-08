@@ -7,7 +7,7 @@ import {createInterface} from "node:readline/promises";
 import {stdin,stdout} from "node:process";
 import * as native from "./workspace-native.mjs";
 import {registerApp,openBrowser,appPermissions} from "./github-app-manifest.mjs";
-import {verifyScopedInstallation} from "./activate-sandbox-project-sync.mjs";
+import {verifyScopedInstallation} from "./workspace-app-scope.mjs";
 import {syncScope} from "./workspace-sync-policy.mjs";
 const check=(v,m)=>{if(!v)throw Error(m)},pretty=x=>JSON.stringify(x,null,2)+"\n";
 async function ask(prompt){const rl=createInterface({input:stdin,output:stdout});try{return (await rl.question(prompt)).trim()}finally{rl.close()}}

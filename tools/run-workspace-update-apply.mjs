@@ -37,13 +37,14 @@ async function main(){
  const guard=()=>{n.verifyOwner(org,orgId,actorId);for(const s of Object.values(systems)){n.ownerOnlyRepository(s.repo.full_name,actorId);check(n.branchCommit(s.repo.full_name,s.repo).sha===s.head.sha,"System repository changed; stop")}};
  if(mode==="rollback"){
   const receipt=JSON.parse(readFileSync(path,"utf8"));
-  check(receipt.schemaVersion===1&&receipt.organizationId===orgId&&receipt.configId===id&&receipt.status==="VERIFIED"&&receipt.systems,"Verified exact update receipt required");
+  check(receipt.schemaVersion===1&&receipt.organizationId===orgId&&receipt.configId===id&&["VERIFIED","IN_PROGRESS"].includes(receipt.status)&&receipt.systems,"Verified exact update receipt required");
   // Rollback is a forward commit restoring only recorded managed files, not a reset or force-push.
   const work={};
   for(const k of ["config","assistant"]){
    const s=systems[k],b=receipt.systems[k];
-   check(b.repositoryId===String(s.repo.id)&&s.head.sha===b.after&&/^[a-f0-9]{40}$/.test(b.before),"Rollback refused: head or repository changed");
-   const original=n.treeMap(s.repo.full_name,n.branchCommit(s.repo.full_name,{...s.repo,default_branch:s.repo.default_branch}).tree.sha);
+   check(b.repositoryId===String(s.repo.id)&&/^[a-f0-9]{40}$/.test(b.before),"Rollback receipt identity mismatch");
+   if(!b.after){check(s.head.sha===b.before,"Ambiguous unrecorded commit; reconcile manually");continue}
+   check(s.head.sha===b.after,"Rollback refused: head changed");
    const prior=n.api("repos/"+s.repo.full_name+"/git/commits/"+b.before),before=n.treeMap(s.repo.full_name,prior.tree.sha);
    const paths=new Set([...before.keys(),...s.tree.keys()].filter(p=>before.get(p)!==s.tree.get(p)));
    check(paths.size>0&&[...paths].every(p=>p==="installed-version.json"||p.startsWith("core/")),"Rollback would touch protected data");
@@ -51,7 +52,7 @@ async function main(){
   }
   console.log("ROLLBACK PREVIEW: "+JSON.stringify(Object.fromEntries(Object.entries(work).map(([k,v])=>[k,[...v.keys()]]))));
   if(!apply)return;await confirm("ROLLBACK "+org+"/"+orgId);guard();
-  for(const k of ["assistant","config"]){const s=systems[k];const c=n.commitFiles(s.repo.full_name,s.repo,s.head,work[k],"Restore previously verified managed release");console.log("ROLLBACK VERIFIED "+k+" "+c)}
+  for(const k of ["assistant","config"]){if(!work[k])continue;const s=systems[k];const c=n.commitFiles(s.repo.full_name,s.repo,s.head,work[k],"Restore previously verified managed release");console.log("ROLLBACK VERIFIED "+k+" "+c)}
   return;
  }
  const local=systems.config,other=systems.assistant;

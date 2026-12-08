@@ -36,6 +36,23 @@ jobs:
         run: node installer/test-configuration-bootstrap.mjs
       - name: Automatic allocation and update planning
         run: node tools/test-workspace-configuration.mjs
+      - name: Generation 2 native executor contract
+        run: node tools/test-workspace-provisioning-executor.mjs
+      - name: Generation 2 canonical routing
+        run: node tools/test-workspace-sync-policy.mjs
+      - name: Signed managed update tests
+        run: node tools/test-workspace-update-apply.mjs
+      - name: Generation 2 native adapter import
+        run: node --input-type=module -e "await import('./tools/workspace-native.mjs'); await import('./tools/workspace-app-scope.mjs');"
+      - name: Generation 2 runtime syntax
+        run: |
+          node --check tools/run-workspace-provisioning.mjs
+          node --check tools/run-workspace-app-activation.mjs
+          node --check tools/run-workspace-sync.mjs
+          node --check tools/run-workspace-sync-scope.mjs
+          node --check tools/run-system-update-automatic.mjs
+          node --check tools/run-workspace-update-apply.mjs
+          node --check tools/sign-workspace-release.mjs
       - name: Update checker syntax
         run: node --check tools/run-system-update-check.mjs
       - name: Bootstrap policy tests
