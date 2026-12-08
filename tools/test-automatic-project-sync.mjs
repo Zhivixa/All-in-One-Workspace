@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {authorizeAutomaticProjection,synchronizeGrantedIssue,verifyScopedProjectLinks} from "./automatic-project-sync.mjs";
+import {authorizeAutomaticProjection,synchronizeGrantedIssue,verifyScopedProjectLinks,sourceVersionInput} from "./automatic-project-sync.mjs";
 const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),"utf8"));
 const master=read("../config/workspace-template.json"),blueprint=read("../config/company-blueprint.json"),policy=read("../config/business-rules.json"),company=read("../examples/company.example.json");
 const grant={repositoryKey:"sample-software",projectKey:"software",issueNumber:"1",issueId:"7",actorIds:["77"]};
@@ -43,3 +43,19 @@ assert.throws(()=>verifyScopedProjectLinks(links,["R_source","R_unknown"],token,
 assert.throws(()=>verifyScopedProjectLinks(links,["R_source"],[...token,"R_other"],"R_source"));
 assert.throws(()=>verifyScopedProjectLinks(links,["R_source"],["R_boot"],"R_source"));
 console.log("Restricted App link visibility: 6 cases passed");
+
+const source={...context.issue,updated_at:"2026-12-07T00:00:00Z"};
+const timeline=[{id:1,event:"labeled",actor}];
+const version=(i=source,e=timeline,p=context.permissions)=>sourceVersionInput(i,e,p);
+assert.deepEqual(version(),version(source,[...timeline,{id:2,event:"added_to_project_v2",actor:{id:99,type:"Bot"}},{id:3,event:"project_v2_item_status_changed",actor:{id:99,type:"Bot"}},{id:4,event:"project_v2_item_field_changed",actor:{id:99,type:"Bot"}}]));
+assert.notDeepEqual(version(),version(source,[...timeline,{id:5,event:"unlabeled",actor}]));
+assert.notDeepEqual(version(),version({...source,body:"changed"}));
+assert.notDeepEqual(version(),version({...source,updated_at:"changed"}));
+assert.notDeepEqual(version(),version(source,timeline,{"77":"read"}));
+assert.notDeepEqual(version(),version({...source,labels:[...source.labels,{name:"stage:testing"}]}));
+const partial=structuredClone(snapshot);partial.item={id:"existing",projectId:partial.plan.projectId,issueNodeId:partial.plan.issueNodeId,archived:false,status:null,product:null};const partialCalls=[];
+const eventsAfterAdd=[...timeline,{id:2,event:"added_to_project_v2",actor:{id:99,type:"Bot"}}];
+const readPartial=async()=>({...structuredClone(partial),issueVersion:JSON.stringify(version(source,eventsAfterAdd))});
+const resumed=await synchronizeGrantedIssue({read:readPartial,add:async()=>{throw Error("Must not duplicate membership")},set:async(p,i,f,o)=>{partialCalls.push(f);partial.item[f==="status-field"?"status":"product"]=o;eventsAfterAdd.push({id:100+partialCalls.length,event:"project_v2_item_status_changed",actor:{id:99,type:"Bot"}})}},{apply:true});
+assert.equal(resumed.itemId,"existing");assert.deepEqual(partialCalls,["status-field","product-field"]);
+console.log("Projection-generated events and recovery of existing membership: passed");

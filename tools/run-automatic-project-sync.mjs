@@ -3,7 +3,7 @@
 import {spawnSync} from "node:child_process";
 import {effectiveProductState,productStatePath} from "./product-state.mjs";
 import {createHash} from "node:crypto";
-import {authorizeAutomaticProjection,synchronizeGrantedIssue,verifyScopedProjectLinks} from "./automatic-project-sync.mjs";
+import {authorizeAutomaticProjection,synchronizeGrantedIssue,verifyScopedProjectLinks,sourceVersionInput} from "./automatic-project-sync.mjs";
 const check=(v,m)=>{if(!v)throw Error(m)};
 const digest=x=>createHash("sha256").update(JSON.stringify(x)).digest("hex");
 function gh(args,body){
@@ -73,7 +73,7 @@ async function main(){
   const item=x?{id:x.id,projectId:x.project.id,issueNodeId:x.content?.id,archived:x.isArchived,status:x.status?.optionId??null,product:x.product?.optionId??null}:null;
 
    check(head()===commit,"Trusted configuration changed during read");
-   return {actor:"approved-installation:"+configSha,registrySha:registrySha+":"+commit,issueVersion:digest([issue.updated_at,issue.state,labels,events.map(e=>[e.id,e.event,e.actor?.id]),permissions]),labels,plan,item};
+   return {actor:"approved-installation:"+configSha,registrySha:registrySha+":"+commit,issueVersion:digest(sourceVersionInput(issue,events,permissions)),labels,plan,item};
   }
   const result=await synchronizeGrantedIssue({read,add:(projectId,contentId)=>{const r=gql("mutation($input:AddProjectV2ItemByIdInput!){addProjectV2ItemById(input:$input){item{id}}}",{input:{projectId,contentId}});check(r.addProjectV2ItemById?.item?.id,"Membership receipt missing")},set:(projectId,itemId,fieldId,singleSelectOptionId)=>{const r=gql("mutation($input:UpdateProjectV2ItemFieldValueInput!){updateProjectV2ItemFieldValue(input:$input){projectV2Item{id}}}",{input:{projectId,itemId,fieldId,value:{singleSelectOptionId}}});check(r.updateProjectV2ItemFieldValue?.projectV2Item?.id===itemId,"Field receipt missing")}},{apply:config.apply});
   console.log(JSON.stringify({repositoryKey:grant.repositoryKey,...result}));
