@@ -36,6 +36,10 @@ jobs:
         run: node installer/test-configuration-bootstrap.mjs
       - name: Automatic allocation and update planning
         run: node tools/test-workspace-configuration.mjs
+      - name: Trusted AI request intake and immutable preview
+        run: |
+          node tools/test-workspace-request-intake.mjs
+          node --check tools/run-workspace-request-preview.mjs
       - name: Generation 2 native executor contract
         run: node tools/test-workspace-provisioning-executor.mjs
       - name: Generation 2 canonical routing

@@ -10,6 +10,7 @@ import * as native from "./workspace-native.mjs";
 import {planProject,planNewProduct} from "./workspace-provisioning-plan.mjs";
 import {executeWorkspacePlan} from "./workspace-provisioning-executor.mjs";
 import {labelsFor} from "./canonical-policy.mjs";
+import {verifyRequestContext,buildRequestPreview} from "./workspace-request-intake.mjs";
 const check=(v,m)=>{if(!v)throw Error(m)},pretty=x=>JSON.stringify(x,null,2)+"\n",same=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
 async function main(){
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Use owner GitHub CLI authentication without token/debug overrides");
@@ -27,8 +28,19 @@ async function main(){
  const av=native.readBoundJson(assistant.full_name,"installed-version.json",native.branchCommit(assistant.full_name,assistant).sha);
  check(av.version===installed.version&&av.sourceCommit===installed.sourceCommit&&av.organizationId===organizationId&&av.repositoryId===String(assistant.id),"System repositories are on different versions");
  const conf=p=>get("core/config/"+p),defs=conf("project-templates.json"),blue=conf("company-blueprint.json"),master=conf("workspace-template.json"),policy=conf("business-rules.json"),productTemplate=conf("product-template.json");
+ const prRef=requestPath.match(/^pr:([1-9][0-9]*)@([a-f0-9]{40})$/);
  const queued=requestPath.match(/^(requests\/[a-z0-9-]+\.json)@([a-f0-9]{40})$/);
- const request=queued?native.readBoundJson(target,queued[1],queued[2]):JSON.parse(readFileSync(requestPath,"utf8"));
+ let preview;
+ if(prRef){
+  const pr=native.api("repos/"+target+"/pulls/"+prRef[1]),changedFiles=native.api("repos/"+target+"/pulls/"+prRef[1]+"/files?per_page=2");
+  const permission=native.api("repos/"+target+"/collaborators/"+encodeURIComponent(actor.login)+"/permission");
+  const context=verifyRequestContext({repository:boot,registry,policy:get("registry/request-policy.json"),pr,changedFiles,actor:{id:actorId,login:actor.login},permission,baseSha:parent.sha,expectedHeadSha:prRef[2]});
+  const f=native.api("repos/"+target+"/contents/"+context.path+"?ref="+context.headSha);
+  check(f.type==="file"&&f.encoding==="base64"&&f.sha===context.blobSha,"Request file identity mismatch");
+  preview=buildRequestPreview(context,Buffer.from(f.content,"base64"),{registry,definitions:defs,blueprint:blue,master,productTemplate,installedVersion:installed});
+  console.log("VERIFIED PR PREVIEW: "+preview.reviewDigest);
+ }
+ const request=preview?preview.request:queued?native.readBoundJson(target,queued[1],queued[2]):JSON.parse(readFileSync(requestPath,"utf8"));
  check(request&&["project","product"].includes(request.kind)&&Object.keys(request).every(k=>["kind","request"].includes(k)),"Invalid business-level request");
  const plan=request.kind==="project"?planProject(defs,blue,master,registry,request.request):planNewProduct(defs,productTemplate,blue,master,registry,request.request);
  const projectList=plan.projects??[{project:plan.project,repository:plan.repository}],repos=native.inventory(organization),projects=native.orgProjects(organization);
@@ -37,7 +49,7 @@ async function main(){
   check(!projects.all.some(p=>same(p.title,x.project.title)),"Unbound Project title collision: "+x.project.title);
   if(x.repository.decision==="CREATE_PRIVATE")check(!repos.some(r=>same(r.name,x.repository.name)),"Unbound repository name collision: "+x.repository.name);
  }
- const review={organization,organizationId,configId,sourceHead:parent.sha,request,plan},digest=createHash("sha256").update(pretty(review)).digest("hex");
+ const review={organization,organizationId,configId,sourceHead:parent.sha,request,plan,...(preview?{requestBinding:preview.binding,previewDigest:preview.reviewDigest}:{})},digest=createHash("sha256").update(pretty(review)).digest("hex");
  console.log(pretty(review));console.log("PLAN DIGEST: "+digest);
  if(!apply){console.log("PLAN ONLY: no resources changed");return}
  check(stdin.isTTY,"Interactive owner confirmation required");const rl=createInterface({input:stdin,output:stdout});let answer;
@@ -47,7 +59,7 @@ async function main(){
  const journal=join(dir,"provision-"+randomUUID()+".jsonl");writeFileSync(journal,pretty({event:"PLAN",review,digest}),{flag:"wx",mode:0o600});
  console.log("Recovery journal: "+journal);
  const receipt=(event,data)=>{appendFileSync(journal,JSON.stringify({event,data})+"\n");console.log(event+" "+JSON.stringify(data))};
- const guard=()=>{native.verifyOwner(organization,organizationId,actorId);native.ownerOnlyRepository(target,actorId);check(native.branchCommit(target,boot).sha===parent.sha,"Configuration changed; stop before another write")};
+ const guard=()=>{native.verifyOwner(organization,organizationId,actorId);native.ownerOnlyRepository(target,actorId);check(native.branchCommit(target,boot).sha===parent.sha,"Configuration changed; stop before another write");if(preview){const pr=native.api("repos/"+target+"/pulls/"+preview.binding.prNumber);check(pr.state==="open"&&pr.head.sha===preview.binding.headSha&&pr.base.sha===preview.binding.baseSha,"Request changed; stop before another write")}};
  const verifyRepository=(bound,spec)=>{const live=native.api("repos/"+organization+"/"+spec.name);native.verifyPrivateRepo(live,scope,spec.name,bound);check(live.node_id===bound.nodeId,"Repository node drift");native.ownerOnlyRepository(live.full_name,actorId);return live};
  const getText=p=>{const f=native.api("repos/"+target+"/contents/core/"+p+"?ref="+parent.sha);check(f.encoding==="base64"&&f.type==="file","Missing installed starter");const s=Buffer.from(f.content,"base64").toString("utf8");check(native.blobSha(s)===f.sha,"Starter hash mismatch");return s};
  const adapter={guard,receipt,verifyRepository,

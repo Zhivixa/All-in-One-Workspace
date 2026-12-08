@@ -77,7 +77,8 @@ export function bundlePath(path){
  if(["tools/run-system-update-check.mjs","tools/run-system-update-automatic.mjs","tools/workspace-release-reader.mjs","tools/workspace-update-plan.mjs","tools/workspace-update-apply.mjs","tools/workflow-execution-guard.mjs","tools/run-workflow-execution-guard.mjs"].includes(path))return ["both","core/"+path];
  if(path==="starter/system/aio-system-update-check.yml")return ["both",".github/workflows/aio-system-update-check.yml"];
  if(path==="starter/system/aio-workspace-sync.yml")return ["config",".github/workflows/aio-workspace-sync.yml"];
- if(/^config\/[^/]+\.json$/.test(path)||/^starter\/(issue-forms|repository-roles)\//.test(path)||["starter/checklists.md","docs/adr-002-configuration-only-installation.md","docs/generation-2-operations.md","tools/issue-policy.mjs","tools/canonical-policy.mjs","tools/workspace-provisioning-plan.mjs","tools/workspace-provisioning-executor.mjs","tools/workspace-native.mjs","tools/run-workspace-provisioning.mjs","tools/workspace-sync-policy.mjs","tools/run-workspace-sync-scope.mjs","tools/run-workspace-sync.mjs","tools/project-projection-executor.mjs","tools/github-app-manifest.mjs","tools/workspace-app-scope.mjs","tools/run-workspace-app-activation.mjs","tools/run-workspace-update-apply.mjs"].includes(path))return ["config","core/"+path];
+ if(path==="starter/system/aio-workspace-request-preview.yml")return ["config",".github/workflows/aio-workspace-request-preview.yml"];
+ if(/^config\/[^/]+\.json$/.test(path)||/^starter\/(issue-forms|repository-roles)\//.test(path)||["starter/checklists.md","docs/adr-002-configuration-only-installation.md","docs/generation-2-operations.md","tools/issue-policy.mjs","tools/canonical-policy.mjs","tools/workspace-provisioning-plan.mjs","tools/workspace-provisioning-executor.mjs","tools/workspace-request-intake.mjs","tools/run-workspace-request-preview.mjs","tools/workspace-native.mjs","tools/run-workspace-provisioning.mjs","tools/workspace-sync-policy.mjs","tools/run-workspace-sync-scope.mjs","tools/run-workspace-sync.mjs","tools/project-projection-executor.mjs","tools/github-app-manifest.mjs","tools/workspace-app-scope.mjs","tools/run-workspace-app-activation.mjs","tools/run-workspace-update-apply.mjs"].includes(path))return ["config","core/"+path];
  return null;
 }
 function bundles(){
@@ -94,7 +95,7 @@ function bundles(){
   else result[dest[0]].set(dest[1],s);
  }
  for(const p of ["core/config/system-installation.json","core/config/project-templates.json","core/config/workspace-template.json","core/config/product-template.json","core/tools/workspace-provisioning-plan.mjs"])check(result.config.has(p),"Missing required configuration: "+p);
- check(result.assistant.has("core/plugin.json")&&result.config.has("core/tools/run-workspace-provisioning.mjs")&&result.config.has(".github/workflows/aio-workspace-sync.yml")&&["config","assistant"].every(k=>result[k].has(".github/workflows/aio-system-update-check.yml")&&result[k].has("core/tools/run-system-update-automatic.mjs")),"Incomplete generation 2 package");
+ check(result.assistant.has("core/plugin.json")&&result.config.has("core/tools/run-workspace-provisioning.mjs")&&result.config.has(".github/workflows/aio-workspace-sync.yml")&&result.config.has(".github/workflows/aio-workspace-request-preview.yml")&&result.config.has("core/tools/workspace-request-intake.mjs")&&["config","assistant"].every(k=>result[k].has(".github/workflows/aio-system-update-check.yml")&&result[k].has("core/tools/run-system-update-automatic.mjs")),"Incomplete generation 2 package");
  return result;
 }
 async function ask(prompt){const r=createInterface({input:stdin,output:stdout});try{return (await r.question(prompt)).trim()}finally{r.close()}}
@@ -113,7 +114,7 @@ async function main(){
   check(/^[a-z0-9][a-z0-9-]{0,38}$/i.test(organization),"Invalid organization");
   const m=api("user/memberships/orgs/"+organization);args=["--organization",organization,"--organization-id",String(m.organization?.id),"--apply"];
  }
- const o=parseConfigurationArgs(args);owner(o);const plan=systemInventoryPlan(inventory(o.organization)),files=bundles();
+ const o=parseConfigurationArgs(args),actor=owner(o);const plan=systemInventoryPlan(inventory(o.organization)),files=bundles();
  const policy=JSON.parse(files.config.get("core/config/system-installation.json"));
  check(policy.repositories.config===NAMES.config&&policy.repositories.assistant===NAMES.assistant&&policy.installation.createOperationalResources===false,"Unexpected system policy");
  console.log("CONFIGURATION-ONLY PREVIEW | "+o.organization+" ("+o.organizationId+")\n"+plan.map(p=>p.name+" — private").join("\n")+"\nOperational resources: 0; no projects, teams, tasks or products. Source: "+PIN);
@@ -136,7 +137,7 @@ async function main(){
   f.set("custom/README.md","# Organization-owned customizations\nPreserved by future managed updates.\n");
   f.set("README.md","# "+receipts[k].name+"\nPrivate All-in-One Workspace system repository. Managed files are under core/. Do not store credentials here.\n");
  }
- files.config.set("registry/resources.json",json(registry));files.config.set("catalog/README.md","# Organization catalog\nEmpty on installation. Provision only on approved request.\n");
+ files.config.set("registry/resources.json",json(registry));files.config.set("registry/request-policy.json",json({schemaVersion:1,enabled:true,organizationId:o.organizationId,configRepositoryId:cfg.id,submitterIds:[String(actor.id)],mode:"preview-only"}));files.config.set("catalog/README.md","# Organization catalog\nEmpty on installation. Provision only on approved request.\n");
  files.assistant.set("custom/README.md","# Organization-owned Assistant customizations\nPreserved during updates. Do not modify managed core files. Package and distribution review is separate; Marketplace sync is disabled.\n");
  for(const k of ["assistant","config"]){owner(o);const r=verifiedRepo(o,receipts[k].name,receipts[k].id);receipts[k].commit=install(r,files[k]);console.log("SYSTEM REPOSITORY VERIFIED: "+r.full_name+" "+receipts[k].commit)}
  console.log("CONFIGURATION-ONLY INSTALL VERIFIED: two private system repositories, empty operational registry. No Marketplace integration.");
