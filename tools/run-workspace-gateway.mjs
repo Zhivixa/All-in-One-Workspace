@@ -27,7 +27,7 @@ async function main(){
  const guardStart=await workflowExecutionGuard();check(guardStart.allowed,"Execution guard: "+guardStart.reason);
  process.env.AIO_EXECUTION_DEADLINE=String(guardStart.deadline);
  const initial=readGatewayEvent(trusted);
- const runtime=runtimeSettings(read("custom/runtime-settings.json"));
+ const runtime=runtimeSettings(read("custom/runtime-settings.json"),read("core/config/workspace-modules.json"));
  check(initial.gateway.securityMode===runtime.securityMode&&process.env.AIO_SECURITY_MODE===runtime.securityMode,"Security mode mismatch");
  check(initial.preview.reviewDigest===process.env.AIO_APPROVED_DIGEST,"Approval changed after validation");
  const {target,registry,gateway,actor,preview,attempt,blueprint,master,business,installedVersion}=initial,org=registry.organization,orgId=registry.organizationId,base=preview.binding.baseSha;

@@ -1,26 +1,39 @@
 // Organization-local settings, no secrets or remote shell endpoints.
 const check=(v,m)=>{if(!v)throw Error(m)};
-export const moduleCatalog=Object.freeze({"schemaVersion":1,"core":[{"id":"business-management","name":"Business Management"},{"id":"product-management","name":"Product Management"},{"id":"project-management","name":"Project Management"},{"id":"documentation-management","name":"Documentation Management"},{"id":"system-administration","name":"System Administration"}],"optional":[{"id":"customer-support","name":"Customer Support","requires":[]},{"id":"software-engineering","name":"Software Engineering","requires":[]},{"id":"software-architecture","name":"Software Architecture","requires":["software-engineering"]},{"id":"code-review","name":"Code Review","requires":["software-engineering"]},{"id":"cicd-management","name":"CI/CD Management","requires":["software-engineering"]},{"id":"release-management","name":"Release Management","requires":[]},{"id":"hardware-engineering","name":"Hardware Engineering","requires":[]},{"id":"manufacturing-management","name":"Manufacturing Management","requires":[]},{"id":"quality-management","name":"Quality Management","requires":[]},{"id":"infrastructure-management","name":"Infrastructure Management","requires":[]},{"id":"it-management","name":"IT Management","requires":[]}],"authorization":"native-github-permissions-and-approved-operation-routes","disabledBehavior":"no module-specific operations; no deletion or permission changes","defaultOptional":[]});
-export function moduleSelection(ids=[]){
- check(Array.isArray(ids)&&ids.every(x=>typeof x==="string")&&new Set(ids).size===ids.length,"Invalid or duplicate module selection");
- const known=new Set(moduleCatalog.optional.map(x=>x.id));check(ids.every(x=>known.has(x)),"Unknown or nonoptional module");
- const selected=new Set(ids);
- for(const m of moduleCatalog.optional)if(selected.has(m.id))check(m.requires.every(x=>selected.has(x)),"Missing dependency for "+m.id);
- return moduleCatalog.optional.filter(x=>selected.has(x.id)).map(x=>x.id);
+// The versioned JSON catalog is the only module definition source.
+const moduleId=x=>typeof x==="string"&&/^[a-z][a-z0-9-]{1,62}$/.test(x);
+export function validateModuleCatalog(catalog){
+ check(catalog?.schemaVersion===1&&Array.isArray(catalog.core)&&catalog.core.length>0&&Array.isArray(catalog.optional)&&catalog.core.length+catalog.optional.length<=100,"Invalid module catalog");
+ const ids=new Set(),seen=new Set();
+ for(const m of catalog.core){check(moduleId(m.id)&&typeof m.name==="string"&&m.name.length>0&&m.name.length<=100&&!ids.has(m.id),"Invalid/duplicate core module");ids.add(m.id);seen.add(m.id)}
+ for(const m of catalog.optional){check(moduleId(m.id)&&typeof m.name==="string"&&m.name.length>0&&m.name.length<=100&&!ids.has(m.id)&&Array.isArray(m.requires)&&new Set(m.requires).size===m.requires.length&&m.requires.every(x=>seen.has(x)),"Invalid module/dependency order");ids.add(m.id);seen.add(m.id)}
+ check(Array.isArray(catalog.defaultOptional)&&catalog.defaultOptional.length===0,"New optional modules must default disabled");
+ return catalog;
 }
-export function moduleEnabled(settings,id){
- check(moduleCatalog.core.some(x=>x.id===id)||moduleCatalog.optional.some(x=>x.id===id),"Unknown module");
- return moduleCatalog.core.some(x=>x.id===id)||moduleSelection(settings.modules).includes(id);
+export function moduleSelection(ids=[],catalog){
+ catalog=validateModuleCatalog(catalog);
+ check(Array.isArray(ids)&&ids.every(moduleId)&&new Set(ids).size===ids.length,"Invalid or duplicate module selection");
+ const known=new Set(catalog.optional.map(x=>x.id));check(ids.every(x=>known.has(x)),"Unknown or nonoptional module");
+ const selected=new Set([...catalog.core.map(x=>x.id),...ids]);
+ for(const m of catalog.optional)if(selected.has(m.id))check(m.requires.every(x=>selected.has(x)),"Missing dependency for "+m.id);
+ return catalog.optional.filter(x=>selected.has(x.id)).map(x=>x.id);
 }
-export async function askModules(ask,current=[]){
- const previous=new Set(moduleSelection(current)),selected=[];
- for(const m of moduleCatalog.optional){
-  if(!m.requires.every(x=>selected.includes(x)))continue;
+export function moduleEnabled(settings,id,catalog){
+ catalog=validateModuleCatalog(catalog);
+ check([...catalog.core,...catalog.optional].some(x=>x.id===id),"Unknown module");
+ const selected=moduleSelection(settings.modules,catalog);
+ return catalog.core.some(x=>x.id===id)||selected.includes(id);
+}
+export async function askModules(ask,current=[],catalog){
+ catalog=validateModuleCatalog(catalog);
+ const previous=new Set(moduleSelection(current,catalog)),selected=[],core=new Set(catalog.core.map(x=>x.id));
+ for(const m of catalog.optional){
+  if(!m.requires.every(x=>core.has(x)||selected.includes(x)))continue;
   const answer=(await ask("Enable "+m.name+"? "+(previous.has(m.id)?"[Y/n]":"[y/N]")+" ")).toLowerCase();
   check(["","y","yes","n","no"].includes(answer),"Choose yes or no");
   if(answer?["y","yes"].includes(answer):previous.has(m.id))selected.push(m.id);
  }
- return moduleSelection(selected);
+ return moduleSelection(selected,catalog);
 }
 export const hosted=["ubuntu-latest"];
 export function runnerSettings(mode="hosted",label="",host=""){
@@ -30,9 +43,9 @@ export function runnerSettings(mode="hosted",label="",host=""){
  check(typeof label==="string"&&/^[a-z0-9][a-z0-9-]{1,62}$/.test(label)&&!["self-hosted","linux","windows","macos","x64","arm64"].includes(label),"Dedicated custom runner label required");
  return {mode,labels:["self-hosted","linux",label],hostReference:host};
 }
-export function runtimeSettings({schemaVersion=2,securityMode="standard",automation=runnerSettings(),cicd=null,modules=[]}={}){
+export function runtimeSettings({schemaVersion=2,securityMode="standard",automation=runnerSettings(),cicd=null,modules=[]}={},catalog){
  check(schemaVersion===2,"Unsupported runtime schema; review migration instead of silently enabling modules");
- modules=moduleSelection(modules);
+ modules=moduleSelection(modules,catalog);
  const builds=modules.includes("cicd-management");
  check(builds||cicd===null,"CI/CD runner requires enabled CI/CD module");
  check(["standard","enhanced"].includes(securityMode),"Invalid security mode");

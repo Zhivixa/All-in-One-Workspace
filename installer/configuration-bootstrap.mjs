@@ -74,12 +74,14 @@ function install(r,files){
 export function bundlePath(path){
  const prefix="plugins/aio-workspace-assistant/";
  if(path.startsWith(prefix))return ["assistant","core/"+path.slice(prefix.length)];
+ if(path.startsWith("plugins/aio-workspace-loader/"))return ["assistant","core/bootstrap-plugin/"+path.slice("plugins/aio-workspace-loader/".length)];
+ if(path==="config/workspace-modules.json"||path==="tools/workspace-runtime-settings.mjs"||path==="tools/workspace-assistant-distribution.mjs")return ["both","core/"+path];
  if(["tools/run-system-update-check.mjs","tools/run-system-update-automatic.mjs","tools/workspace-release-reader.mjs","tools/workspace-update-plan.mjs","tools/workspace-update-apply.mjs","tools/workflow-execution-guard.mjs","tools/run-workflow-execution-guard.mjs"].includes(path))return ["both","core/"+path];
  if(path==="starter/system/aio-system-update-check.yml")return ["both",".github/workflows/aio-system-update-check.yml"];
  if(path==="starter/system/aio-workspace-sync.yml")return ["config",".github/workflows/aio-workspace-sync.yml"];
  if(path==="starter/system/aio-workspace-request-preview.yml")return ["config",".github/workflows/aio-workspace-request-preview.yml"];
  if(path==="starter/system/aio-workspace-provisioning.yml")return ["config",".github/workflows/aio-workspace-provisioning.yml"];
- if(/^config\/[^/]+\.json$/.test(path)||/^starter\/(issue-forms|repository-roles)\//.test(path)||["starter/checklists.md","docs/adr-002-configuration-only-installation.md","docs/generation-2-operations.md","docs/provisioning-gateway.md","tools/issue-policy.mjs","tools/canonical-policy.mjs","tools/workspace-provisioning-plan.mjs","tools/workspace-provisioning-executor.mjs","tools/workspace-request-intake.mjs","tools/run-workspace-request-preview.mjs","tools/workspace-gateway-policy.mjs","tools/workspace-gateway-broker.mjs","tools/workspace-gateway-event.mjs","tools/run-workspace-gateway.mjs","tools/run-workspace-gateway-activation.mjs","tools/workspace-runtime-settings.mjs","tools/run-workspace-runtime-config.mjs","starter/ci/dotnet-ci.yml","docs/runtime-configuration.md","docs/modular-assistant.md","docs/quick-start.md","docs/administrator-installation.md","docs/user-guideline.md","docs/installer-release-candidate.md","tools/workspace-native.mjs","tools/run-workspace-provisioning.mjs","tools/workspace-sync-policy.mjs","tools/run-workspace-sync-scope.mjs","tools/run-workspace-sync.mjs","tools/project-projection-executor.mjs","tools/github-app-manifest.mjs","tools/workspace-app-scope.mjs","tools/run-workspace-app-activation.mjs","tools/run-workspace-update-apply.mjs"].includes(path))return ["config","core/"+path];
+ if(/^config\/[^/]+\.json$/.test(path)||/^starter\/(issue-forms|repository-roles)\//.test(path)||["starter/checklists.md","docs/adr-002-configuration-only-installation.md","docs/generation-2-operations.md","docs/provisioning-gateway.md","tools/issue-policy.mjs","tools/canonical-policy.mjs","tools/workspace-provisioning-plan.mjs","tools/workspace-provisioning-executor.mjs","tools/workspace-request-intake.mjs","tools/run-workspace-request-preview.mjs","tools/workspace-gateway-policy.mjs","tools/workspace-gateway-broker.mjs","tools/workspace-gateway-event.mjs","tools/run-workspace-gateway.mjs","tools/run-workspace-gateway-activation.mjs","tools/workspace-runtime-settings.mjs","tools/run-workspace-runtime-config.mjs","tools/run-workspace-assistant-publish.mjs","docs/repository-driven-assistant.md","starter/ci/dotnet-ci.yml","docs/runtime-configuration.md","docs/modular-assistant.md","docs/quick-start.md","docs/administrator-installation.md","docs/user-guideline.md","docs/installer-release-candidate.md","tools/workspace-native.mjs","tools/run-workspace-provisioning.mjs","tools/workspace-sync-policy.mjs","tools/run-workspace-sync-scope.mjs","tools/run-workspace-sync.mjs","tools/project-projection-executor.mjs","tools/github-app-manifest.mjs","tools/workspace-app-scope.mjs","tools/run-workspace-app-activation.mjs","tools/run-workspace-update-apply.mjs"].includes(path))return ["config","core/"+path];
  return null;
 }
 function bundles(){
@@ -122,17 +124,18 @@ async function main(){
  if(!o.apply){console.log("PLAN ONLY: no writes");return}
  check(stdin.isTTY,"Interactive confirmation required");
  const runtimeModule=await import("data:text/javascript;base64,"+Buffer.from(files.config.get("core/tools/workspace-runtime-settings.mjs")).toString("base64"));
- const {runtimeSettings,askRunner,askModules,runnerVariable,verifyRegisteredRunner}=runtimeModule;
- check(JSON.stringify(runtimeModule.moduleCatalog)===JSON.stringify(JSON.parse(files.config.get("core/config/workspace-modules.json"))),"Module catalog mismatch");
+ const {runtimeSettings,askRunner,askModules,runnerVariable,verifyRegisteredRunner,validateModuleCatalog}=runtimeModule;
+ const catalog=validateModuleCatalog(JSON.parse(files.config.get("core/config/workspace-modules.json")));
+ check(files.config.get("core/config/workspace-modules.json")===files.assistant.get("core/config/workspace-modules.json"),"Module catalog mismatch");
  const planName=api("orgs/"+o.organization).plan?.name??"unknown";
  console.log("Organization plan: "+planName+" (Free supports Standard; Enhanced requires private environment support).");
  const security=(await ask("Security [S] Standard repository secrets (all plans) / [E] Enhanced environment secrets [S]: ")).toLowerCase()||"s";
  check(["s","e"].includes(security),"Choose S or E");
  check(security!=="e"||!["free"].includes(planName.toLowerCase()),"Enhanced private environment unsupported on Free; choose Standard");
  console.log("Core modules are included. Select optional capabilities; this does not grant GitHub permissions.");
- const modules=await askModules(ask);
+ const modules=await askModules(ask,[],catalog);
  const automation=await askRunner(ask,"Automation"),cicd=modules.includes("cicd-management")?await askRunner(ask,"CI/CD"):null;
- const runtime=runtimeSettings({securityMode:security==="e"?"enhanced":"standard",automation,cicd,modules});
+ const runtime=runtimeSettings({securityMode:security==="e"?"enhanced":"standard",automation,cicd,modules},catalog);
  console.log("Runtime settings (no credentials): "+json(runtime));
  check(await ask("Type "+o.organization+"/"+o.organizationId+" to approve exactly two private system repositories: ")===o.organization+"/"+o.organizationId,"Confirmation mismatch");
  owner(o);systemInventoryPlan(inventory(o.organization));
@@ -152,7 +155,8 @@ async function main(){
   f.set("README.md","# "+receipts[k].name+"\nPrivate All-in-One Workspace system repository. Managed files are under core/. Do not store credentials here.\n");
  }
  files.config.set("custom/runtime-settings.json",json(runtime));files.config.set("registry/resources.json",json(registry));files.config.set("registry/request-policy.json",json({schemaVersion:1,enabled:true,organizationId:o.organizationId,configRepositoryId:cfg.id,submitterIds:[String(actor.id)],mode:"preview-only"}));files.config.set("catalog/README.md","# Organization catalog\nEmpty on installation. Provision only on approved request.\n");
- files.assistant.set("custom/README.md","# Organization-owned Assistant customizations\nPreserved during updates. Do not modify managed core files. Package and distribution review is separate; Marketplace sync is disabled.\n");
+ files.assistant.set("custom/assistant-policy.json",json({schemaVersion:1,organizationId:o.organizationId,repositoryId:assistant.id,enabled:true,enabledModules:runtime.modules,updatePreference:"follow-approved",customSkills:{}}));
+ files.assistant.set("custom/README.md","# Organization-owned Assistant customizations\nPreserved during updates. Do not modify managed core files. Use custom/assistant-policy.json for approved, user-readable settings; no secrets or private operational data. Package and distribution review is separate; Marketplace sync is disabled.\n");
  for(const k of ["assistant","config"]){owner(o);const r=verifiedRepo(o,receipts[k].name,receipts[k].id);receipts[k].commit=install(r,files[k]);console.log("SYSTEM REPOSITORY VERIFIED: "+r.full_name+" "+receipts[k].commit)}
  const target=o.organization+"/"+cfg.name;
  const set=(name,value)=>gh(["variable","set",name,"--repo",target,"--body",value]);

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import {readFileSync,readdirSync} from "node:fs";
-import {moduleCatalog,runtimeSettings,moduleEnabled} from "./workspace-runtime-settings.mjs";
+import {validateModuleCatalog,runtimeSettings as runtimeRaw,moduleEnabled as enabledRaw} from "./workspace-runtime-settings.mjs";
 import {bundlePath} from "../installer/configuration-bootstrap.mjs";
+const moduleCatalog=validateModuleCatalog(JSON.parse(readFileSync(new URL("../config/workspace-modules.json",import.meta.url),"utf8"))),runtimeSettings=x=>runtimeRaw(x,moduleCatalog),moduleEnabled=(x,id)=>enabledRaw(x,id,moduleCatalog);
 const root="../plugins/aio-workspace-assistant/",read=p=>readFileSync(new URL(root+p,import.meta.url),"utf8");
 assert.equal(JSON.parse(read("plugin.json")).version,"0.3.0");
 const all=[...moduleCatalog.core,...moduleCatalog.optional];
@@ -14,7 +15,7 @@ for(const m of all){
 for(const path of ["skills/operation-routing/SKILL.md","skills/engineering-delivery/SKILL.md","references/operating-contract.md"])assert.ok(/module/i.test(read(path)));
 for(const m of moduleCatalog.optional)assert.equal(moduleEnabled(runtimeSettings(),m.id),false);
 assert.equal(moduleEnabled(runtimeSettings({modules:["hardware-engineering","it-management","infrastructure-management"]}),"hardware-engineering"),true);
-assert.deepEqual(bundlePath("config/workspace-modules.json"),["config","core/config/workspace-modules.json"]);
+assert.deepEqual(bundlePath("config/workspace-modules.json"),["both","core/config/workspace-modules.json"]);
 assert.deepEqual(bundlePath("docs/modular-assistant.md"),["config","core/docs/modular-assistant.md"]);
 console.log("All 16 module skills, bundle mappings, opt-in and permission boundaries verified.");
 

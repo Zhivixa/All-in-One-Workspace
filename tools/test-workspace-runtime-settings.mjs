@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {runnerSettings,runtimeSettings,runnerVariable,verifyRegisteredRunner,askRunner,askModules,moduleSelection,moduleEnabled,moduleCatalog} from "./workspace-runtime-settings.mjs";
+import {runnerSettings,runtimeSettings as runtimeRaw,runnerVariable,verifyRegisteredRunner,askRunner,askModules as askRaw,moduleSelection as selectRaw,moduleEnabled as enabledRaw,validateModuleCatalog} from "./workspace-runtime-settings.mjs";
+const moduleCatalog=validateModuleCatalog(JSON.parse(readFileSync(new URL("../config/workspace-modules.json",import.meta.url),"utf8")));
+const runtimeSettings=x=>runtimeRaw(x,moduleCatalog),moduleSelection=x=>selectRaw(x,moduleCatalog),moduleEnabled=(x,id)=>enabledRaw(x,id,moduleCatalog),askModules=(ask,current)=>askRaw(ask,current,moduleCatalog);
 assert.equal(runtimeSettings().securityMode,"standard");
 assert.equal(runnerVariable(runtimeSettings().automation),'["ubuntu-latest"]');
 const modules=["software-engineering","cicd-management"];
@@ -41,3 +43,9 @@ const y=workflow("aio-workspace-provisioning.yml"),standard=y.slice(y.indexOf(" 
 assert.ok(standard.includes("AIO_PROVISIONING_REPOSITORY_KEY")&&!standard.includes("environment:")&&!standard.includes("secrets.AIO_PROVISIONING_PRIVATE_KEY"));
 assert.ok(enhanced.includes("environment: aio-provisioning")&&enhanced.includes("secrets.AIO_PROVISIONING_PRIVATE_KEY")&&!enhanced.includes("AIO_PROVISIONING_REPOSITORY_KEY"));
 console.log("Workflow routing and independent secret paths passed.");
+
+const expanded={...moduleCatalog,optional:[...moduleCatalog.optional,{id:"accounting",name:"Accounting",requires:[]}]};
+assert.equal(enabledRaw(runtimeRaw({},expanded),"accounting",expanded),false);
+assert.equal(enabledRaw(runtimeRaw({modules:["accounting"]},expanded),"accounting",expanded),true);
+assert.throws(()=>validateModuleCatalog({...expanded,optional:[...expanded.optional,{id:"invalid",name:"Invalid",requires:["missing"]}]}),/dependency/);
+assert.throws(()=>validateModuleCatalog({...expanded,defaultOptional:["accounting"]}),/disabled/);

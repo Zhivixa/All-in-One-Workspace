@@ -22,7 +22,7 @@ async function main(){
  const vars=()=>Object.fromEntries(JSON.parse(n.gh(["variable","list","--repo",target,"--json","name,value"])).map(v=>[v.name,v.value]));
  const current=vars();
  check(current.AIO_PROVISIONING_ENABLED!=="true"&&!current.AIO_PROVISIONING_CLIENT_ID&&!tree.has("registry/gateway-policy.json"),"Existing or partial gateway setup; reconcile instead of overwriting");
- const runtime=runtimeSettings(n.readBoundJson(target,"custom/runtime-settings.json",parent.sha)),enhanced=runtime.securityMode==="enhanced";
+ const runtime=runtimeSettings(n.readBoundJson(target,"custom/runtime-settings.json",parent.sha),n.readBoundJson(target,"core/config/workspace-modules.json",parent.sha)),enhanced=runtime.securityMode==="enhanced";
  check(current.AIO_SECURITY_MODE===runtime.securityMode&&current.AIO_RUNTIME_READY==="true","Runtime settings or readiness mismatch");
  const repoKeys=n.api("repos/"+target+"/actions/secrets?per_page=100");check(!repoKeys.secrets?.some(k=>["AIO_PROVISIONING_REPOSITORY_KEY","AIO_PROVISIONING_PRIVATE_KEY"].includes(k.name)),"Existing provisioning repository key; reconcile separately");
  let existing;

@@ -20,5 +20,8 @@ assert.deepEqual(bundlePath("tools/workspace-request-intake.mjs"),["config","cor
 assert.deepEqual(bundlePath("tools/run-workspace-request-preview.mjs"),["config","core/tools/run-workspace-request-preview.mjs"]);
 assert.deepEqual(bundlePath("starter/system/aio-workspace-provisioning.yml"),["config",".github/workflows/aio-workspace-provisioning.yml"]);
 for(const path of ["workspace-gateway-policy.mjs","workspace-gateway-broker.mjs","workspace-gateway-event.mjs","run-workspace-gateway.mjs","run-workspace-gateway-activation.mjs"])assert.deepEqual(bundlePath("tools/"+path),["config","core/tools/"+path]);
-for(const path of ["tools/workspace-runtime-settings.mjs","tools/run-workspace-runtime-config.mjs","docs/runtime-configuration.md","starter/ci/dotnet-ci.yml"])assert.deepEqual(bundlePath(path),["config","core/"+path]);
+for(const path of ["tools/run-workspace-runtime-config.mjs","docs/runtime-configuration.md","starter/ci/dotnet-ci.yml"])assert.deepEqual(bundlePath(path),["config","core/"+path]);
 console.log("Configuration bootstrap policy tests passed: two private repositories, no legacy fixture, no adoption, no marketplace.");
+
+assert.deepEqual(bundlePath("tools/workspace-runtime-settings.mjs"),["both","core/tools/workspace-runtime-settings.mjs"]);
+assert.deepEqual(bundlePath("config/workspace-modules.json"),["both","core/config/workspace-modules.json"]);
