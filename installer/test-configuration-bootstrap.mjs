@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {parseConfigurationArgs,systemInventoryPlan,bundlePath} from "./configuration-bootstrap.mjs";
+const args=["--organization","example-sandbox","--organization-id","123"];
+assert.equal(parseConfigurationArgs(args).apply,false);assert.equal(parseConfigurationArgs([...args,"--apply"]).apply,true);
+for(const flag of ["--deploy","--setup-sync","--reset","--redeploy"])assert.throws(()=>parseConfigurationArgs([...args,flag]),/Unsupported/);
+assert.deepEqual(systemInventoryPlan([]).map(x=>x.name),["aio-workspace-config","aio-workspace-ai-assistant"]);
+assert.equal(systemInventoryPlan([{name:"unrelated"}]).length,2);
+for(const n of ["company-config","aio-workspace-config","aio-workspace-ai-assistant"])assert.throws(()=>systemInventoryPlan([{name:n}]),/No adoption/);
+assert.deepEqual(bundlePath("plugins/aio-workspace-assistant/skills/workflow-management/SKILL.md"),["assistant","core/skills/workflow-management/SKILL.md"]);
+assert.equal(bundlePath("examples/company.example.json"),null);
+assert.equal(bundlePath(".agents/plugins/marketplace.json"),null);
+assert.equal(bundlePath("tools/activate-sandbox-project-sync.mjs"),null);
+console.log("Configuration bootstrap policy tests passed: two private repositories, no legacy fixture, no adoption, no marketplace.");

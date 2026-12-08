@@ -1,0 +1,140 @@
+#!/usr/bin/env node
+// Configuration-only installer. No operational resource creation, no legacy sample deployment.
+import {spawnSync} from "node:child_process";
+import {createHash} from "node:crypto";
+import {createInterface} from "node:readline/promises";
+import {stdin,stdout} from "node:process";
+import {pathToFileURL} from "node:url";
+const SOURCE="Zhivixa/All-in-One-Workspace",SOURCE_ID="1487068031";
+const PIN="dc5570a25b0141bd7e50222a81981f83dcd520e1";
+const NAMES={config:"aio-workspace-config",assistant:"aio-workspace-ai-assistant"};
+const check=(v,m)=>{if(!v)throw Error(m)};
+const id=x=>/^[1-9][0-9]*$/.test(String(x??""));
+const same=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
+const json=x=>JSON.stringify(x,null,2)+"\n";
+const sha=s=>{const b=Buffer.from(s);return createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex")};
+export function parseConfigurationArgs(args){
+ const o={apply:false},seen=new Set();
+ for(let i=0;i<args.length;i++){
+  const a=args[i];check(!seen.has(a),"Duplicate argument: "+a);seen.add(a);
+  if(a==="--apply")o.apply=true;
+  else if(a==="--organization"||a==="--organization-id"){check(i+1<args.length,"Missing argument value");o[a==="--organization"?"organization":"organizationId"]=args[++i]}
+  else throw Error("Unsupported configuration-only option: "+a+". Legacy sample/reset tools are separate.");
+ }
+ check(/^[a-z0-9][a-z0-9-]{0,38}$/i.test(o.organization??"")&&id(o.organizationId),"Organization and exact ID required");
+ return o;
+}
+export function systemInventoryPlan(repos){
+ check(Array.isArray(repos),"Incomplete inventory");
+ check(!repos.some(r=>["company-config",...Object.values(NAMES)].some(n=>same(n,r.name))),"Existing legacy or system repository found. No adoption, duplicate install, automatic rename or overwrite; use a reviewed migration/recovery.");
+ return Object.entries(NAMES).map(([key,name])=>({key,name,private:true,auto_init:true,has_issues:false,has_wiki:false}));
+}
+function gh(args,input){
+ const r=spawnSync("gh",args,{encoding:"utf8",input:input===undefined?undefined:JSON.stringify(input),maxBuffer:32*1024*1024,timeout:90000,windowsHide:true});
+ check(!r.error&&r.status===0,"GitHub CLI operation failed ("+args.slice(0,2).join(" ")+"); inspect recorded repository IDs before retrying.");
+ return r.stdout.trim();
+}
+function api(p,method="GET",body){
+ const args=["api","--hostname","github.com","--method",method,"-H","Accept: application/vnd.github+json","-H","X-GitHub-Api-Version: 2022-11-28",p];
+ if(body!==undefined)args.push("--input","-");
+ const r=gh(args,body);return r?JSON.parse(r):null;
+}
+function inventory(org){
+ const r=JSON.parse(gh(["api","--hostname","github.com","--paginate","--slurp","orgs/"+org+"/repos?type=all&per_page=100"]));
+ check(Array.isArray(r)&&r.every(Array.isArray),"Incomplete repository inventory");return r.flat();
+}
+function owner(o){
+ const a=api("user"),m=api("user/memberships/orgs/"+o.organization),org=api("orgs/"+o.organization);
+ check(m.state==="active"&&m.role==="admin"&&String(m.user?.id)===String(a.id)&&String(m.organization?.id)===o.organizationId&&String(org.id)===o.organizationId&&same(org.login,o.organization)&&!same(org.login,"Zhivixa")&&o.organizationId!=="362847975","Exact authorized organization owner required; publisher prohibited");
+ check(org.default_repository_permission==="none","Organization base repository permission must already be None. Review in GitHub organization settings; installer will not change existing access.");
+ return a;
+}
+function verifiedRepo(o,name,expected){
+ const r=api("repos/"+o.organization+"/"+name);
+ check(String(r.owner?.id)===o.organizationId&&same(r.owner?.login,o.organization)&&r.name===name&&r.private===true&&r.visibility==="private"&&!r.archived&&!r.fork&&r.permissions?.admin===true&&id(r.id)&&String(r.id)===String(expected),"Repository identity/visibility mismatch: "+name);
+ return r;
+}
+function ref(r){return api("repos/"+r.full_name+"/git/ref/heads/"+encodeURIComponent(r.default_branch)).object.sha}
+function tree(r,commit){const c=api("repos/"+r.full_name+"/git/commits/"+commit),t=api("repos/"+r.full_name+"/git/trees/"+c.tree.sha+"?recursive=1");check(!t.truncated,"Incomplete repository tree");return {sha:c.tree.sha,entries:new Map(t.tree.filter(x=>x.type!=="tree").map(x=>[x.path,x.sha]))}}
+function install(r,files){
+ const parent=ref(r),old=tree(r,parent);
+ check([...old.entries.keys()].every(p=>p==="README.md"),"New repository changed before installation; stop without overwriting");
+ const entries=[...files].map(([path,content])=>({path,mode:"100644",type:"blob",content}));
+ const t=api("repos/"+r.full_name+"/git/trees","POST",{base_tree:old.sha,tree:entries});
+ const c=api("repos/"+r.full_name+"/git/commits","POST",{message:"Install configuration-only All-in-One Workspace",tree:t.sha,parents:[parent]});
+ check(ref(r)===parent,"Concurrent repository change; stop");
+ api("repos/"+r.full_name+"/git/refs/heads/"+encodeURIComponent(r.default_branch),"PATCH",{sha:c.sha,force:false});
+ check(ref(r)===c.sha,"Commit readback mismatch");const end=tree(r,c.sha);
+ check([...files].every(([p,s])=>end.entries.get(p)===sha(s)),"Installed asset hash mismatch");
+ return c.sha;
+}
+export function bundlePath(path){
+ const prefix="plugins/aio-workspace-assistant/";
+ if(path.startsWith(prefix))return ["assistant","core/"+path.slice(prefix.length)];
+ if(/^config\/[^/]+\.json$/.test(path)||path.startsWith("starter/")||["release.json","docs/adr-002-configuration-only-installation.md","tools/issue-policy.mjs","tools/canonical-policy.mjs","tools/workflow-execution-guard.mjs","tools/workspace-provisioning-plan.mjs","tools/workspace-update-plan.mjs","tools/test-workspace-configuration.mjs"].includes(path))return ["config","core/"+path];
+ if(path==="tools/run-system-update-check.mjs")return ["both","core/tools/run-system-update-check.mjs"];
+ if(path==="starter/system/aio-system-update-check.yml")return ["both",".github/workflows/aio-system-update-check.yml"];
+ return null;
+}
+function bundles(){
+ const source=api("repos/"+SOURCE);check(String(source.id)===SOURCE_ID&&source.full_name===SOURCE&&!source.private,"Publisher identity mismatch");
+ const c=api("repos/"+SOURCE+"/git/commits/"+PIN);check(c.sha===PIN,"Source pin mismatch");
+ const t=api("repos/"+SOURCE+"/git/trees/"+c.tree.sha+"?recursive=1");check(!t.truncated,"Incomplete publisher tree");
+ const result={config:new Map(),assistant:new Map()};
+ for(const e of t.tree){
+  if(e.type==="tree")continue;const dest=bundlePath(e.path);if(!dest)continue;
+  check(e.type==="blob"&&e.mode==="100644"&&e.size<=1000000,"Unsupported source asset: "+e.path);
+  const b=api("repos/"+SOURCE+"/git/blobs/"+e.sha);check(b.encoding==="base64","Unsupported source encoding");
+  const s=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(Buffer.from(b.content,"base64"));check(sha(s)===e.sha,"Source blob hash mismatch");
+  if(dest[0]==="both")for(const k of ["config","assistant"])result[k].set(dest[1],s);
+  else result[dest[0]].set(dest[1],s);
+ }
+ for(const p of ["core/config/system-installation.json","core/config/project-templates.json","core/config/workspace-template.json","core/config/product-template.json","core/tools/workspace-provisioning-plan.mjs"])check(result.config.has(p),"Missing required configuration: "+p);
+ check(result.assistant.has("core/plugin.json"),"Assistant manifest missing");
+ return result;
+}
+async function ask(prompt){const r=createInterface({input:stdin,output:stdout});try{return (await r.question(prompt)).trim()}finally{r.close()}}
+async function main(){
+ check(Number(process.versions.node.split(".")[0])>=20,"Node 20+ required");
+ for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Remove token/debug environment overrides");
+ let args=process.argv.slice(2);
+ if(!args.length){
+  check(stdin.isTTY,"Interactive terminal required");
+  const auth=spawnSync("gh",["auth","status","--hostname","github.com","--active"],{encoding:"utf8"});
+  if(auth.status!==0){
+   const login=spawnSync("gh",["auth","login","--hostname","github.com","--web","--scopes","repo,read:org,workflow,admin:org"],{stdio:"inherit",env:{...process.env,GH_PROMPT_DISABLED:"1"}});
+   check(login.status===0,"GitHub authentication incomplete");
+  }
+  const organization=await ask("Target GitHub organization login: ");
+  check(/^[a-z0-9][a-z0-9-]{0,38}$/i.test(organization),"Invalid organization");
+  const m=api("user/memberships/orgs/"+organization);args=["--organization",organization,"--organization-id",String(m.organization?.id),"--apply"];
+ }
+ const o=parseConfigurationArgs(args);owner(o);const plan=systemInventoryPlan(inventory(o.organization)),files=bundles();
+ const policy=JSON.parse(files.config.get("core/config/system-installation.json"));
+ check(policy.repositories.config===NAMES.config&&policy.repositories.assistant===NAMES.assistant&&policy.installation.createOperationalResources===false,"Unexpected system policy");
+ console.log("CONFIGURATION-ONLY PREVIEW | "+o.organization+" ("+o.organizationId+")\n"+plan.map(p=>p.name+" — private").join("\n")+"\nOperational resources: 0; no projects, teams, tasks or products. Source: "+PIN);
+ if(!o.apply){console.log("PLAN ONLY: no writes");return}
+ check(stdin.isTTY,"Interactive confirmation required");
+ check(await ask("Type "+o.organization+"/"+o.organizationId+" to approve exactly two private system repositories: ")===o.organization+"/"+o.organizationId,"Confirmation mismatch");
+ owner(o);systemInventoryPlan(inventory(o.organization));
+ const receipts={};
+ for(const p of plan){
+  owner(o);check(!inventory(o.organization).some(r=>same(r.name,p.name)),"Concurrent repository collision");
+  const {key,...body}=p,created=api("orgs/"+o.organization+"/repos","POST",body);
+  console.log("SYSTEM REPOSITORY CREATED: "+p.name+" ID "+created.id+"; preserve this receipt");
+  const r=verifiedRepo(o,p.name,created.id);receipts[key]={id:String(r.id),nodeId:r.node_id,name:r.name,commit:null};
+ }
+ const cfg=receipts.config,assistant=receipts.assistant;
+ const registry={schemaVersion:2,organization:o.organization,organizationId:o.organizationId,systemRepositories:{config:{id:cfg.id,nodeId:cfg.nodeId,name:cfg.name},assistant:{id:assistant.id,nodeId:assistant.nodeId,name:assistant.name}},repositories:{},projects:{},products:{},teams:{}};
+ for(const k of ["config","assistant"]){
+  const f=files[k];f.set("installed-version.json",json({schemaVersion:2,version:policy.version,sourceCommit:PIN,repositoryKind:k,organizationId:o.organizationId,repositoryId:receipts[k].id,distribution:"candidate"}));
+  f.set("update-policy.json",json(policy.updates));
+  f.set("custom/README.md","# Organization-owned customizations\nPreserved by future managed updates.\n");
+  f.set("README.md","# "+receipts[k].name+"\nPrivate All-in-One Workspace system repository. Managed files are under core/. Do not store credentials here.\n");
+ }
+ files.config.set("registry/resources.json",json(registry));files.config.set("catalog/README.md","# Organization catalog\nEmpty on installation. Provision only on approved request.\n");
+ files.assistant.set("custom/README.md","# Organization-owned Assistant customizations\nPreserved during updates. Do not modify managed core files. Package and distribution review is separate; Marketplace sync is disabled.\n");
+ for(const k of ["assistant","config"]){owner(o);const r=verifiedRepo(o,receipts[k].name,receipts[k].id);receipts[k].commit=install(r,files[k]);console.log("SYSTEM REPOSITORY VERIFIED: "+r.full_name+" "+receipts[k].commit)}
+ console.log("CONFIGURATION-ONLY INSTALL VERIFIED: two private system repositories, empty operational registry.\nApp activation, on-demand native execution and release application require their separate reviewed acceptance paths. No Marketplace integration.");
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error("STOPPED: "+e.message);process.exitCode=1});
