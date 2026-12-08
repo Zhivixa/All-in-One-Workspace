@@ -56,7 +56,10 @@ assert.throws(()=>syncGuardUpgradeState(hashes(new Map([...before,["workflow","u
 console.log("Guard upgrade: exact legacy, exact guarded, mixed and unreviewed content checks passed.");
 
 const syncPath=".github/workflows/aio-project-sync.yml";
-const v1=readFileSync(new URL("../starter/actions/aio-project-sync.yml",import.meta.url),"utf8");
+// Git checkout may convert LF to CRLF on Windows; publisher API returns canonical blob bytes.
+const v1=readFileSync(new URL("../starter/actions/aio-project-sync.yml",import.meta.url),"utf8").replace(/\r\n/g,"\n");
+assert.equal(blobSha(v1),"da2cd5a3b1aa87efda629b3c5aeb9cca1ff37ea1");
+assert.equal(syncCheckoutV2(v1.replace(/\n/g,"\r\n")),null);
 const v2=syncCheckoutV2(v1);
 assert.ok(v2&&v2.includes("actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd"));
 assert.equal(v2.replace("actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd","actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683"),v1);
