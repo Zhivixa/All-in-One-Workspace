@@ -1,6 +1,6 @@
 # workspace baseline
 
-Template 0.2.0; proposed policy pending native validation. Four layers: organizational structure, workflow, task management, monitoring/reporting. One Organization per company. Required shared repository roles: company-config, documentation, customer-support, business-operations. Optional roles: infrastructure, website, marketing, product-planning, software, hardware, manufacturing. Product catalog uses stable keys and many-to-many repository and project associations. Six workflow profiles and optional reporting profile; no second stage authority in reporting.
+Generation 0.3.0 candidate. Two private system repositories only: aio-workspace-config and aio-workspace-ai-assistant. All operational roles are allocated on demand from Project Templates; the role key company-config in legacy definitions is historical, not a repository name. One canonical workflow/stage per issue; reporting Projects are read-only projections. Use the organization's installed policy, not sample catalog data.
 
 ## Workflow graph
 Labels: workflow:<key>, stage:<lowercase-hyphen-slug>, type:<lowercase-hyphen-slug>, optionally product:<key>. One of each canonical category except optional product. Terminal stage closes issue; reopening requires reason.

@@ -1,19 +1,15 @@
-# Installation and updates
+# Installation and updates — generation 2 candidate
 
-## Managed ChatGPT workspace
-An eligible workspace administrator imports this repository through Admin Console > Plugins > Add > Import marketplace. Source is https://github.com/Zhivixa/All-in-One-Workspace, Path blank, Branch main for reviewed rolling updates or a release tag/commit for a pinned version. The root .agents/plugins/marketplace.json points to the bundled skills-only Assistant. Review the import report, installation policy and standard GitHub connection. A daily sync checks changes, or the administrator selects Marketplaces > Sync now. Sync does not connect end-user accounts or grant GitHub permissions.
+The accepted architecture is [ADR-002](adr-002-configuration-only-installation.md). Install only private aio-workspace-config and aio-workspace-ai-assistant; do not create sample projects, products, teams, issues or operational repositories. The existing sample deployment is historical. Never migrate or rename it automatically.
 
-## Personal ChatGPT accounts
-A public source repository does not automatically publish a plugin to the public ChatGPT directory or update manually uploaded copies. Public directory submission and approval are separate; ZIP installation/update is subject to account and feature eligibility. Use a published directory release if available, or supported installation/update of the versioned package. Do not promise universal personal account install or automatic updates before testing.
+## Organization-owned source
+The config repository carries managed core/config, core/starter and core/tools, an empty registry/resources.json and organization-owned custom/ and catalog/. Assistant carries the plugin package at core/ and organization-owned custom/. Use the installed organization's repository for runtime configuration. No organization data is sent to the publisher. Use the existing standard GitHub connector with individual accounts.
 
-## Company template
-Create or select a company organization, review generic config and product catalog, create a protected admin execution location, configure company-owned credentials only if needed and validate target IDs/permissions. Review a dry-run before any apply. Do not copy or overwrite a deployed company's data, secrets, IDs or membership. Updates are explicit versioned migrations, with backup, drift review, approval and verification. The shared repository is the distribution source, never a runtime credential store.
+## Updates
+A read-only daily update check runs independently in each system repository using its own read-only GitHub token. It verifies the publisher ID and a release manifest SHA-256 digest, resolves the release tag to an exact commit, then evaluates the local update policy. Only explicitly approved stable release manifests qualify. Security, bug, skills and documentation updates may be automatic candidates; features, schema migrations and breaking changes require approval. Manual mode suppresses scheduled checks. The checker does not apply updates: secure coordinated apply, managed-path diff, integrity validation, migration and rollback remain to be implemented and verified. Never replace custom/, catalog/, registry/, credentials or identities. Do not treat a candidate check as installation.
 
-## Installer acceptance
-
-Windows PowerShell is the primary end-to-end acceptance platform. The Bash launcher for Linux/Ubuntu and macOS is maintained against the same pinned Node.js engine and documented, but real installation testing is deferred for these platforms. A Windows-only acceptance decision does not certify Linux/macOS. Use the [Administrator Installation Guide](administrator-installation.md#automated-installation-recommended) for the reviewed candidate commands and read-only preflight.
+## Distribution
+Marketplace import, synchronization and automatic updates of installed ChatGPT plugins are explicitly deferred. No Marketplace file is installed by the new bootstrap. Account eligibility and organization-owned package installation are separate acceptance gates.
 
 ## Compatibility
-Template 0.2.0 and Assistant 0.1.3 are preview versions. Native Project deployment, elevated Actions and separate-account acceptance remain unverified. The ordinary user does not configure tokens; administrator fallback is required for unsupported or unverifiable actions.
-
-References: [Marketplace import and sync](https://help.openai.com/en/articles/20001504-importing-and-syncing-plugin-marketplaces-from-github), [Marketplace format](https://learn.chatgpt.com/docs/enterprise/plugin-management), [GitHub repository templates](https://docs.github.com/en/repositories/creating-and-managing-repositories/creating-a-repository-from-a-template).
+Legacy owner pilot remains unchanged. New installer candidate, native generic provisioning, App registration without sample fixtures, CI, real installation, access enforcement and updates must pass separately before promotion. Main and published release metadata remain unchanged.

@@ -4,7 +4,7 @@ Product: All-in-One Workspace — all-in-one company management, powered by GitH
 
 ## Canonical documentation
 
-Read the appropriate document for the user's question. These are public sources, not company-specific data. Fetch through available authorized tools rather than making the user navigate. For exact menus and steps use the approved documentation revision; the links below reference the public guide. If a source cannot be read, disclose it and use this bundled baseline only for conceptual guidance, not exact unverified instructions.
+Use the installed organization-owned core and custom guidance first. The links below are historical public references for the preceding template generation; do not treat old install commands as current. Fetch through available authorized tools rather than making the user navigate. For exact menus and steps use the approved documentation revision; the links below reference the public guide. If a source cannot be read, disclose it and use this bundled baseline only for conceptual guidance, not exact unverified instructions.
 
 | Lesson | Source |
 | --- | --- |

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.0 candidate
+- Organization-owned package and generation 2 registry contract.
+- Automatic template-driven repository allocation plans.
+- No marketplace or automatic device update.
+- Native generic execution and secure update apply pending.
+
+# Changelog
+
 ## 0.1.0 — 2026-12-07
 - Initial private skills-only preview, 12 skills and three references. Native deployment and Actions pending.
 
