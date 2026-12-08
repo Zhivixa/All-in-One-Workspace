@@ -16,7 +16,7 @@ export function verifyProvisioningApp(app,installs,organizationId,expectedAppId)
  return String(i.id);
 }
 export function validateGatewayPolicy(policy,registry,preview){
- check(policy?.schemaVersion===1&&policy.enabled===true&&policy.organizationId===registry.organizationId&&policy.configRepositoryId===registry.systemRepositories.config.id&&id(policy.appId)&&Array.isArray(policy.ownerIds)&&policy.ownerIds.length===1&&id(policy.ownerIds[0])&&policy.ownerIds[0]===preview.binding.actorId&&policy.environment===gatewayEnvironment,"Gateway disabled or identity mismatch");
+ check(policy?.schemaVersion===1&&policy.enabled===true&&policy.organizationId===registry.organizationId&&policy.configRepositoryId===registry.systemRepositories.config.id&&id(policy.appId)&&Array.isArray(policy.ownerIds)&&policy.ownerIds.length===1&&id(policy.ownerIds[0])&&policy.ownerIds[0]===preview.binding.actorId&&((policy.securityMode==="standard"&&policy.environment===null)||(policy.securityMode==="enhanced"&&policy.environment===gatewayEnvironment)),"Gateway disabled or identity mismatch");
  check(policy.organizationId===preview.binding.organizationId&&policy.configRepositoryId===preview.binding.configRepositoryId&&preview.status==="PREVIEW_VERIFIED"&&preview.canApply===false&&hash(preview.reviewDigest)&&sha(preview.binding.baseSha),"Preview does not bind the activated gateway");
  return true;
 }

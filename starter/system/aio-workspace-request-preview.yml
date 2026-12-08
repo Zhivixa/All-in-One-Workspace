@@ -10,8 +10,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   preview:
-    if: github.event.repository.private == true && github.event.repository.name == 'aio-workspace-config' && endsWith(github.repository_owner, '-Sandbox') && github.event.pull_request.draft == false && startsWith(github.event.pull_request.head.ref, 'aio-request/')
-    runs-on: ubuntu-latest
+    if: vars.AIO_RUNTIME_READY == 'true' && github.event.repository.private == true && github.event.repository.name == 'aio-workspace-config' && endsWith(github.repository_owner, '-Sandbox') && github.event.pull_request.draft == false && startsWith(github.event.pull_request.head.ref, 'aio-request/')
+    runs-on: ${{ fromJSON(vars.AIO_AUTOMATION_RUNNER || '["ubuntu-latest"]') }}
     timeout-minutes: 5
     steps:
       # Trusted base only. Never checkout the pull request head, run its scripts, or expose App keys.

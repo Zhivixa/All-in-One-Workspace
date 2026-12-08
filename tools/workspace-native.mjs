@@ -192,7 +192,7 @@ export function readBoundJson(target,path,ref){const f=api("repos/"+target+"/con
 export function commitFiles(target,repo,parent,changes,message){
  const old=treeMap(target,parent.tree.sha);
  assert(branchCommit(target,repo).sha===parent.sha,"Concurrent change");
- for(const p of changes.keys())assert(p==="registry/resources.json"||p==="installed-version.json"||p.startsWith("core/")||p.startsWith("catalog/")||p.startsWith("registry/")||p.startsWith(".github/workflows/"),"Unexpected managed path");
+ for(const p of changes.keys())assert(p==="custom/runtime-settings.json"||p==="registry/resources.json"||p==="installed-version.json"||p.startsWith("core/")||p.startsWith("catalog/")||p.startsWith("registry/")||p.startsWith(".github/workflows/"),"Unexpected managed path");
  const entries=[...changes].map(([path,content])=>({path,mode:"100644",type:"blob",...(content===null?{sha:null}:{content})}));
  if(!entries.length)return parent.sha;
  const t=api("repos/"+target+"/git/trees","POST",{base_tree:parent.tree.sha,tree:entries}),after=treeMap(target,t.sha);

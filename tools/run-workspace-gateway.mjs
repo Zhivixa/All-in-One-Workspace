@@ -8,6 +8,7 @@ import {workflowExecutionGuard,requireWorkflowWrite} from "./workflow-execution-
 import {executeWorkspacePlan} from "./workspace-provisioning-executor.mjs";
 import {labelsFor} from "./canonical-policy.mjs";
 import * as n from "./workspace-native.mjs";
+import {runtimeSettings} from "./workspace-runtime-settings.mjs";
 const check=(v,m)=>{if(!v)throw Error(m)},pretty=x=>JSON.stringify(x,null,2)+"\n",same=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
 const using=(token,fn)=>{const old=process.env.GH_TOKEN;process.env.GH_TOKEN=token;try{return fn()}finally{if(old===undefined)delete process.env.GH_TOKEN;else process.env.GH_TOKEN=old}};
 const bind=r=>({id:String(r.id),nodeId:r.node_id,name:r.name});
@@ -26,6 +27,8 @@ async function main(){
  const guardStart=await workflowExecutionGuard();check(guardStart.allowed,"Execution guard: "+guardStart.reason);
  process.env.AIO_EXECUTION_DEADLINE=String(guardStart.deadline);
  const initial=readGatewayEvent(trusted);
+ const runtime=runtimeSettings(read("custom/runtime-settings.json"));
+ check(initial.gateway.securityMode===runtime.securityMode&&process.env.AIO_SECURITY_MODE===runtime.securityMode,"Security mode mismatch");
  check(initial.preview.reviewDigest===process.env.AIO_APPROVED_DIGEST,"Approval changed after validation");
  const {target,registry,gateway,actor,preview,attempt,blueprint,master,business,installedVersion}=initial,org=registry.organization,orgId=registry.organizationId,base=preview.binding.baseSha;
  const report=(event,data)=>{appendFileSync("aio-gateway-receipt.jsonl",JSON.stringify({event,data})+"\n");console.log(event+" "+JSON.stringify(data))};
@@ -46,9 +49,10 @@ async function main(){
   const ownerOnly=(r,token)=>using(token,()=>n.ownerOnlyRepository(r.full_name,actor.id));
   const guard=async()=>{await requireWorkflowWrite();verifyOwner();const x=readGatewayEvent(trusted);check(x.preview.reviewDigest===preview.reviewDigest,"Request or configuration changed");check(live("repos/"+target+"/git/ref/heads/"+encodeURIComponent(initial.repository.default_branch)).object.sha===base,"Trusted branch changed");};
   // Apply-time check of the actual environment. If the API cannot establish the policy, stop.
-  const environment=live("repos/"+target+"/environments/aio-provisioning",trusted),branches=live("repos/"+target+"/environments/aio-provisioning/deployment-branch-policies?per_page=100",trusted);
-  check(branches.total_count===1,"Incomplete or broad environment branch policy");
-  verifyProtectedEnvironment(environment,branches.branch_policies,initial.repository.default_branch);
+  if(runtime.securityMode==="enhanced"){
+   const environment=live("repos/"+target+"/environments/aio-provisioning"),branches=live("repos/"+target+"/environments/aio-provisioning/deployment-branch-policies?per_page=100");
+   check(branches.total_count===1,"Incomplete or broad environment branch policy");verifyProtectedEnvironment(environment,branches.branch_policies,initial.repository.default_branch);
+  }
   const owner=verifyOwner(),boot=live("repos/"+target),ai=live("repos/"+org+"/"+assistant.name);
   checkRepository(boot,cfg);checkRepository(ai,assistant);ownerOnly(boot,control);ownerOnly(ai,control);
   const parent=using(control,()=>n.branchCommit(target,boot));check(parent.sha===base,"Configuration revision changed");

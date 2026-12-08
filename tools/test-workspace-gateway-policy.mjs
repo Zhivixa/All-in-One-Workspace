@@ -9,8 +9,10 @@ assert.throws(()=>verifyProvisioningApp(app,[{...install,repository_selection:"s
 assert.throws(()=>verifyProvisioningApp({...app,owner:{id:999}},[install],org,appId),/identity/);
 assert.throws(()=>verifyProvisioningApp(app,[install,install],org,appId),/Exactly one/);
 const registry={organizationId:org,systemRepositories:{config:{id:"456"}}},preview={status:"PREVIEW_VERIFIED",canApply:false,reviewDigest:"a".repeat(64),binding:{actorId:"99",organizationId:org,configRepositoryId:"456",prNumber:1,baseSha:"b".repeat(40)}};
-const policy={schemaVersion:1,enabled:true,organizationId:org,configRepositoryId:"456",ownerIds:["99"],appId,environment:"aio-provisioning"};
+const policy={schemaVersion:1,enabled:true,organizationId:org,configRepositoryId:"456",ownerIds:["99"],appId,securityMode:"enhanced",environment:"aio-provisioning"};
 assert.equal(validateGatewayPolicy(policy,registry,preview),true);
+assert.equal(validateGatewayPolicy({...policy,securityMode:"standard",environment:null},registry,preview),true);
+assert.throws(()=>validateGatewayPolicy({...policy,securityMode:"standard"},registry,preview),/identity/);
 assert.throws(()=>validateGatewayPolicy({...policy,enabled:false},registry,preview),/disabled/);
 assert.throws(()=>validateGatewayPolicy({...policy,ownerIds:["98"]},registry,preview),/identity/);
 const time="2026-12-08T12:00:00.000Z",now=Date.parse(time)+1000,user={id:99,login:"owner",type:"User"},comment={id:10,user,body:"AIO APPLY "+preview.reviewDigest,created_at:time,updated_at:time},event={action:"created",issue:{number:1,state:"open",pull_request:{}},sender:user,comment};

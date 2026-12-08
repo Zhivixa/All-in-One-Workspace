@@ -1,0 +1,40 @@
+#!/usr/bin/env node
+// Owner-managed settings update. No remote login, runner installation or secret migration.
+import {createInterface} from "node:readline/promises";
+import {stdin,stdout} from "node:process";
+import * as n from "./workspace-native.mjs";
+import {runtimeSettings,askRunner,runnerVariable,verifyRegisteredRunner} from "./workspace-runtime-settings.mjs";
+const check=(v,m)=>{if(!v)throw Error(m)},pretty=x=>JSON.stringify(x,null,2)+"\n";
+async function ask(p){const r=createInterface({input:stdin,output:stdout});try{return (await r.question(p)).trim()}finally{r.close()}}
+function runners(target){const pages=JSON.parse(n.gh(["api","--hostname","github.com","--paginate","--slurp","repos/"+target+"/actions/runners?per_page=100"]));check(Array.isArray(pages)&&pages.every(p=>Array.isArray(p.runners)),"Incomplete runner inventory");return pages.flatMap(p=>p.runners)}
+function active(target){return ["queued","in_progress","waiting","pending","requested"].some(status=>n.api("repos/"+target+"/actions/runs?status="+status+"&per_page=1").total_count>0)}
+async function main(){
+ for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Use authenticated owner CLI without token overrides");
+ const [org,orgId,configId,...rest]=process.argv.slice(2);
+ check(/^[a-z0-9][a-z0-9-]{0,38}$/i.test(org??"")&&[orgId,configId].every(x=>/^[1-9][0-9]*$/.test(x??""))&&rest.length<=1&&(!rest.length||rest[0]==="--apply"),"Usage: node core/tools/run-workspace-runtime-config.mjs ORGANIZATION ORG_ID CONFIG_ID [--apply]");
+ const {actor}=n.verifyOwner(org,orgId),actorId=String(actor.id),target=org+"/aio-workspace-config",boot=n.api("repos/"+target);
+ n.verifyPrivateRepo(boot,{organization:org,organizationId:orgId},"aio-workspace-config",{id:configId});n.ownerOnlyRepository(target,actorId);
+ const parent=n.branchCommit(target,boot),registry=n.readBoundJson(target,"registry/resources.json",parent.sha);
+ check(registry.organization===org&&registry.organizationId===orgId&&registry.systemRepositories.config.id===configId&&registry.systemRepositories.config.nodeId===boot.node_id,"Installation identity mismatch");
+ const previous=runtimeSettings(n.readBoundJson(target,"custom/runtime-settings.json",parent.sha));console.log(pretty(previous));
+ if(!rest.length)return;
+ check(stdin.isTTY,"Interactive owner required");
+ const automation=await askRunner(ask,"Automation",previous.automation),cicd=await askRunner(ask,"CI/CD",previous.cicd);
+ const next=runtimeSettings({securityMode:previous.securityMode,automation,cicd});
+ console.log(pretty(next));
+ if(automation.mode==="self-hosted")verifyRegisteredRunner(runners(target),automation);
+ check(await ask("Type UPDATE "+org+"/"+orgId+" to change runner settings: ")==="UPDATE "+org+"/"+orgId,"Confirmation mismatch");
+ const guard=()=>{n.verifyOwner(org,orgId,actorId);n.ownerOnlyRepository(target,actorId);check(n.branchCommit(target,boot).sha===parent.sha,"Configuration changed");check(!active(target),"Active workflow detected; drain runs before changing routing")};
+ guard();
+ const set=(name,value)=>n.gh(["variable","set",name,"--repo",target,"--body",value]);
+ set("AIO_RUNTIME_READY","false");guard();
+ const commit=n.commitFiles(target,boot,parent,new Map([["custom/runtime-settings.json",pretty(next)]]),"Update organization runner settings");
+ check(JSON.stringify(n.readBoundJson(target,"custom/runtime-settings.json",commit))===JSON.stringify(next),"Settings readback failed");
+ set("AIO_AUTOMATION_RUNNER",runnerVariable(next.automation));
+ set("AIO_CICD_RUNNER",runnerVariable(next.cicd));
+ const vars=Object.fromEntries(JSON.parse(n.gh(["variable","list","--repo",target,"--json","name,value"])).map(v=>[v.name,v.value]));
+ check(vars.AIO_AUTOMATION_RUNNER===runnerVariable(next.automation)&&vars.AIO_CICD_RUNNER===runnerVariable(next.cicd)&&vars.AIO_RUNTIME_READY==="false","Runner variable readback failed");
+ set("AIO_RUNTIME_READY","true");
+ console.log("RUNTIME SETTINGS VERIFIED. Existing build repositories must set AIO_CICD_RUNNER separately; no runner registration or remote host change was performed.");
+}
+main().catch(e=>{console.error("STOPPED: "+e.message+"; inspect settings and readiness before retrying");process.exitCode=1});
