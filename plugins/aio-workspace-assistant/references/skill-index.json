@@ -49,21 +49,40 @@
       "testing-verification",
       "dependency-maintenance",
       "requirements-traceability",
-      "incident-management"
+      "incident-management",
+      "coding-standards",
+      "configuration-environment-management",
+      "database-design-guidelines",
+      "legacy-dotnet-framework-maintenance",
+      "logging-error-handling",
+      "performance-scalability",
+      "application-security"
     ],
     "software-architecture": [
       "software-architecture",
       "requirements-traceability",
-      "change-management"
+      "change-management",
+      "coding-standards",
+      "database-design-guidelines",
+      "configuration-environment-management",
+      "performance-scalability",
+      "application-security"
     ],
     "code-review": [
       "code-review",
-      "source-control"
+      "source-control",
+      "coding-standards",
+      "logging-error-handling",
+      "application-security",
+      "performance-scalability"
     ],
     "cicd-management": [
       "cicd-management",
       "testing-verification",
-      "change-management"
+      "change-management",
+      "legacy-dotnet-framework-maintenance",
+      "configuration-environment-management",
+      "application-security"
     ],
     "release-management": [
       "release-management",
