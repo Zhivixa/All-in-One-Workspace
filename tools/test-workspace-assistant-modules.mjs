@@ -26,3 +26,5 @@ for(const id of index.compatibilityRouters)assigned.add(id);
 for(const dir of readdirSync(new URL(root+"skills/",import.meta.url),{withFileTypes:true}))if(dir.isDirectory())assert.ok(assigned.has(dir.name),"Unrouted skill "+dir.name);
 for(const id of ["source-control","testing-verification","dependency-maintenance","change-management","incident-management","requirements-traceability"]){const s=read("skills/"+id+"/SKILL.md");assert.ok(s.includes("native permissions")&&s.includes("domain gate")||s.includes("domain execution")&&s.includes("native permissions"),id);}
 console.log("Complete module-to-skill index verified; no unrouted skill directories.");
+
+for(const name of ["quick-start.md","administrator-installation.md","user-guideline.md","installer-release-candidate.md"])assert.deepEqual(bundlePath("docs/"+name),["config","core/docs/"+name]);

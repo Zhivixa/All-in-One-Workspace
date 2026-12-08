@@ -1,3 +1,9 @@
+# Current delivery priority — generation 2
+
+Freeze the 0.3.0 source candidate and keep [release readiness](installer-release-candidate.md) as the current acceptance record. No dedicated VM is required for [Hosted/manual evaluation](quick-start.md). Defer optional execution, device distribution and Portal work; do not repeat prior successful legacy tests. Historical phase planning follows.
+
+---
+
 # Delivery plan and acceptance
 
 The owner-approved [two-phase product roadmap](product-roadmap.md) takes precedence for release scope. Phase 1 is native GitHub plus the AI Assistant, including independent company deployment and mobile operation acceptance. Phase 2 is the optional custom Portal with horizontal scaling and multi-datacenter availability. Portal development is not on the Phase 1 critical path.

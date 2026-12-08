@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 release candidate (source)
+- Configuration-only installation, optional modular Assistant, 16 domain modules with a shared skill index.
+- Standard/Enhanced secret modes and independent hosted/self-hosted runner preferences; no VM required for core setup.
+- Updated current administrator, user, runtime and operations guides; hosted/manual evaluation path.
+- Existing stable preview unchanged; fresh native acceptance, production promotion and signed stable release deferred.
+
 ## Public source preview
 - Template 0.2.0 and All-in-One Workspace Assistant 0.1.1 distributed together.
 - Generic company model, business rules, offline validation, repository roles and issue forms.

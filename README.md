@@ -1,11 +1,15 @@
-# All-in-One Workspace — generation 2 candidate
+# All-in-One Workspace — 0.3.0 release candidate
 
-Generation 2 candidate source now includes the two-repository Installer, owner-operated native provisioning executor, fixture-free App activation supporting All/Selected, registered Project routing with a scoped token and execution guard, signed managed update checking/application and owner-controlled forward-commit rollback. The previous cross-platform CI succeeded; new integration CI and live acceptance are pending. Candidate operations are intentionally limited to an approved disposable Sandbox, owner-only shared repositories and owner-authorized issue events. No role grants, direct privileged AI dispatch, Marketplace or automatic ChatGPT plugin updates are claimed. Automatic GitHub updates require verified signing-key trust, approved signed release and explicit owner opt-in; no signing key/release was published. Existing pilot and main unchanged.
+One modular, organization-owned AI Assistant for business, product/project management, software and hardware engineering, manufacturing, quality, IT and infrastructure. GitHub remains the source of truth; native access and actual tools govern execution.
 
-See [ADR-002](docs/adr-002-configuration-only-installation.md), [Installer](installer/README.md) and [Generation 2 operations](docs/generation-2-operations.md). Earlier preview content below is historical.
+| Start here | Purpose |
+| --- | --- |
+| [Quick start](docs/quick-start.md) | Hosted/manual setup without a dedicated VM |
+| [Installer](installer/README.md) | Two private system repositories, optional modules and runner settings |
+| [Modular Assistant](docs/modular-assistant.md) | 16 modules, primary and shared skills |
+| [Generation 2 operations](docs/generation-2-operations.md) | Native owner CLI, Apps, task projection and updates |
+| [Release readiness](docs/installer-release-candidate.md) | Verified results and deferred live acceptance |
 
----
+Source candidate: Template 0.3.0 / Assistant 0.3.0. Standard security is the Free-compatible design; Enhanced is optional on supported paid plans. Native write automation is Sandbox-only, not production certified. No dedicated VM is required for core installation; self-hosted execution may be configured later. No operational data is created at install. No automatic plugin distribution, signed stable update or production migration is claimed. GitHub-hosted usage remains subject to GitHub quotas.
 
-*Public source preview: Template 0.2.0 / Assistant 0.1.3. Live provisioning, native Projects automation and separate-account/device testing are not certified. This framework is not a complete ERP replacement. Public visibility is not a reuse license; license selection is pending.*
-
-[Installation and updates](docs/installation-and-updates.md) · [Technical reference](docs/technical-reference.md) · [Assistant source](plugins/aio-workspace-assistant/)
+Published baseline on main: Template 0.2.0 / Assistant 0.1.3 preview; unchanged. Public visibility is not a reuse license; license selection remains pending.
