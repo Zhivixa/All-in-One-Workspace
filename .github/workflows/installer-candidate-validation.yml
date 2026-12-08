@@ -58,6 +58,10 @@ jobs:
           node --check tools/run-workspace-request-preview.mjs
       - name: Generation 2 native executor contract
         run: node tools/test-workspace-provisioning-executor.mjs
+      - name: Explicit owner pilot and acceptance contract
+        run: |
+          node tools/test-workspace-owner-pilot.mjs
+          node --check tools/run-workspace-acceptance.mjs
       - name: Generation 2 canonical routing
         run: node tools/test-workspace-sync-policy.mjs
       - name: Signed managed update tests
