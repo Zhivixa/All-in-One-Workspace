@@ -32,6 +32,12 @@ jobs:
           persist-credentials: false
       - name: Check Node version and syntax
         run: node --check installer/bootstrap.mjs
+      - name: Configuration-only bootstrap policy
+        run: node installer/test-configuration-bootstrap.mjs
+      - name: Automatic allocation and update planning
+        run: node tools/test-workspace-configuration.mjs
+      - name: Update checker syntax
+        run: node --check tools/run-system-update-check.mjs
       - name: Bootstrap policy tests
         run: node installer/test-bootstrap.mjs
       - name: Deployment policy and source tests

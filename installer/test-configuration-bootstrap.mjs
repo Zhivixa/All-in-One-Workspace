@@ -10,4 +10,6 @@ assert.deepEqual(bundlePath("plugins/aio-workspace-assistant/skills/workflow-man
 assert.equal(bundlePath("examples/company.example.json"),null);
 assert.equal(bundlePath(".agents/plugins/marketplace.json"),null);
 assert.equal(bundlePath("tools/activate-sandbox-project-sync.mjs"),null);
+assert.deepEqual(bundlePath("starter/system/aio-system-update-check.yml"),["both",".github/workflows/aio-system-update-check.yml"]);
+assert.deepEqual(bundlePath("tools/workspace-update-plan.mjs"),["both","core/tools/workspace-update-plan.mjs"]);
 console.log("Configuration bootstrap policy tests passed: two private repositories, no legacy fixture, no adoption, no marketplace.");

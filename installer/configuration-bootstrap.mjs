@@ -6,7 +6,7 @@ import {createInterface} from "node:readline/promises";
 import {stdin,stdout} from "node:process";
 import {pathToFileURL} from "node:url";
 const SOURCE="Zhivixa/All-in-One-Workspace",SOURCE_ID="1487068031";
-const PIN="dc5570a25b0141bd7e50222a81981f83dcd520e1";
+const PIN="a579fb97e5591d1503e7e891223312790ca73432";
 const NAMES={config:"aio-workspace-config",assistant:"aio-workspace-ai-assistant"};
 const check=(v,m)=>{if(!v)throw Error(m)};
 const id=x=>/^[1-9][0-9]*$/.test(String(x??""));
@@ -71,9 +71,9 @@ function install(r,files){
 export function bundlePath(path){
  const prefix="plugins/aio-workspace-assistant/";
  if(path.startsWith(prefix))return ["assistant","core/"+path.slice(prefix.length)];
- if(/^config\/[^/]+\.json$/.test(path)||path.startsWith("starter/")||["release.json","docs/adr-002-configuration-only-installation.md","tools/issue-policy.mjs","tools/canonical-policy.mjs","tools/workflow-execution-guard.mjs","tools/workspace-provisioning-plan.mjs","tools/workspace-update-plan.mjs","tools/test-workspace-configuration.mjs"].includes(path))return ["config","core/"+path];
- if(path==="tools/run-system-update-check.mjs")return ["both","core/tools/run-system-update-check.mjs"];
+ if(["tools/run-system-update-check.mjs","tools/workspace-update-plan.mjs"].includes(path))return ["both","core/"+path];
  if(path==="starter/system/aio-system-update-check.yml")return ["both",".github/workflows/aio-system-update-check.yml"];
+ if(/^config\/[^/]+\.json$/.test(path)||path.startsWith("starter/")||["release.json","docs/adr-002-configuration-only-installation.md","tools/issue-policy.mjs","tools/canonical-policy.mjs","tools/workflow-execution-guard.mjs","tools/workspace-provisioning-plan.mjs","tools/workspace-update-plan.mjs","tools/test-workspace-configuration.mjs"].includes(path))return ["config","core/"+path];
  return null;
 }
 function bundles(){
