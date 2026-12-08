@@ -8,7 +8,7 @@ permissions:
 jobs:
   build:
     # Never assign an automation runner or run untrusted PRs on a persistent self-hosted machine.
-    runs-on: ${{ fromJSON((github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && '["ubuntu-latest"]') || vars.AIO_CICD_RUNNER || '["ubuntu-latest"]') }}
+    runs-on: ${{ fromJSON(((github.event_name == 'pull_request' || github.ref_name != github.event.repository.default_branch) && '["ubuntu-latest"]') || vars.AIO_CICD_RUNNER || '["ubuntu-latest"]') }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd

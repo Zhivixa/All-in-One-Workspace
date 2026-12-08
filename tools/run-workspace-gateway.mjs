@@ -50,7 +50,7 @@ async function main(){
   const guard=async()=>{await requireWorkflowWrite();verifyOwner();const x=readGatewayEvent(trusted);check(x.preview.reviewDigest===preview.reviewDigest,"Request or configuration changed");check(live("repos/"+target+"/git/ref/heads/"+encodeURIComponent(initial.repository.default_branch)).object.sha===base,"Trusted branch changed");};
   // Apply-time check of the actual environment. If the API cannot establish the policy, stop.
   if(runtime.securityMode==="enhanced"){
-   const environment=live("repos/"+target+"/environments/aio-provisioning"),branches=live("repos/"+target+"/environments/aio-provisioning/deployment-branch-policies?per_page=100");
+   const environment=live("repos/"+target+"/environments/aio-provisioning",trusted),branches=live("repos/"+target+"/environments/aio-provisioning/deployment-branch-policies?per_page=100",trusted);
    check(branches.total_count===1,"Incomplete or broad environment branch policy");verifyProtectedEnvironment(environment,branches.branch_policies,initial.repository.default_branch);
   }
   const owner=verifyOwner(),boot=live("repos/"+target),ai=live("repos/"+org+"/"+assistant.name);

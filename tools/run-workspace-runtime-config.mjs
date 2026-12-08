@@ -47,6 +47,7 @@ async function main(){
  const vars=Object.fromEntries(JSON.parse(n.gh(["variable","list","--repo",target,"--json","name,value"])).map(v=>[v.name,v.value]));
  check(vars.AIO_AUTOMATION_RUNNER===runnerVariable(next.automation)&&vars.AIO_CICD_RUNNER===runnerVariable(next.cicd)&&vars.AIO_RUNTIME_READY==="false","Runner variable readback failed");
  set("AIO_RUNTIME_READY","true");
+ check(JSON.parse(n.gh(["variable","list","--repo",target,"--json","name,value"])).some(v=>v.name==="AIO_RUNTIME_READY"&&v.value==="true"),"Readiness readback failed");
  console.log("RUNTIME SETTINGS VERIFIED. Existing build repositories must set AIO_CICD_RUNNER separately; no runner registration or remote host change was performed.");
 }
 main().catch(e=>{console.error("STOPPED: "+e.message+"; inspect settings and readiness before retrying");process.exitCode=1});

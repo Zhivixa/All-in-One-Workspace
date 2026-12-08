@@ -10,7 +10,7 @@ export function runnerSettings(mode="hosted",label="",host=""){
 }
 export function runtimeSettings({securityMode="standard",automation=runnerSettings(),cicd=runnerSettings()}={}){
  check(["standard","enhanced"].includes(securityMode),"Invalid security mode");
- const validate=r=>{check(r&&Array.isArray(r.labels),"Missing runner settings");const rebuilt=runnerSettings(r.mode,r.mode==="self-hosted"?r.labels[2]:"",r.hostReference);check(JSON.stringify(rebuilt.labels)===JSON.stringify(r.labels),"Noncanonical runner labels");return rebuilt};
+ const validate=r=>{check(r&&Array.isArray(r.labels)&&typeof r.hostReference==="string","Missing runner settings");const rebuilt=runnerSettings(r.mode,r.mode==="self-hosted"?r.labels[2]:"",r.hostReference);check(JSON.stringify(rebuilt.labels)===JSON.stringify(r.labels),"Noncanonical runner labels");return rebuilt};
  automation=validate(automation);cicd=validate(cicd);
  if(automation.mode==="self-hosted"&&cicd.mode==="self-hosted"){check(automation.labels[2]!==cicd.labels[2],"Automation and CI/CD must have separate labels");check(!automation.hostReference||!cicd.hostReference||automation.hostReference.toLowerCase()!==cicd.hostReference.toLowerCase(),"Automation and CI/CD must have separate hosts")}
  return {schemaVersion:1,securityMode,automation,cicd};
