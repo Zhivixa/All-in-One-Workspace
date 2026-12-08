@@ -1,3 +1,11 @@
+# All-in-One Workspace — generation 2 candidate
+
+Generation 2 candidate: the default launchers now target configuration-only installation. The new source bundle creates exactly two private system repositories, no operational resources, and an empty registry. Automatic dedicated/shared allocation and universal product planning are implemented as pure plans. The organization-owned Assistant package is copied into its own repository. Daily read-only release detection and update-policy decisions are implemented; secure apply/rollback and native generic provisioning, App activation/routing and migration remain pending. Marketplace and automatic installed-plugin/device synchronization are excluded. No current Sandbox resources, existing App, installed plugin or main branch were changed. CI and live generation 2 installation are not yet verified.
+
+See [ADR-002](docs/adr-002-configuration-only-installation.md) and [Installer README](installer/README.md) for current candidate scope. The prior preview below is historical.
+
+---
+
 # All-in-One Workspace
 
 ### One connected workspace, powered by GitHub and assisted by AI

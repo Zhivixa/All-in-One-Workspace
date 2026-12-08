@@ -1,3 +1,11 @@
+# Generation 2 candidate notice
+
+Generation 2 candidate: the default launchers now target configuration-only installation. The new source bundle creates exactly two private system repositories, no operational resources, and an empty registry. Automatic dedicated/shared allocation and universal product planning are implemented as pure plans. The organization-owned Assistant package is copied into its own repository. Daily read-only release detection and update-policy decisions are implemented; secure apply/rollback and native generic provisioning, App activation/routing and migration remain pending. Marketplace and automatic installed-plugin/device synchronization are excluded. No current Sandbox resources, existing App, installed plugin or main branch were changed. CI and live generation 2 installation are not yet verified.
+
+Use the [new Installer README](../installer/README.md). The earlier commands and screenshots below are historical and must not be used for a new installation or automatic migration.
+
+---
+
 # Administrator Installation Guide
 
 **Version:** Template 0.2.0 / Assistant 0.1.3 — Preview

@@ -1,8 +1,8 @@
 # Project state and resumption guide
 
-Last reviewed: 2026-12-07
+Last reviewed: 2026-12-08
 Current delivery phase: Phase 1 — Native GitHub and AI Assistant
-Current published release: Template 0.2.0 / Assistant 0.1.3 preview; candidate Assistant 0.1.4 private pilot
+Current published release: Template 0.2.0 / Assistant 0.1.3 preview; previous Assistant 0.1.4 private pilot; generation 2 candidate Template 0.3.0 / Assistant 0.2.0
 Active development branch: installer-finalization
 Release status: not production-certified
 
@@ -34,11 +34,9 @@ Approved = agreed requirement; Implemented = source exists; Verified = explicit 
 
 ## Current next action
 
-Fresh Windows deployment in the cleared disposable organization verified the current guarded template pin, 10 repositories, 4 teams, 8 Projects and terminal bootstrap validation. New private App manifest registration succeeded; initial installation verification stopped on the previous exact-selected-only restriction. The owner resumed with the existing registered App and corrected access, without redeploying resources. Independent job log verification confirms AUTHORIZED and VERIFIED with MEMBERSHIP_ADDED, STATUS_UPDATED and PRODUCT_UPDATED. Do not repeat these accepted deployment/registration/reconciliation tests. Scheduled event, independent roles, Installer Reset/redeploy and final promotion remain separate gates.
+Generation 2 candidate: the default launchers now target configuration-only installation. The new source bundle creates exactly two private system repositories, no operational resources, and an empty registry. Automatic dedicated/shared allocation and universal product planning are implemented as pure plans. The organization-owned Assistant package is copied into its own repository. Daily read-only release detection and update-policy decisions are implemented; secure apply/rollback and native generic provisioning, App activation/routing and migration remain pending. Marketplace and automatic installed-plugin/device synchronization are excluded. No current Sandbox resources, existing App, installed plugin or main branch were changed. CI and live generation 2 installation are not yet verified.
 
-Owner-approved installation scope correction: accept either all or selected repository installation modes on the exact organization with unchanged App permissions. Explicitly request a verification token using registry-bound repository IDs and verify exactly those repositories, then revoke it. Existing runtime workflow token scoping and per-issue/project grants remain unchanged. This does not enable arbitrary product synchronization or broaden the existing installed App automatically. All-repository installation allows the App key to mint broader tokens; protect the private key and restricted bootstrap writer boundary. Candidate native CI and live all-repository acceptance remain pending.
-
-Wait for the owner's next requested change; preserve the current active Sandbox and do not repeat prior successful steps.
+Review [ADR-002](adr-002-configuration-only-installation.md). The previous fresh Windows installation and scoped App reconciliation were verified; retain that evidence and do not repeat it. The current Sandbox remains the previous-generation pilot. Next: complete and verify owner-operated generic provisioning with project membership routing and actual repository access checks, register an App without a synthetic fixture, validate update apply/rollback, then perform a new-generation acceptance run only on an approved target. Do not merge or publish the candidate.
 
 ### Historical guard upgrade checkpoint (superseded)
 
