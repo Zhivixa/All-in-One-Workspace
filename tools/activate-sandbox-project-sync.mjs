@@ -47,7 +47,12 @@ async function main(){
  const now=Math.floor(Date.now()/1000),msg=b64({alg:"RS256",typ:"JWT"})+"."+b64({iat:now-60,exp:now+480,iss:clientId});
  const signer=createSign("RSA-SHA256");signer.update(msg);signer.end();const jwt=msg+"."+signer.sign(pem,"base64url");
  const app=await request("/app",jwt);
- check(String(app.owner?.id)===orgId&&app.public===false&&exactPermissions(app.permissions),"App must be private, owned by this sandbox, with only the specified permissions");
+ check(String(app.owner?.id)===orgId,"App owner mismatch: expected "+org+", received "+(app.owner?.login??"unknown"));
+ check(app.public===false,"App is not private: open Advanced and make it private");
+ if(!exactPermissions(app.permissions)){
+  const actual=app.permissions??{},missing=Object.entries(expectedPermissions).filter(([k,v])=>actual[k]!==v).map(([k,v])=>k+": expected "+v+", received "+(actual[k]??"missing")),extra=Object.entries(actual).filter(([k])=>!Object.hasOwn(expectedPermissions,k)).map(([k,v])=>k+": unexpected "+v);
+  throw Error("App permission mismatch: "+[...missing,...extra].join("; "));
+ }
  const installs=await request("/app/installations?per_page=100",jwt);
  check(Array.isArray(installs)&&installs.length===1&&String(installs[0].account?.id)===orgId&&installs[0].repository_selection==="selected"&&!installs[0].suspended_at&&exactPermissions(installs[0].permissions),"App installation scope or permissions mismatch");
  const token=await request("/app/installations/"+installs[0].id+"/access_tokens",jwt,"POST");
