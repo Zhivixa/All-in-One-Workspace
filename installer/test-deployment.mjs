@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {parseArgs,companyPlan,bindCheck,desiredLabels,workItemAudit,validateDeploymentAssets,verifyProjectSchema,buildResetPlan,isDisposableResetTarget,resetTeamMembersAllowed} from "./bootstrap.mjs";
+import {parseArgs,companyPlan,bindCheck,desiredLabels,workItemAudit,validateDeploymentAssets,verifyProjectSchema,buildResetPlan,isDisposableResetTarget,resetTeamMembersAllowed,resetProductExtension,resetFixtureProjectItems} from "./bootstrap.mjs";
 const args=["--organization","example-company","--organization-id","123"];
 const o=parseArgs(args);
 const master={templateVersion:"0.2.0",workflows:[{key:"software",stages:["To Do","Done"],terminal:"Done"}],types:[{name:"Bug",template:"bug-report"},{name:"Milestone",template:null}]};
@@ -75,5 +75,33 @@ tests.push(
  ["same ID with different login blocked",()=>assert.equal(resetTeamMembersAllowed([{id:123,login:"other"}],owner,true),false)],
  ["owner plus other member blocked",()=>assert.equal(resetTeamMembersAllowed([{id:123,login:"example-owner"},{id:999,login:"other"}],owner,true),false)],
  ["unverified owner blocked",()=>assert.equal(resetTeamMembersAllowed([{id:123,login:"example-owner"}],{login:"example-owner"},true),false)]
+);
+
+const baseProductCompany={templateVersion:"0.2.0",repositories:[{key:"company-config",role:"company-config"},{key:"software",name:"software",role:"software"}],projects:[{key:"software",title:"Software",repositoryKeys:["software"]}],products:[]};
+const baseProductRegistry={schemaVersion:1,organizationId:"123",bootstrapId:"456",sourceCommit:ro.sourceCommit,prefix:"aio-poc-",repositories:{software:{id:"789",nodeId:"R1",name:"aio-poc-software",role:"software"}},projects:{software:{id:"P1",title:"aio-poc-Software",repositoryNodeIds:["R1"]}},teams:{}};
+const synthetic={key:"aio-ac-010-test",status:"active",description:"Synthetic acceptance fixture.",resources:{"software-development":{repositories:{software:"aio-ac-010-test-software"},projects:{software:"aio-ac-010-test-software"}}}};
+const extKey="aio-ac-010-test-software";
+const overlay={schemaVersion:1,organizationId:"123",bootstrapId:"456",sourceCommit:ro.sourceCommit,baseRegistrySha:"base-sha",company:structuredClone(baseProductCompany),registry:structuredClone(baseProductRegistry),records:{[synthetic.key]:synthetic}};
+overlay.company.products.push(synthetic);
+overlay.company.repositories.push({key:extKey,name:extKey,role:"software"});
+overlay.company.projects.push({key:extKey,title:extKey,profile:"software",repositoryKeys:[extKey]});
+overlay.registry.repositories[extKey]={id:"790",nodeId:"R2",name:"aio-poc-"+extKey,role:"software"};
+overlay.registry.projects[extKey]={id:"P2",title:"aio-poc-"+extKey,repositoryNodeIds:["R2"]};
+const extension=x=>resetProductExtension(baseProductCompany,x,baseProductRegistry,"base-sha");
+const issueFixtures=[{nodeId:"I1",repositoryNodeId:"R1"}];
+const sampleItem={id:"ITEM1",projectId:"P1",contentType:"Issue",contentId:"I1",repositoryNodeId:"R1",archived:false};
+tests.push(
+ ["verified synthetic product extension accepted",()=>assert.equal(extension(overlay).registry.repositories[extKey].id,"790")],
+ ["wrong overlay receipt rejected",()=>assert.throws(()=>extension({...overlay,baseRegistrySha:"wrong"}))],
+ ["base repository drift rejected",()=>{const x=structuredClone(overlay);x.registry.repositories.software.id="999";assert.throws(()=>extension(x))}],
+ ["non-synthetic product rejected",()=>{const x=structuredClone(overlay);x.company.products[0].description="Real product";assert.throws(()=>extension(x))}],
+ ["unbound product resource rejected",()=>{const x=structuredClone(overlay);x.company.products[0].resources={};x.records[synthetic.key]=x.company.products[0];assert.throws(()=>extension(x))}],
+ ["unbound Project link rejected",()=>{const x=structuredClone(overlay);x.registry.projects[extKey].repositoryNodeIds=["R9"];assert.throws(()=>extension(x))}],
+ ["verified synthetic Project item allowed",()=>assert.equal(resetFixtureProjectItems([sampleItem],issueFixtures,"P1"),true)],
+ ["draft item denied",()=>assert.equal(resetFixtureProjectItems([{...sampleItem,contentType:"DraftIssue"}],issueFixtures,"P1"),false)],
+ ["wrong repository denied",()=>assert.equal(resetFixtureProjectItems([{...sampleItem,repositoryNodeId:"R2"}],issueFixtures,"P1"),false)],
+ ["unknown issue denied",()=>assert.equal(resetFixtureProjectItems([{...sampleItem,contentId:"I2"}],issueFixtures,"P1"),false)],
+ ["archived item denied",()=>assert.equal(resetFixtureProjectItems([{...sampleItem,archived:true}],issueFixtures,"P1"),false)],
+ ["duplicate Project items rejected",()=>assert.throws(()=>resetFixtureProjectItems([sampleItem,sampleItem],issueFixtures,"P1"))]
 );
 for(const [name,run] of tests){run();console.log("PASS "+name)}console.log(tests.length+" deployment checks passed");
