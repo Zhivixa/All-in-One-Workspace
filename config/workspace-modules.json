@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "core": [
+    {
+      "id": "business-management",
+      "name": "Business Management"
+    },
+    {
+      "id": "product-management",
+      "name": "Product Management"
+    },
+    {
+      "id": "project-management",
+      "name": "Project Management"
+    },
+    {
+      "id": "documentation-management",
+      "name": "Documentation Management"
+    },
+    {
+      "id": "system-administration",
+      "name": "System Administration"
+    }
+  ],
+  "optional": [
+    {
+      "id": "customer-support",
+      "name": "Customer Support",
+      "requires": []
+    },
+    {
+      "id": "software-engineering",
+      "name": "Software Engineering",
+      "requires": []
+    },
+    {
+      "id": "software-architecture",
+      "name": "Software Architecture",
+      "requires": [
+        "software-engineering"
+      ]
+    },
+    {
+      "id": "code-review",
+      "name": "Code Review",
+      "requires": [
+        "software-engineering"
+      ]
+    },
+    {
+      "id": "cicd-management",
+      "name": "CI/CD Management",
+      "requires": [
+        "software-engineering"
+      ]
+    },
+    {
+      "id": "release-management",
+      "name": "Release Management",
+      "requires": []
+    },
+    {
+      "id": "hardware-engineering",
+      "name": "Hardware Engineering",
+      "requires": []
+    },
+    {
+      "id": "manufacturing-management",
+      "name": "Manufacturing Management",
+      "requires": []
+    },
+    {
+      "id": "quality-management",
+      "name": "Quality Management",
+      "requires": []
+    },
+    {
+      "id": "infrastructure-management",
+      "name": "Infrastructure Management",
+      "requires": []
+    },
+    {
+      "id": "it-management",
+      "name": "IT Management",
+      "requires": []
+    }
+  ],
+  "authorization": "native-github-permissions-and-approved-operation-routes",
+  "disabledBehavior": "no module-specific operations; no deletion or permission changes",
+  "defaultOptional": []
+}

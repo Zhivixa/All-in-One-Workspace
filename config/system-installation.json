@@ -47,7 +47,10 @@
     "distribution": "organization-owned-source",
     "marketplaceSynchronization": false,
     "deviceUpdate": "deferred",
-    "ordinaryUsersRequireExtraCredentials": false
+    "ordinaryUsersRequireExtraCredentials": false,
+    "moduleCatalog": "core/config/workspace-modules.json",
+    "moduleSettings": "custom/runtime-settings.json",
+    "optionalModulesDefault": "disabled"
   },
   "runtime": {
     "minimumGitHubPlan": "free",
@@ -67,6 +70,8 @@
     "cicdRunnerVariable": "AIO_CICD_RUNNER",
     "readyVariable": "AIO_RUNTIME_READY",
     "hostReferencePurpose": "inventory-only",
-    "automaticRunnerRegistration": false
+    "automaticRunnerRegistration": false,
+    "schemaVersion": 2,
+    "cicdRequiresModule": "cicd-management"
   }
 }

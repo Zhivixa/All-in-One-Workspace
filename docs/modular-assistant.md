@@ -1,0 +1,26 @@
+# Unified modular Assistant
+
+One organization-owned Assistant, one shared registry and independent domain skills. Core modules are always available; optional modules are selected during installation or with the owner runtime configuration command. CI/CD requires Software Engineering, as do Software Architecture and Code Review. Hardware, manufacturing, quality, IT, infrastructure, customer support and release management can be selected independently. No separate Assistant, extra operational repositories, or role grants are created.
+
+| Module | Scope |
+| --- | --- |
+| Business Management | Core |
+| Product Management | Core |
+| Project Management | Core |
+| Documentation Management | Core |
+| System Administration | Core |
+| Customer Support | Optional |
+| Software Engineering | Optional |
+| Software Architecture | Optional; requires software-engineering |
+| Code Review | Optional; requires software-engineering |
+| CI/CD Management | Optional; requires software-engineering |
+| Release Management | Optional |
+| Hardware Engineering | Optional |
+| Manufacturing Management | Optional |
+| Quality Management | Optional |
+| Infrastructure Management | Optional |
+| IT Management | Optional |
+
+Skills read the installed `custom/runtime-settings.json` and `core/config/workspace-modules.json` before routing. Configuration is a feature preference, not an authorization mechanism. GitHub permissions and reviewed fixed operation routes enforce actual access. Missing or incompatible settings deny optional execution. Existing external Actions and access are not revoked by disabling a module. Only trusted, independently scoped Automation runners may handle administrative jobs. Build jobs use a separate runner; no shared keys or arbitrary shell relay. Code editing, CI logs and issue/PR operations depend on the connected GitHub tools. Build dispatch, release, deployment, remote administration and native CAD/EDA work require separately available approved tools; no such capability is implied by a skill. Native UI or owner-approved existing routes are the fallback.
+
+Delivery order: finish core installation and sandbox acceptance first; progressively verify optional engineering integrations. Marketplace and device synchronization remain deferred.

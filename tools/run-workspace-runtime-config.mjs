@@ -3,7 +3,7 @@
 import {createInterface} from "node:readline/promises";
 import {stdin,stdout} from "node:process";
 import * as n from "./workspace-native.mjs";
-import {runtimeSettings,askRunner,runnerVariable,verifyRegisteredRunner} from "./workspace-runtime-settings.mjs";
+import {runtimeSettings,askRunner,askModules,moduleEnabled,runnerVariable,verifyRegisteredRunner} from "./workspace-runtime-settings.mjs";
 const check=(v,m)=>{if(!v)throw Error(m)},pretty=x=>JSON.stringify(x,null,2)+"\n";
 async function ask(p){const r=createInterface({input:stdin,output:stdout});try{return (await r.question(p)).trim()}finally{r.close()}}
 function runners(target){const pages=JSON.parse(n.gh(["api","--hostname","github.com","--paginate","--slurp","repos/"+target+"/actions/runners?per_page=100"]));check(Array.isArray(pages)&&pages.every(p=>Array.isArray(p.runners)),"Incomplete runner inventory");return pages.flatMap(p=>p.runners)}
@@ -19,6 +19,7 @@ async function main(){
  check(registry.organization===org&&registry.organizationId===orgId&&registry.systemRepositories.config.id===configId&&registry.systemRepositories.config.nodeId===boot.node_id,"Installation identity mismatch");
  const previous=runtimeSettings(n.readBoundJson(target,"custom/runtime-settings.json",parent.sha));console.log(pretty(previous));
  if(buildKey){
+  check(moduleEnabled(previous,"cicd-management"),"CI/CD module disabled; enable it first");
   check(Object.hasOwn(registry.repositories,buildKey),"Build repository must already be registered");const bound=registry.repositories[buildKey],r=n.api("repos/"+org+"/"+bound.name);
   n.verifyPrivateRepo(r,{organization:org,organizationId:orgId},bound.name,bound);check(r.node_id===bound.nodeId,"Build repository identity mismatch");
   check(![registry.systemRepositories.config.id,registry.systemRepositories.assistant.id].includes(String(r.id)),"System repository cannot receive build-runner configuration");
@@ -31,11 +32,12 @@ async function main(){
  }
  if(!apply)return;
  check(stdin.isTTY,"Interactive owner required");
- const automation=await askRunner(ask,"Automation",previous.automation),cicd=await askRunner(ask,"CI/CD",previous.cicd);
- const next=runtimeSettings({securityMode:previous.securityMode,automation,cicd});
+ const modules=await askModules(ask,previous.modules);
+ const automation=await askRunner(ask,"Automation",previous.automation),cicd=modules.includes("cicd-management")?await askRunner(ask,"CI/CD",previous.cicd):null;
+ const next=runtimeSettings({securityMode:previous.securityMode,automation,cicd,modules});
  console.log(pretty(next));
  if(automation.mode==="self-hosted")verifyRegisteredRunner(runners(target),automation);
- check(await ask("Type UPDATE "+org+"/"+orgId+" to change runner settings: ")==="UPDATE "+org+"/"+orgId,"Confirmation mismatch");
+ check(await ask("Type UPDATE "+org+"/"+orgId+" to change modules and runner settings: ")==="UPDATE "+org+"/"+orgId,"Confirmation mismatch");
  const guard=()=>{n.verifyOwner(org,orgId,actorId);n.ownerOnlyRepository(target,actorId);check(n.branchCommit(target,boot).sha===parent.sha,"Configuration changed");check(!active(target),"Active workflow detected; drain runs before changing routing")};
  guard();
  const set=(name,value)=>n.gh(["variable","set",name,"--repo",target,"--body",value]);
@@ -48,6 +50,6 @@ async function main(){
  check(vars.AIO_AUTOMATION_RUNNER===runnerVariable(next.automation)&&vars.AIO_CICD_RUNNER===runnerVariable(next.cicd)&&vars.AIO_RUNTIME_READY==="false","Runner variable readback failed");
  set("AIO_RUNTIME_READY","true");
  check(JSON.parse(n.gh(["variable","list","--repo",target,"--json","name,value"])).some(v=>v.name==="AIO_RUNTIME_READY"&&v.value==="true"),"Readiness readback failed");
- console.log("RUNTIME SETTINGS VERIFIED. Existing build repositories must set AIO_CICD_RUNNER separately; no runner registration or remote host change was performed.");
+ console.log("RUNTIME SETTINGS VERIFIED. Existing build repositories are not changed or disabled automatically. Apply CI/CD preference separately if enabled; no runner registration or remote host change was performed.");
 }
 main().catch(e=>{console.error("STOPPED: "+e.message+"; inspect settings and readiness before retrying");process.exitCode=1});
