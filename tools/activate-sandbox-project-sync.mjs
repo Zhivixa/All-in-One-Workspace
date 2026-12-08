@@ -5,14 +5,15 @@ import {readFileSync} from "node:fs";
 import {createSign} from "node:crypto";
 import {createInterface} from "node:readline/promises";
 import {stdin,stdout} from "node:process";
+import {pathToFileURL} from "node:url";
 const check=(ok,msg)=>{if(!ok)throw Error(msg)};
-const [org,orgId,bootId]=process.argv.slice(2),target=org+"/company-config";
+
 const path="config/deployment/project-sync.json";
 
 function gh(args,input){const r=spawnSync("gh",args,{encoding:"utf8",input,timeout:60000,maxBuffer:8*1024*1024,windowsHide:true,env:{...process.env,GH_HOST:"github.com"}});check(!r.error&&r.status===0,"GitHub CLI operation failed: "+args.slice(0,2).join(" ")+"; inspect current state before retry");return r.stdout}
 const api=p=>JSON.parse(gh(["api","--hostname","github.com","--method","GET",p]));
 const pages=p=>{const x=JSON.parse(gh(["api","--hostname","github.com","--paginate","--slurp",p]));check(Array.isArray(x)&&x.every(Array.isArray),"Incomplete collaborator inventory");return x.flat()};
-const readConfig=()=>{const f=api("repos/"+target+"/contents/"+path+"?ref=main");check(f.encoding==="base64","Invalid config");return {sha:f.sha,value:JSON.parse(Buffer.from(f.content,"base64").toString("utf8"))}};
+
 const b64=x=>Buffer.from(JSON.stringify(x)).toString("base64url");
 const expectedPermissions={contents:"read",issues:"read",metadata:"read",organization_projects:"write"};
 const exactPermissions=p=>p&&Object.entries(expectedPermissions).every(([k,v])=>p[k]===v)&&Object.entries(p).every(([k,v])=>expectedPermissions[k]===v);
@@ -21,9 +22,11 @@ async function request(endpoint,token,method="GET"){
  check(r.ok,"GitHub App verification failed: "+method+" "+endpoint+" (HTTP "+r.status+")");
  return r.status===204?null:await r.json();
 }
-async function main(){
+export async function activateSync({org,orgId,bootId,registerApp,openBrowser}){
+ const target=org+"/company-config";
+ const readConfig=()=>{const f=api("repos/"+target+"/contents/"+path+"?ref=main");check(f.encoding==="base64","Invalid config");return {sha:f.sha,value:JSON.parse(Buffer.from(f.content,"base64").toString("utf8"))}};
  check(Number(process.versions.node.split(".")[0])>=20&&stdin.isTTY,"Node 20+ and interactive terminal required");
- check(process.argv.length===5&&/^[a-z0-9][a-z0-9-]*-sandbox$/i.test(org??"")&&[orgId,bootId].every(x=>/^[1-9][0-9]*$/.test(x)),"Provide a registered disposable sandbox organization and exact IDs");
+ check(/^[a-z0-9][a-z0-9-]*-sandbox$/i.test(org??"")&&[orgId,bootId].every(x=>/^[1-9][0-9]*$/.test(x)),"Provide a registered disposable sandbox organization and exact IDs");
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Use existing interactive gh login without token/debug overrides");
  const user=api("user"),member=api("user/memberships/orgs/"+org),boot=api("repos/"+target);
  check(String(boot.id)===bootId&&String(boot.owner.id)===orgId&&boot.private===true&&boot.default_branch==="main"&&boot.permissions?.admin===true&&String(member.organization?.id)===orgId&&member.state==="active"&&member.role==="admin"&&String(member.user?.id)===String(user.id),"Wrong organization, bootstrap or authenticated owner");
@@ -36,14 +39,52 @@ async function main(){
  check(bound&&project&&/^aio-poc-[a-z0-9-]+$/.test(bound.name)&&project.repositoryNodeIds.includes(bound.nodeId)&&JSON.stringify(expectedGrant.actorIds)===JSON.stringify([String(user.id)])&&/^[1-9][0-9]*$/.test(expectedGrant.issueId)&&/^[1-9][0-9]*$/.test(expectedGrant.issueNumber),"Owner-only registered fixture grant required");
  const source=api("repos/"+org+"/"+bound.name),issue=api("repos/"+org+"/"+bound.name+"/issues/"+expectedGrant.issueNumber);
  check(String(source.id)===bound.id&&source.node_id===bound.nodeId&&String(source.owner.id)===orgId&&source.private===true&&String(issue.id)===expectedGrant.issueId&&/^\[AIO-AC-[0-9]+\]/.test(issue.title??"")&&/^Synthetic acceptance fixture/.test(issue.body??""),"Fixture identity mismatch");
- const repositories=["company-config",bound.name],expectedIds=[bootId,bound.id];
+ // Verify every linked repository is visible to the installation token; otherwise the runner cannot verify the full native link set.
+ const links=project.repositoryNodeIds;
+ check(Array.isArray(links)&&links.length>0&&links.length<=20&&new Set(links).size===links.length,"Invalid Project link receipt");
+ const linked=links.map(node=>{const matches=Object.values(registry.repositories).filter(r=>r.nodeId===node);check(matches.length===1,"Unregistered linked repository");const r=matches[0];check(/^aio-poc-[a-z0-9-]+$/.test(r.name),"Unexpected linked repository name");const live=api("repos/"+org+"/"+r.name);check(String(live.id)===r.id&&live.node_id===r.nodeId&&String(live.owner.id)===orgId&&live.private===true,"Linked repository identity mismatch");return r});
+ const repositories=["company-config",...linked.map(r=>r.name)],expectedIds=[bootId,...linked.map(r=>r.id)];
+ const desiredScope=repositories.join(",");
  const vars=()=>Object.fromEntries(JSON.parse(gh(["variable","list","--repo",target,"--json","name,value"])).map(v=>[v.name,v.value]));
- const v=vars();check(v.AIO_PROJECT_SYNC_ENABLED!=="true","Synchronization is already enabled; inspect Actions instead of repeating activation");
- check(!v.AIO_SYNC_REPOSITORIES||v.AIO_SYNC_REPOSITORIES===repositories.join(","),"Existing repository scope differs");
- const rl=createInterface({input:stdin,output:stdout});let clientId,pemPath;
- try{clientId=(await rl.question("GitHub App Client ID: ")).trim();pemPath=(await rl.question("Path to downloaded App private-key PEM file: ")).trim().replace(/^"(.*)"$/,"$1")}finally{rl.close()}
- check(/^[a-zA-Z0-9]+$/.test(clientId)&&(!v.AIO_SYNC_APP_CLIENT_ID||v.AIO_SYNC_APP_CLIENT_ID===clientId),"Invalid or conflicting Client ID");
- const pem=readFileSync(pemPath,"utf8");check(pem.includes("PRIVATE KEY-----"),"Not a private-key PEM");
+ const v=vars();
+ const set=(name,value)=>gh(["variable","set",name,"--repo",target,"--body",value]);
+ const ask=async prompt=>{const rl=createInterface({input:stdin,output:stdout});try{return (await rl.question(prompt)).trim()}finally{rl.close()}};
+ if(v.AIO_PROJECT_SYNC_ENABLED==="true"){
+  check(c.enabled&&c.apply&&v.AIO_SYNC_APP_CLIENT_ID,"Existing activation incomplete; inspect before changing credentials");
+  if(v.AIO_SYNC_REPOSITORIES===desiredScope){console.log("Already activated; inspect the existing workflow results. No App, secret or configuration changed.");return {status:"ALREADY_ACTIVATED"}}
+  const old=(v.AIO_SYNC_REPOSITORIES??"").split(",");
+  check(old.length>0&&old.every(r=>repositories.includes(r)),"Existing scope includes unexpected repositories; manual review required");
+  console.log("Existing App must see all registered linked repositories (read-only): "+desiredScope);
+  const missing=repositories.filter(r=>!old.includes(r));console.log("Additional read-only repositories requiring browser approval: "+missing.join(", "));
+  const url="https://github.com/organizations/"+encodeURIComponent(org)+"/settings/installations";
+  console.log("Open the existing App installation, select exactly the listed repositories, and save: "+url);
+  if(openBrowser)openBrowser(url);
+  check(await ask("After approving the exact repository selection in GitHub, type UPDATE SCOPE "+org+": ")==="UPDATE SCOPE "+org,"Scope update declined; no variables changed");
+  verifyWriters();check(readConfig().sha===before.sha,"Configuration changed");
+  set("AIO_SYNC_REPOSITORIES",desiredScope);
+  check(vars().AIO_SYNC_REPOSITORIES===desiredScope,"Scope readback failed");
+  gh(["workflow","run","aio-project-sync.yml","--repo",target,"--ref","main"]);
+  console.log("Scope updated; first new run submitted. Inspect token creation and exact Project link readback. Existing key retained.");
+  return {status:"SCOPE_UPDATE_SUBMITTED"};
+ }
+ check(!v.AIO_SYNC_REPOSITORIES||v.AIO_SYNC_REPOSITORIES===desiredScope,"Existing inactive repository scope differs");
+ let clientId,pem,registration;
+ if(registerApp&&!v.AIO_SYNC_APP_CLIENT_ID){
+  console.log("Required installation repositories: "+desiredScope);
+  check(await ask("Register a NEW private App? Only proceed if no existing AIO App is registered. Type REGISTER "+org+": ")==="REGISTER "+org,"Registration declined; no changes");
+  registration=await registerApp(org,orgId);
+  ({clientId,pem}=registration);
+  const url="https://github.com/apps/"+registration.slug+"/installations/new";
+  console.log("Approve installation on "+org+"; select only: "+desiredScope+"\n"+url);
+  if(openBrowser)openBrowser(url);
+  check(await ask("After GitHub installation, type INSTALLED "+org+": ")==="INSTALLED "+org,"App registered but not activated. Reuse this App; do not register another.");
+ }else{
+  clientId=v.AIO_SYNC_APP_CLIENT_ID||await ask("Existing GitHub App Client ID: ");
+  const pemPath=(await ask("Path to existing App private-key PEM file: ")).replace(/^"(.*)"$/,"$1");
+  pem=readFileSync(pemPath,"utf8");
+ }
+ check(/^[a-zA-Z0-9.]+$/.test(clientId)&&(!v.AIO_SYNC_APP_CLIENT_ID||v.AIO_SYNC_APP_CLIENT_ID===clientId),"Invalid or conflicting Client ID");
+ check(pem.includes("PRIVATE KEY-----"),"Not a private-key PEM");
  const now=Math.floor(Date.now()/1000),msg=b64({alg:"RS256",typ:"JWT"})+"."+b64({iat:now-60,exp:now+480,iss:clientId});
  const signer=createSign("RSA-SHA256");signer.update(msg);signer.end();const jwt=msg+"."+signer.sign(pem,"base64url");
  const app=await request("/app",jwt);
@@ -65,11 +106,10 @@ async function main(){
  check(Array.isArray(installs)&&installs.length===1&&String(installs[0].account?.id)===orgId&&installs[0].repository_selection==="selected"&&!installs[0].suspended_at&&exactPermissions(installs[0].permissions),"App installation scope or permissions mismatch");
  const token=await request("/app/installations/"+installs[0].id+"/access_tokens",jwt,"POST");
  check(typeof token.token==="string","Installation token unavailable");
- try{const available=await request("/installation/repositories?per_page=100",token.token);check(available.total_count===2&&available.repositories.length===2&&expectedIds.every(id=>available.repositories.some(r=>String(r.id)===id&&r.private===true&&String(r.owner.id)===orgId)),"App must be installed only on the two approved repositories")}finally{await request("/installation/token",token.token,"DELETE")}
- console.log("App ownership, permissions and two-repository installation verified.");
+ try{const available=await request("/installation/repositories?per_page=100",token.token);check(available.total_count===expectedIds.length&&available.repositories.length===expectedIds.length&&expectedIds.every(id=>available.repositories.some(r=>String(r.id)===id&&r.private===true&&String(r.owner.id)===orgId)),"App must be installed only on all approved linked repositories")}finally{await request("/installation/token",token.token,"DELETE")}
+ console.log("App ownership, exact permissions and complete Project repository installation verified.");
  verifyWriters();check(readConfig().sha===before.sha,"Activation config changed; stop");
- const set=(name,value)=>gh(["variable","set",name,"--repo",target,"--body",value]);
- set("AIO_PROJECT_SYNC_ENABLED","false");set("AIO_SYNC_APP_CLIENT_ID",clientId);set("AIO_SYNC_REPOSITORIES",repositories.join(","));
+ set("AIO_PROJECT_SYNC_ENABLED","false");set("AIO_SYNC_APP_CLIENT_ID",clientId);set("AIO_SYNC_REPOSITORIES",desiredScope);
  gh(["secret","set","AIO_SYNC_APP_PRIVATE_KEY","--repo",target,"--app","actions"],pem);
  if(!c.enabled){
   const next={...c,enabled:true,apply:true};
@@ -83,4 +123,4 @@ async function main(){
  console.log("ACTIVATED: initial workflow dispatch submitted, not yet verified.");
  console.log("https://github.com/"+target+"/actions/workflows/aio-project-sync.yml");
 }
-main().catch(e=>{console.error("Activation stopped: "+e.message);process.exitCode=1});
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){const [org,orgId,bootId]=process.argv.slice(2);activateSync({org,orgId,bootId}).catch(e=>{console.error("Activation stopped: "+e.message);process.exitCode=1})}
