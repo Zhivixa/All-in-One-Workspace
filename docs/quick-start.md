@@ -3,14 +3,14 @@
 **No dedicated VM is required to install the core.** Start in an approved empty disposable GitHub organization using an owner account and organization base repository permission None. The current native execution routes are restricted to a Sandbox. Free is supported by the Standard security design; actual fresh generation 2 Free installation remains unverified.
 
 ## 1. Install
-Use the immutable launcher linked in [Installer README](../../installer/README.md) in the publisher repository (or the reviewed release instructions supplied by the administrator). Select Standard, select optional modules and choose GitHub-hosted for Automation. Choose GitHub-hosted CI/CD if that module is enabled. Decline both optional App setup prompts if not ready. Exactly two private system repositories are expected, with an empty operational registry; no product or sample work is created. Existing legacy or system names stop installation. Do not overwrite or reset an existing organization. If choosing self-hosted before the runner is ready, configuration workflows remain disabled until verified.
+Use the immutable launcher linked in [candidate review](https://github.com/Zhivixa/All-in-One-Workspace/pull/1) in the publisher repository (or the reviewed release instructions supplied by the administrator). Select Standard, select optional modules and choose GitHub-hosted for Automation. Choose GitHub-hosted CI/CD if that module is enabled. Decline both optional App setup prompts if not ready. Exactly two private system repositories are expected, with an empty operational registry; no product or sample work is created. Existing legacy or system names stop installation. Do not overwrite or reset an existing organization. If choosing self-hosted before the runner is ready, configuration workflows remain disabled until verified.
 
 ## 2. Start managing work
 Use the organization-owned Assistant instructions in aio-workspace-ai-assistant/core/ with the ordinary authorized GitHub connector. If an approved Assistant install path is unavailable, follow the installed operating contract manually; copying source to GitHub alone does not install a ChatGPT plugin. The owner can provision the first registered business Project or Product with the local GitHub CLI and Node.js (no VM or App key).
 
 Create a local request.json, for example:
 ```json
-{"kind":"project","request":{"key":"company-website","name":"Company Website","template":"website-management"}}
+{"kind":"project","request":{"key":"internal-operations","name":"Internal Operations","template":"general-operations"}}
 ```
 From the installed configuration repository checkout, using actual organization and repository IDs:
 ```sh
