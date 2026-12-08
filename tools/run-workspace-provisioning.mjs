@@ -49,7 +49,7 @@ async function main(){
   check(!projects.all.some(p=>same(p.title,x.project.title)),"Unbound Project title collision: "+x.project.title);
   if(x.repository.decision==="CREATE_PRIVATE")check(!repos.some(r=>same(r.name,x.repository.name)),"Unbound repository name collision: "+x.repository.name);
  }
- const review={organization,organizationId,configId,sourceHead:parent.sha,executionMode:ownerPilot?"OWNER_PILOT":"SANDBOX",request,plan,...(preview?{requestBinding:preview.binding,previewDigest:preview.reviewDigest}:{})},digest=createHash("sha256").update(pretty(review)).digest("hex");
+ const review={organization,organizationId,configId,sourceHead:parent.sha,executionMode:ownerPilot?"OWNER_PILOT":/-sandbox$/i.test(organization)?"SANDBOX":"PREVIEW_ONLY",request,plan,...(preview?{requestBinding:preview.binding,previewDigest:preview.reviewDigest}:{})},digest=createHash("sha256").update(pretty(review)).digest("hex");
  console.log(pretty(review));console.log("PLAN DIGEST: "+digest);
  if(!apply){console.log("PLAN ONLY: no resources changed");return}
  check(stdin.isTTY,"Interactive owner confirmation required");const rl=createInterface({input:stdin,output:stdout});let answer;
