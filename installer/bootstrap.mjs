@@ -13,7 +13,7 @@ const SOURCE="Zhivixa/All-in-One-Workspace";
 const SOURCE_ID="1487068031";
 const DEFAULT_COMMIT="c1b57956db1480dfbcfd033e6fd06316d710d810";
 // Immutable automation assets; keep the existing installation source pin separate.
-const SYNC_COMMIT="1d6a1c10e6938f5e8a50966ca1b3497552ef682c";
+const SYNC_COMMIT="ef53a7f6baf8f32bce6fabb6c57366f8d0dfc2a8";
 const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
 const same=(a,b)=>typeof a==="string"&&typeof b==="string"&&a.toLowerCase()===b.toLowerCase();
 const id=x=>/^[1-9][0-9]*$/.test(String(x??""));
