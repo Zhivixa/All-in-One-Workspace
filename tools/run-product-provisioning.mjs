@@ -42,7 +42,15 @@ async function main(){
  check(old||!tree.has("catalog/products/"+request.key+".json"),"Unbound catalog file");
  if(old)check(eq(getJSON("catalog/products/"+request.key+".json"),old),"Product file drift");
  const native=structuredClone(current.registry),company=delta.company;
- const plan=(c)=>({master,blueprint,company:c,canonical:{module:canonical,policy}});
+ let guard;
+ const guardPath="tools/workflow-execution-guard.mjs";
+ if(tree.has(guardPath)){
+  const installed=get(guardPath),source=get(guardPath,"Zhivixa/All-in-One-Workspace",baseRegistry.sourceCommit);
+  check(installed.sha===source.sha,"Execution guard source drift");
+  guard=(await import("data:text/javascript;base64,"+Buffer.from(installed.content,"utf8").toString("base64"))).workflowExecutionGuard;
+  check(typeof guard==="function","Missing execution guard");
+ }
+ const plan=(c)=>({master,blueprint,company:c,canonical:{module:canonical,policy},guard});
  const roleOf=r=>blueprint.repositoryRoles.find(x=>x.key===r.role),profileOf=p=>blueprint.projectProfiles.find(x=>x.key===p.profile);
  const active=dest=>["queued","in_progress","waiting","requested","pending"].some(status=>api("repos/"+dest+"/actions/runs?status="+status+"&per_page=1").total_count>0);
  const assets=r=>{const role=roleOf(r),m=new Map([["AIO-ROLE.md",get("starter/repository-roles/"+r.role+"/README.md").content],["AIO-CHECKLISTS.md",get("starter/checklists.md").content],[auditPath,repositoryPolicyAssets(plan(company),role,r).audit]]);for(const f of role.forms)m.set(".github/ISSUE_TEMPLATE/"+f+".yml",get("starter/issue-forms/"+f+".yml").content);return m};
