@@ -44,13 +44,17 @@
     "automaticApplyRequiresOwnerOptIn": true
   },
   "assistant": {
-    "distribution": "organization-owned-source",
+    "distribution": "repository-driven-loader",
     "marketplaceSynchronization": false,
     "deviceUpdate": "deferred",
     "ordinaryUsersRequireExtraCredentials": false,
     "moduleCatalog": "core/config/workspace-modules.json",
     "moduleSettings": "custom/runtime-settings.json",
-    "optionalModulesDefault": "disabled"
+    "optionalModulesDefault": "disabled",
+    "loaderProtocol": 1,
+    "consumerManifest": "core/references/repository-manifest.json",
+    "consumerPolicy": "custom/assistant-policy.json",
+    "readerAccess": "explicit-read-only-assistant-repository; no config access implied"
   },
   "runtime": {
     "minimumGitHubPlan": "free",
