@@ -5,7 +5,7 @@ description: "Design and review relational, document and hybrid data models and 
 
 # Database Design Guidelines
 
-Read [operating contract](../../references/operating-contract.md), installed module catalog and runtime settings, and the repository's approved conventions. Require the applicable enabled domain, native permissions, actual tools and approval before execution. Skills are guidance, not permission grants. Preserve unrelated files; verify results and disclose unavailable checks. Keep artifacts in English unless the project explicitly requires otherwise.
+Read [operating contract](../../references/operating-contract.md), the bound Assistant repository's approved module catalog and consumer policy at the pinned snapshot, and the repository's approved conventions. Require the applicable enabled domain, native permissions, actual tools and approval before execution. Skills are guidance, not permission grants. Preserve unrelated files; verify results and disclose unavailable checks. Keep artifacts in English unless the project explicitly requires otherwise.
 Applicable scope: software-engineering or software-architecture (production operations additionally require the appropriate authorized infrastructure route). Do not use this skill to bypass another disabled module or approval gate.
 
 Discover entities, invariants, access patterns, transactions, volumes, tenancy, reporting, consistency, retention, recovery objectives and topology. Compare appropriate relational, document, hybrid or other models; no mandated engine or multi-engine deployment. Use constraints and transaction boundaries where supported, clear aggregate ownership, schema validation, documented source of truth and duplication only for a reason.

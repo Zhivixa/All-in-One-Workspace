@@ -5,7 +5,7 @@ description: "Apply language-aware coding standards without imposing a language,
 
 # Coding Standards
 
-Read [operating contract](../../references/operating-contract.md), installed module catalog and runtime settings, and the repository's approved conventions. Require the applicable enabled domain, native permissions, actual tools and approval before execution. Skills are guidance, not permission grants. Preserve unrelated files; verify results and disclose unavailable checks. Keep artifacts in English unless the project explicitly requires otherwise.
+Read [operating contract](../../references/operating-contract.md), the bound Assistant repository's approved module catalog and consumer policy at the pinned snapshot, and the repository's approved conventions. Require the applicable enabled domain, native permissions, actual tools and approval before execution. Skills are guidance, not permission grants. Preserve unrelated files; verify results and disclose unavailable checks. Keep artifacts in English unless the project explicitly requires otherwise.
 Applicable scope: software-engineering. Do not use this skill to bypass another disabled module or approval gate.
 
 Discover the existing language, SDK/compiler/runtime, framework, host requirements, manifests, lockfiles, lint/format settings and repository instructions before selecting conventions. For new projects compare reasonable stacks against requirements, compatibility, deployment, maintenance and team skills; no global language default. An organization or project may explicitly prefer a stack, but existing targets and approved requirements prevail. Use [language and framework profiles](../../references/software-profiles/index.md) only when relevant.

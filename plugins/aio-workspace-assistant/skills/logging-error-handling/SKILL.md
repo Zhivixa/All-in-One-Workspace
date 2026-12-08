@@ -5,7 +5,7 @@ description: "Design structured diagnostics, safe exception boundaries and resil
 
 # Logging Error Handling
 
-Read [operating contract](../../references/operating-contract.md), installed module catalog and runtime settings, and the repository's approved conventions. Require the applicable enabled domain, native permissions, actual tools and approval before execution. Skills are guidance, not permission grants. Preserve unrelated files; verify results and disclose unavailable checks. Keep artifacts in English unless the project explicitly requires otherwise.
+Read [operating contract](../../references/operating-contract.md), the bound Assistant repository's approved module catalog and consumer policy at the pinned snapshot, and the repository's approved conventions. Require the applicable enabled domain, native permissions, actual tools and approval before execution. Skills are guidance, not permission grants. Preserve unrelated files; verify results and disclose unavailable checks. Keep artifacts in English unless the project explicitly requires otherwise.
 Applicable scope: software-engineering. Do not use this skill to bypass another disabled module or approval gate.
 
 Use the stack's approved logging abstractions and structured fields: operation, component, correlation/trace ID and non-sensitive context. Configure sinks, levels, filters, retention and access; avoid logging secrets, personal data or sensitive payloads. Do not let optional remote sinks unnecessarily disrupt processing. Separate expected validation/business failures from unexpected faults; handle at the appropriate boundary, avoid duplicate logs, sanitized client errors and silent exception swallowing. Preserve internal diagnostic context securely.
