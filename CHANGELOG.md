@@ -17,3 +17,9 @@
 
 - Extend the independent one-command installer beyond bootstrap with isolated sample repositories, teams and permission mapping, Projects and fields, repository links, named layouts, read-only work-item audits and incremental deployment receipts.
 - The existing bootstrap validation succeeded in the isolated pilot; new deployment code is not yet live verified. No privileged credentials or destructive reset.
+
+## Installer finalization candidate — unreleased
+
+- Restricted sandbox synchronization upgrade, replay and same-revision supersession verified live; real-clock execution expiry verified in three-platform CI.
+- Candidate CI checkout upgraded to Node.js 24. Installed workflow dependency migration is separate and pending; original immutable source receipts are preserved.
+- Updated reviewed installer launcher instructions and [release candidate readiness](docs/installer-release-candidate.md). Published version and private Assistant distribution remain unchanged until acceptance.

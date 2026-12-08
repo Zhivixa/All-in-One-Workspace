@@ -2,7 +2,7 @@
 
 Last reviewed: 2026-12-07
 Current delivery phase: Phase 1 — Native GitHub and AI Assistant
-Current release: Template 0.2.0 / Assistant 0.1.3 preview
+Current published release: Template 0.2.0 / Assistant 0.1.3 preview; candidate Assistant 0.1.4 private pilot
 Active development branch: installer-finalization
 Release status: not production-certified
 
@@ -33,6 +33,10 @@ Approved = agreed requirement; Implemented = source exists; Verified = explicit 
 | P2-01 | Optional multi-datacenter Portal | Deferred | Read product roadmap; detailed architecture review before implementation. |
 
 ## Current next action
+
+The guarded synchronization upgrade, live replay denial and same-revision supersession are independently verified. Native CI [47976399989](https://github.com/Zhivixa/All-in-One-Workspace/actions/runs/47976399989) passed all three platforms and actual one-minute deadline enforcement without business writes. Do not repeat these successful tests. See [Installer release candidate readiness](installer-release-candidate.md) for the reviewed pins, dependency compatibility and promotion gates. The next non-destructive acceptance is a fresh guarded installer/manifest run in a separately approved disposable environment or independent role/device acceptance in the existing environment. Actual provider-stuck queue recovery and destructive reset/redeploy remain blocked; preserve the existing installation, App and credentials. Main promotion is pending public-content review and acceptance; no production release claimed.
+
+### Historical guard upgrade checkpoint (superseded)
 
 Guard regression CI 47970226411 completed successfully on all three operating systems. Real GitHub API metadata smoke and migration-boundary regressions passed in Windows, Linux and macOS jobs of 47971355559; actual log receipts contain AUTHORIZED and simulated QUEUE_EXPIRED. Full run status at final inspection: completed/success. Source engine `0f4b08523521448b2c50392ae5ebe4166b118039` now supports an owner-only exact-bundle legacy synchronization upgrade through existing --setup-sync --apply, with pause, active-run checks, single commit and readback, existing App/secret/grant reuse, and bounded dispatch. Both launchers pin this engine. Existing sandbox bootstrap head b56a7eaa8b565927df8fb1adf6f384f46f93a6cc matched all seven legacy assets; four guarded changes are ready. Connector cannot enumerate bootstrap collaborators or dispatch a fresh workflow, so owner must execute the single pinned installer command; no sandbox mutation performed. Do not recreate the App or repeat the already verified old sync runs. Legacy audit/provisioning workflows are not migrated by this sync-only upgrade. Existing stuck audit run 47900257069 remains a legacy blocker; do not delete the repository or bypass active-run checks. Actual guarded sandbox execution, fresh manifest acceptance, independent roles/mobile, reset and final release remain pending.
 

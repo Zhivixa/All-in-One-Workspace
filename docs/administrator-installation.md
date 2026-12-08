@@ -6,6 +6,8 @@ Follow the steps in order for each company. Replace `<company>` with the company
 
 ## Automated installation (recommended)
 
+**Installer finalization candidate (preview):** the commands below use the reviewed candidate launcher revision, not a production-certified installer. See [release candidate readiness](installer-release-candidate.md) for the scope and outstanding gates.
+
 The same version-pinned installer supports three lifecycle operations: **Install / Resume**, **Reset**, and **Redeployment**. ChatGPT is not required. Use an authorized organization owner account. Review the pinned launcher before execution. These commands are alternatives, not a sequence to paste and run together.
 
 | Operation | PowerShell | Bash | Effect |
@@ -23,7 +25,7 @@ Use Windows PowerShell 5.1 or later on Windows. All three examples download the 
 The interactive installer guides GitHub sign-in, organization selection, explicit binding to an existing `company-config` repository when applicable, deployment preview, and target confirmation. Initial installation and resume use the same command.
 
 ```powershell
-$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/cc9083b464605899b7878227630c28ef7ea42565/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p
+$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/ad97cf9e1c9607886ac2e05ddcb8816c5324a101/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p
 ```
 
 #### 2. Reset
@@ -31,7 +33,7 @@ $p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.p
 Reset is restricted to disposable organizations whose login ends in `-sandbox` and the `aio-poc-` prefix. It preserves the organization and `company-config`, and removes only the registered sample Projects, repositories and teams. The following is a **read-only preview**. Replace all three example values with independently verified target values; authenticate GitHub CLI as the organization owner first.
 
 ```powershell
-$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/cc9083b464605899b7878227630c28ef7ea42565/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p -Organization 'example-sandbox' -OrganizationId '<verified-org-id>' -ResumeRepositoryId '<verified-repo-id>' -Reset
+$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/ad97cf9e1c9607886ac2e05ddcb8816c5324a101/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p -Organization 'example-sandbox' -OrganizationId '<verified-org-id>' -ResumeRepositoryId '<verified-repo-id>' -Reset
 ```
 
 Expected preview result: `PLAN ONLY: no resources changed.` Review every listed resource and blocker. If the only member of a managed team is the authenticated organization owner, the optional `-AllowOwnerOnlyTeams` switch can explicitly include that membership in the deletion plan; other members remain blockers. Repeat the preview with the same options before applying.
@@ -49,7 +51,7 @@ Use the same downloaded launcher and target values as in the reviewed preview; i
 Redeployment is an alternative to Reset followed by a separate Install. Start with a complete existing installation, not an already reset installation. It removes the same registered sample resources and creates fresh ones from the same pinned template. Newly created resources have new native IDs. The organization and bootstrap remain intact.
 
 ```powershell
-$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/cc9083b464605899b7878227630c28ef7ea42565/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p -Organization 'example-sandbox' -OrganizationId '<verified-org-id>' -ResumeRepositoryId '<verified-repo-id>' -Redeploy
+$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/ad97cf9e1c9607886ac2e05ddcb8816c5324a101/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p -Organization 'example-sandbox' -OrganizationId '<verified-org-id>' -ResumeRepositoryId '<verified-repo-id>' -Redeploy
 ```
 
 This is a read-only preview. Review the plan and resolve blockers first. **Destructive execution — only after backup, successful acceptance review, no blockers, and explicit administrator approval:**
@@ -65,7 +67,7 @@ Use the same reviewed options, including `-AllowOwnerOnlyTeams` only if explicit
 The Bash launcher uses the same pinned engine. The following commands are maintained for platform parity; full live Unix installation, authentication, reset and redeployment are not yet certified. Download and review the launcher first. Run the selected operation independently; replace the placeholders for advanced modes and authenticate GitHub CLI first.
 
 ```bash
-f="$(mktemp)" && curl -fsSL 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/cc9083b464605899b7878227630c28ef7ea42565/installer/install.sh' -o "$f"
+f="$(mktemp)" && curl -fsSL 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/ad97cf9e1c9607886ac2e05ddcb8816c5324a101/installer/install.sh' -o "$f"
 ```
 
 | Operation | Command |
