@@ -14,7 +14,7 @@ export function readGatewayEvent(token){
  const event=read(process.env.GITHUB_EVENT_PATH),target=process.env.GITHUB_REPOSITORY;
  check(/^[a-z0-9][a-z0-9-]*-sandbox\/aio-workspace-config$/i.test(target??""),"Approved disposable candidate only");
  const repository=get("repos/"+target,token);
- check(String(repository.id)===process.env.GITHUB_REPOSITORY_ID&&String(event.repository?.id)===String(repository.id)&&repository.private===true&&repository.has_issues===true,"Event repository mismatch or issues disabled");
+ check(String(repository.id)===process.env.GITHUB_REPOSITORY_ID&&String(event.repository?.id)===String(repository.id)&&repository.private===true ,"Event repository mismatch");
  check(event.action==="created"&&event.issue?.pull_request&&Number.isSafeInteger(event.issue.number)&&event.issue.number>0&&Number.isSafeInteger(event.comment?.id)&&event.comment.id>0&&/^[A-Za-z0-9-]{1,39}$/.test(event.sender?.login??""),"Unsupported gateway event");
  const base=get("repos/"+target+"/git/ref/heads/"+encodeURIComponent(repository.default_branch),token).object.sha;
  check(process.env.GITHUB_SHA===base&&process.env.GITHUB_REF==="refs/heads/"+repository.default_branch,"Trusted default branch changed");

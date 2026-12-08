@@ -7,12 +7,15 @@ const id=x=>/^[1-9][0-9]*$/.test(String(x??""));
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 export function blobSha(content){const b=Buffer.from(content,"utf8");return createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex")}
 function gh(args,body){
- const result=spawnSync("gh",args,{encoding:"utf8",input:body===undefined?undefined:JSON.stringify(body),maxBuffer:32*1024*1024,windowsHide:true});
+ const result=spawnSync("gh",args,{encoding:"utf8",input:body===undefined?undefined:JSON.stringify(body),maxBuffer:32*1024*1024,timeout:60000,windowsHide:true});
  assert(!result.error,"Cannot execute GitHub CLI (gh). Install and authenticate it first.");
  assert(result.status===0,"GitHub CLI command failed ("+args.slice(0,2).join(" ")+"). "+(result.stderr??"").trim()+" Stop and reconcile before retrying.");
  return result.stdout?.trim()??"";
 }
+let writeGate=null;
+export function setNativeWriteGate(gate){assert(gate===null||typeof gate==="function","Invalid native write gate");writeGate=gate}
 function api(endpoint,method="GET",body){
+ if(method!=="GET"&&writeGate)writeGate(endpoint,method,body);
  const args=["api","--hostname","github.com","--method",method,"-H","Accept: application/vnd.github+json","-H","X-GitHub-Api-Version: 2022-11-28",endpoint];
  if(body!==undefined)args.push("--input","-");
  const result=gh(args,body);return result?JSON.parse(result):null;

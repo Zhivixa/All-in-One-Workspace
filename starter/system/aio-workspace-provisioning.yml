@@ -1,0 +1,58 @@
+name: AIO Workspace Provisioning Gateway
+on:
+  issue_comment:
+    types: [created]
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+concurrency:
+  group: aio-workspace-provisioning
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.event.issue.pull_request && startsWith(github.event.comment.body, 'AIO APPLY ') && github.event.repository.private == true && github.event.repository.name == 'aio-workspace-config' && endsWith(github.repository_owner, '-Sandbox') && vars.AIO_PROVISIONING_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      approved: ${{ steps.approval.outputs.approved }}
+      digest: ${{ steps.approval.outputs.digest }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify exact approval without App credentials
+        id: approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AIO_GUARD_TOKEN: ${{ github.token }}
+        run: node core/tools/run-workspace-gateway.mjs validate
+  apply:
+    needs: validate
+    if: needs.validate.outputs.approved == 'true'
+    environment: aio-provisioning
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Apply approved fixed business request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AIO_GUARD_TOKEN: ${{ github.token }}
+          AIO_APPROVED_DIGEST: ${{ needs.validate.outputs.digest }}
+          AIO_PROVISIONING_CLIENT_ID: ${{ vars.AIO_PROVISIONING_CLIENT_ID }}
+          AIO_PROVISIONING_PRIVATE_KEY: ${{ secrets.AIO_PROVISIONING_PRIVATE_KEY }}
+        run: node core/tools/run-workspace-gateway.mjs apply
+      - name: Preserve recovery receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: aio-provisioning-receipt
+          path: aio-gateway-receipt.jsonl
+          if-no-files-found: ignore
+          retention-days: 30
