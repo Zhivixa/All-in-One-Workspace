@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.3.0 candidate
+- Shared source-control, testing/verification, dependency, change, incident and requirements-traceability skills with a module routing index.
+- Generation 2 guided onboarding; no VM required for core installation.
 - Unified modular skills and explicit runtime module selection.
 - Optional software/CI/CD, hardware, manufacturing, quality, infrastructure and IT scopes.
 - Separate administrative and build runners; native permissions and approval remain mandatory.

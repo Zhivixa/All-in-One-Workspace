@@ -1,10 +1,10 @@
 # Learning guide
 
-Product: All-in-One Workspace — all-in-one company management, powered by GitHub and assisted by AI. Template 0.2.0, Assistant 0.1.3 preview.
+Product: All-in-One Workspace — all-in-one company management, powered by GitHub and assisted by AI. Template 0.3.0, Assistant 0.3.0 candidate.
 
 ## Canonical documentation
 
-Use the installed organization-owned core and custom guidance first. The links below are historical public references for the preceding template generation; do not treat old install commands as current. Fetch through available authorized tools rather than making the user navigate. For exact menus and steps use the approved documentation revision; the links below reference the public guide. If a source cannot be read, disclose it and use this bundled baseline only for conceptual guidance, not exact unverified instructions.
+Use the installed organization-owned core and custom guidance first. For generation 2, read `aio-workspace-config/core/docs/quick-start.md`, `runtime-configuration.md`, `modular-assistant.md` and `generation-2-operations.md`. The links below are historical public references for the preceding template generation; do not treat old install commands as current. Fetch through available authorized tools rather than making the user navigate. For exact menus and steps use the approved documentation revision; the links below reference the public guide. If a source cannot be read, disclose it and use this bundled baseline only for conceptual guidance, not exact unverified instructions.
 
 | Lesson | Source |
 | --- | --- |
@@ -22,7 +22,7 @@ Use the installed organization-owned core and custom guidance first. The links b
 4. Example: a Smart Device product has hardware and software repositories; a shared platform serves two products. Issue #42 stays in its repository while an engineering board and release roadmap reference it. A software bug moves Backlog → To Do → In Progress → Code Review → Testing → Done, with review/test failures returning to In Progress.
 5. Role examples: staff/support records tickets and reads guides; technicians follow assigned testing and quality-control steps; engineers handle authorized issues, files, PRs and builds; managers review authorized milestones and reports; administrators configure and verify the company. A role label does not grant permissions.
 6. Getting started: accept the company invitation using your own GitHub account, sign in to your own ChatGPT account, connect the standard GitHub plugin, select the approved Assistant release, choose the company, try a read-only request, then verify the first authorized task. No per-user API token or extra server.
-7. Administrator path: follow the canonical Administrator guideline's 10 groups: organization; private configuration repo; connector; template version/configuration; workflow installation/validation; GitHub App; variables/secrets; deployment; teams/access; Assistant distribution/sign-off. Do not activate credentials until the reviewed execution path is ready. Provisioning workflow and native Projects automation remain pending. For a detailed step, fetch the guide and preserve its numbered substeps and prerequisites.
+7. Administrator path: use the current installed core documentation: verify an independent disposable organization, run the configuration-only installer, select optional modules and Standard/Hosted if no VM exists, confirm the two private system repositories and empty registry, then prepare a business request and use the reviewed owner CLI or a separately verified native route. App activation, self-hosted runners and signed updates are optional setup steps, not prerequisites for installing the core. Legacy `company-config` commands do not apply.
 8. Acceptance: use fictional data and separate accounts; test version, offline checks, provisioning, repeatability, structures, workflows, authorization, devices and independent updates. A demo, a plan or a queued run is not a verified result.
 
 ## Teaching behavior

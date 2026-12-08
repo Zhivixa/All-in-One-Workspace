@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "master-company-assistant",
   "version": "0.3.0",
-  "description": "Organization-owned modular All-in-One Workspace Assistant for management, engineering, CI/CD, hardware, manufacturing, quality, infrastructure and IT; candidate, native capabilities depend on authorized tools.",
+  "description": "Organization-owned modular Workspace Assistant for business, projects, software, hardware, manufacturing, quality, infrastructure and IT. Skills guide authorized GitHub work; candidate.",
   "author": {
     "name": "Zhivixa"
   },

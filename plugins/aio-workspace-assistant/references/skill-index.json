@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "modules": {
+    "business-management": [
+      "business-management",
+      "work-item-management",
+      "workflow-management",
+      "management-reporting",
+      "change-management",
+      "requirements-traceability"
+    ],
+    "product-management": [
+      "product-management",
+      "product-project-management",
+      "requirements-traceability",
+      "management-reporting"
+    ],
+    "project-management": [
+      "project-management",
+      "product-project-management",
+      "work-item-management",
+      "workflow-management",
+      "management-reporting",
+      "requirements-traceability",
+      "change-management"
+    ],
+    "documentation-management": [
+      "documentation-management",
+      "requirements-traceability"
+    ],
+    "system-administration": [
+      "system-administration",
+      "company-onboarding",
+      "company-architecture",
+      "configuration-validation",
+      "security-permissions",
+      "operation-routing",
+      "guided-tour",
+      "change-management"
+    ],
+    "customer-support": [
+      "customer-support",
+      "work-item-management",
+      "incident-management"
+    ],
+    "software-engineering": [
+      "software-engineering",
+      "source-control",
+      "testing-verification",
+      "dependency-maintenance",
+      "requirements-traceability",
+      "incident-management"
+    ],
+    "software-architecture": [
+      "software-architecture",
+      "requirements-traceability",
+      "change-management"
+    ],
+    "code-review": [
+      "code-review",
+      "source-control"
+    ],
+    "cicd-management": [
+      "cicd-management",
+      "testing-verification",
+      "change-management"
+    ],
+    "release-management": [
+      "release-management",
+      "change-management",
+      "requirements-traceability"
+    ],
+    "hardware-engineering": [
+      "hardware-engineering",
+      "requirements-traceability",
+      "testing-verification",
+      "change-management"
+    ],
+    "manufacturing-management": [
+      "manufacturing-management",
+      "testing-verification",
+      "requirements-traceability"
+    ],
+    "quality-management": [
+      "quality-management",
+      "testing-verification",
+      "requirements-traceability"
+    ],
+    "infrastructure-management": [
+      "infrastructure-management",
+      "change-management",
+      "incident-management"
+    ],
+    "it-management": [
+      "it-management",
+      "incident-management",
+      "change-management"
+    ]
+  },
+  "compatibilityRouters": [
+    "engineering-delivery"
+  ],
+  "sharedPolicy": "Skills are instructions only; module selection and native authorization remain separate. Shared skills never bypass the domain gate."
+}

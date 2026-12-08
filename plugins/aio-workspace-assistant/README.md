@@ -4,3 +4,5 @@ The installer copies this package to the customer's private aio-workspace-ai-ass
 
 ## Modular skills (0.3.0 candidate)
 Read the installed `aio-workspace-config/core/config/workspace-modules.json` and `custom/runtime-settings.json` before routing. Core management is always available; optional Software Engineering, Architecture, Code Review, CI/CD, Release, Customer Support, Hardware Engineering, Manufacturing, Quality, Infrastructure and IT modules are owner-configurable. One Assistant, separate authorization and runners. No new credentials or external execution tools are supplied; verify actual connector/native support. Marketplace/device distribution is deferred.
+
+The [skill index](references/skill-index.json) maps all 16 modules to primary and shared skills. Skills are not executable plugins or permission grants. A single Assistant package is retained; organization settings select optional domains. See the installed quick-start guide for hosted/manual onboarding without a VM.

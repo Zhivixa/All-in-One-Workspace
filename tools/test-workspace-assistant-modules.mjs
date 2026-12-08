@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync,readdirSync} from "node:fs";
 import {moduleCatalog,runtimeSettings,moduleEnabled} from "./workspace-runtime-settings.mjs";
 import {bundlePath} from "../installer/configuration-bootstrap.mjs";
 const root="../plugins/aio-workspace-assistant/",read=p=>readFileSync(new URL(root+p,import.meta.url),"utf8");
@@ -17,3 +17,12 @@ assert.equal(moduleEnabled(runtimeSettings({modules:["hardware-engineering","it-
 assert.deepEqual(bundlePath("config/workspace-modules.json"),["config","core/config/workspace-modules.json"]);
 assert.deepEqual(bundlePath("docs/modular-assistant.md"),["config","core/docs/modular-assistant.md"]);
 console.log("All 16 module skills, bundle mappings, opt-in and permission boundaries verified.");
+
+const index=JSON.parse(read("references/skill-index.json"));
+assert.deepEqual(Object.keys(index.modules).sort(),all.map(m=>m.id).sort());
+const assigned=new Set();
+for(const m of all){const skills=index.modules[m.id];assert.ok(skills.includes(m.id));for(const id of skills){assigned.add(id);assert.ok(read("skills/"+id+"/SKILL.md").includes("name: "+id));}}
+for(const id of index.compatibilityRouters)assigned.add(id);
+for(const dir of readdirSync(new URL(root+"skills/",import.meta.url),{withFileTypes:true}))if(dir.isDirectory())assert.ok(assigned.has(dir.name),"Unrouted skill "+dir.name);
+for(const id of ["source-control","testing-verification","dependency-maintenance","change-management","incident-management","requirements-traceability"]){const s=read("skills/"+id+"/SKILL.md");assert.ok(s.includes("native permissions")&&s.includes("domain gate")||s.includes("domain execution")&&s.includes("native permissions"),id);}
+console.log("Complete module-to-skill index verified; no unrouted skill directories.");
