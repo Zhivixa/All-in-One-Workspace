@@ -38,7 +38,10 @@
       "registry/"
     ],
     "marketplaceSynchronization": false,
-    "executionStatus": "check-and-plan-only-pending-verified-release-applier"
+    "executionStatus": "signed-managed-candidate-apply-and-owner-rollback-implemented-live-verification-pending",
+    "trustKeyPath": "custom/update-signing-public.pem",
+    "automaticEnableVariable": "AIO_AUTOMATIC_UPDATES_ENABLED",
+    "automaticApplyRequiresOwnerOptIn": true
   },
   "assistant": {
     "distribution": "organization-owned-source",
