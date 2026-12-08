@@ -11,3 +11,5 @@ Use actual permissions, canonical workflow/stage/type labels, and the registered
 The organization owns its Assistant package. Update check and approval policy are separate from secure application, rollback, and installed ChatGPT plugin distribution. Marketplace is deferred. No external access or data upload is needed to operate on customer resources.
 
 The request-preview bridge automates immutable plan verification without any elevated credential. Use the operating contract for branch and PR rules. Owner CLI may revalidate an exact open PR with pr:<number>@<head-sha>. Unattended privileged execution remains a separate gate.
+
+The privileged gateway candidate now accepts the exact owner-approved request digest as a native PR comment. Read the operating contract; verify actual activation and terminal receipts. Previous statements that no gateway source exists are superseded, not the live acceptance boundary.

@@ -36,6 +36,12 @@ jobs:
         run: node installer/test-configuration-bootstrap.mjs
       - name: Automatic allocation and update planning
         run: node tools/test-workspace-configuration.mjs
+      - name: Privileged gateway security contract
+        run: |
+          node tools/test-workspace-gateway-policy.mjs
+          node --check tools/workspace-gateway-event.mjs
+          node --check tools/run-workspace-gateway.mjs
+          node --check tools/run-workspace-gateway-activation.mjs
       - name: Trusted AI request intake and immutable preview
         run: |
           node tools/test-workspace-request-intake.mjs

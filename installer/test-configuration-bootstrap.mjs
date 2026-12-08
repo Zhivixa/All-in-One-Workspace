@@ -18,4 +18,6 @@ assert.equal(bundlePath("starter/actions/provision-company-repositories.yml"),nu
 assert.deepEqual(bundlePath("starter/system/aio-workspace-request-preview.yml"),["config",".github/workflows/aio-workspace-request-preview.yml"]);
 assert.deepEqual(bundlePath("tools/workspace-request-intake.mjs"),["config","core/tools/workspace-request-intake.mjs"]);
 assert.deepEqual(bundlePath("tools/run-workspace-request-preview.mjs"),["config","core/tools/run-workspace-request-preview.mjs"]);
+assert.deepEqual(bundlePath("starter/system/aio-workspace-provisioning.yml"),["config",".github/workflows/aio-workspace-provisioning.yml"]);
+for(const path of ["workspace-gateway-policy.mjs","workspace-gateway-broker.mjs","workspace-gateway-event.mjs","run-workspace-gateway.mjs","run-workspace-gateway-activation.mjs"])assert.deepEqual(bundlePath("tools/"+path),["config","core/tools/"+path]);
 console.log("Configuration bootstrap policy tests passed: two private repositories, no legacy fixture, no adoption, no marketplace.");

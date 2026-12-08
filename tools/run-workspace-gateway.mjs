@@ -46,7 +46,7 @@ async function main(){
   const ownerOnly=(r,token)=>using(token,()=>n.ownerOnlyRepository(r.full_name,actor.id));
   const guard=async()=>{await requireWorkflowWrite();verifyOwner();const x=readGatewayEvent(trusted);check(x.preview.reviewDigest===preview.reviewDigest,"Request or configuration changed");check(live("repos/"+target+"/git/ref/heads/"+encodeURIComponent(initial.repository.default_branch)).object.sha===base,"Trusted branch changed");};
   // Apply-time check of the actual environment. If the API cannot establish the policy, stop.
-  const environment=live("repos/"+target+"/environments/aio-provisioning"),branches=live("repos/"+target+"/environments/aio-provisioning/deployment-branch-policies?per_page=100");
+  const environment=live("repos/"+target+"/environments/aio-provisioning",trusted),branches=live("repos/"+target+"/environments/aio-provisioning/deployment-branch-policies?per_page=100",trusted);
   check(branches.total_count===1,"Incomplete or broad environment branch policy");
   verifyProtectedEnvironment(environment,branches.branch_policies,initial.repository.default_branch);
   const owner=verifyOwner(),boot=live("repos/"+target),ai=live("repos/"+org+"/"+assistant.name);
@@ -71,7 +71,7 @@ async function main(){
   // A second invocation with this digest receives 422 and stops before business mutations.
   using(cfgWrite,()=>n.api("repos/"+target+"/git/refs","POST",{ref:"refs/tags/"+attempt,sha:base}));
   report("ATTEMPT_RESERVED",{tag:attempt,base});
-  const allowedRepos=new Set([target]),allowedProjectIds=new Set(),allowedRepoNodes=new Set();
+  const allowedRepos=new Set([target]),allowedProjectIds=new Set(),allowedFieldIds=new Set(),allowedRepoNodes=new Set();
   const deadline=()=>check(Date.now()<Number(process.env.AIO_EXECUTION_DEADLINE),"Execution expired");
   n.setNativeWriteGate((endpoint,method,body)=>{
    // Native adapter also performs read-only GraphQL over POST. Permit fixed internal reads only.
@@ -84,6 +84,7 @@ async function main(){
     if(body.query.startsWith("mutation($input:CreateProjectV2Input!){createProjectV2(")){check(input.ownerId===owner.node_id&&projectList.some(x=>x.project.title===input.title),"Unplanned Project creation");return}
     check(["CreateProjectV2Field","UpdateProjectV2Field","LinkProjectV2ToRepository","CreateProjectV2View"].some(t=>body.query.startsWith("mutation($input:"+t+"Input!)")),"Forbidden GraphQL mutation");
     if(input.projectId)check(allowedProjectIds.has(input.projectId),"Unbound Project mutation");
+    if(input.fieldId)check(allowedFieldIds.has(input.fieldId),"Unbound field mutation");
     if(input.repositoryId)check(allowedRepoNodes.has(input.repositoryId),"Unbound repository link");return
    }
    check([...allowedRepos].some(r=>endpoint.startsWith("repos/"+r+"/"))&&/\/(git\/trees|git\/commits|git\/refs\/heads\/[^/]+|labels)$/.test(endpoint),"Unplanned native write endpoint");
@@ -119,6 +120,7 @@ async function main(){
     await guard();const r=next.repositories[spec.repositoryKeys[0]],token=await broker.mint({contents:"read",organization_projects:"write"},[cfg,r]);
     try{return using(token,()=>{
      const nativeProject=n.readProject(p.id,owner.node_id),profile={...blueprint.projectProfiles.find(z=>z.key===spec.profile),fieldKeys:spec.fieldKeys},product=newProduct??registry.products[spec.productKey];
+     for(const field of nativeProject.fields.nodes)if(field.id)allowedFieldIds.add(field.id);
      const b={...p,fields:n.ensureFields(nativeProject,profile,master,product?[product]:[],owner.node_id,[])};
      next.projects[spec.key]=b;n.configureProjectStructure(spec,profile,blueprint,next,owner.node_id);
      check(n.readProject(p.id,owner.node_id).title===spec.title,"Project title drift");delete next.projects[spec.key];return b
