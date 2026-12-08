@@ -14,7 +14,7 @@ function validate(registry,definitions){
 function planOne(definitions,blueprint,master,registry,request,plannedRepos){
  validate(registry,definitions);
  check(obj(request)&&Object.keys(request).every(k=>["key","name","template","productKey"].includes(k)),"Only project identity, template and product are accepted; repository allocation is automatic");
- check(key(request.key)&&typeof request.name==="string"&&request.name.trim().length>0&&request.name.trim().length<=100,"Invalid project identity");
+ check(key(request.key)&&request.key.length<=42&&typeof request.name==="string"&&request.name.trim().length>0&&request.name.trim().length<=100,"Invalid project identity");
  check(!Object.hasOwn(registry.projects,request.key)&&!Object.values(registry.projects).some(p=>same(p.title,request.name.trim())),"Existing project; do not adopt or duplicate");
  check(!request.productKey||key(request.productKey),"Invalid product key");
  const t=definitions.projectTemplates.find(t=>t.key===request.template);
