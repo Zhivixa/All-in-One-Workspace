@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 candidate
+- Unified modular skills and explicit runtime module selection.
+- Optional software/CI/CD, hardware, manufacturing, quality, infrastructure and IT scopes.
+- Separate administrative and build runners; native permissions and approval remain mandatory.
+- No actual new remote execution tools or marketplace/device distribution.
+
 ## 0.2.0 candidate
 - Organization-owned package and generation 2 registry contract.
 - Automatic template-driven repository allocation plans.

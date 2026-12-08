@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "master-company-assistant",
-  "version": "0.2.0",
-  "description": "Organization-owned All-in-One Workspace Assistant; configuration-only candidate with automatic template-based allocation planning. Native generic provisioning and distribution acceptance pending.",
+  "version": "0.3.0",
+  "description": "Organization-owned modular All-in-One Workspace Assistant for management, engineering, CI/CD, hardware, manufacturing, quality, infrastructure and IT; candidate, native capabilities depend on authorized tools.",
   "author": {
     "name": "Zhivixa"
   },
@@ -11,7 +11,7 @@
       "interface": {
         "displayName": "All-in-One Workspace Assistant",
         "shortDescription": "Manage GitHub companies",
-        "longDescription": "Organization-owned skills-only assistant for authorized Products, Projects and Tasks. Plans resources by template and handles supported issue operations using the standard GitHub plugin. No runtime publisher dependency.",
+        "longDescription": "One modular organization-owned skills-only Assistant. Core business, product, project, documentation and administration skills; optional software engineering, CI/CD, hardware engineering, manufacturing, quality, infrastructure and IT. Uses the standard authorized GitHub connector and reviewed native routes. No implied build, deployment or server access.",
         "developerName": "Zhivixa",
         "category": "Productivity",
         "capabilities": [

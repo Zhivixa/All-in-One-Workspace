@@ -1,3 +1,6 @@
 # All-in-One Workspace Assistant — organization-owned candidate
 
 The installer copies this package to the customer's private aio-workspace-ai-assistant/core/. Runtime configuration is read from the customer's aio-workspace-config. This candidate plans products and projects without asking administrators to choose repositories. Native generic provisioning and automatic plugin/device distribution are not certified. Marketplace integration is deferred. Use the standard GitHub connector with the user's own account. Read references/operating-contract.md before operation.
+
+## Modular skills (0.3.0 candidate)
+Read the installed `aio-workspace-config/core/config/workspace-modules.json` and `custom/runtime-settings.json` before routing. Core management is always available; optional Software Engineering, Architecture, Code Review, CI/CD, Release, Customer Support, Hardware Engineering, Manufacturing, Quality, Infrastructure and IT modules are owner-configurable. One Assistant, separate authorization and runners. No new credentials or external execution tools are supplied; verify actual connector/native support. Marketplace/device distribution is deferred.

@@ -8,6 +8,7 @@ on:
       - 'examples/**'
       - 'starter/**'
       - 'tools/**'
+      - 'plugins/aio-workspace-assistant/**'
       - 'release.json'
       - '.github/workflows/installer-candidate-validation.yml'
   workflow_dispatch:
@@ -39,6 +40,7 @@ jobs:
       - name: Runtime settings and runner selection
         run: |
           node tools/test-workspace-runtime-settings.mjs
+          node tools/test-workspace-assistant-modules.mjs
           node --check tools/run-workspace-runtime-config.mjs
           node --check installer/configuration-bootstrap.mjs
       - name: Privileged gateway security contract
