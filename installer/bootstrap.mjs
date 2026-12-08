@@ -15,6 +15,7 @@ const DEFAULT_COMMIT="14c6adb404db3325de39be72b04ed664e59af275";
 // Fresh installs use guarded assets. Existing installations retain their verified original source pin.
 // Immutable automation assets; keep the existing installation source pin separate.
 const SYNC_COMMIT="994a70198a18fe59a2d9f2d31342d88eed125b2a";
+const LEGACY_INSTALL_SOURCE="c1b57956db1480dfbcfd033e6fd06316d710d810";
 const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
 const same=(a,b)=>typeof a==="string"&&typeof b==="string"&&a.toLowerCase()===b.toLowerCase();
 const id=x=>/^[1-9][0-9]*$/.test(String(x??""));
@@ -724,7 +725,7 @@ async function resetContext(o,bootstrap,files,basePlan,baseState){
   const content=Buffer.from(f.content,"base64").toString("utf8");assert(blobSha(content)===f.sha,"Operational file bytes changed");return content;
  };
  const pinned=path=>{
-  const f=api("repos/"+SOURCE+"/contents/"+path+"?ref="+(files.has("tools/workflow-execution-guard.mjs")?o.sourceCommit:SYNC_COMMIT));
+  const f=api("repos/"+SOURCE+"/contents/"+path+"?ref="+(files.has("tools/workflow-execution-guard.mjs")?o.sourceCommit:tree.has("tools/workflow-execution-guard.mjs")?DEFAULT_COMMIT:SYNC_COMMIT));
   assert(f.type==="file"&&f.encoding==="base64","Missing reviewed automation file: "+path);
   const content=Buffer.from(f.content,"base64").toString("utf8");assert(blobSha(content)===f.sha,"Reviewed file hash mismatch");return content;
  };
@@ -760,6 +761,7 @@ async function resetContext(o,bootstrap,files,basePlan,baseState){
   }
   retireFile(syncPath,raw);sync={enabled:s.enabled,apply:s.apply,grants:s.grants};
   const modules=["tools/run-automatic-project-sync.mjs","tools/automatic-project-sync.mjs","tools/product-state.mjs","tools/canonical-policy.mjs","tools/project-projection-plan.mjs","tools/project-projection-executor.mjs"];
+  if(tree.has("tools/workflow-execution-guard.mjs"))modules.push("tools/workflow-execution-guard.mjs","tools/run-workflow-execution-guard.mjs");
   for(const source of [...modules,"starter/actions/aio-project-sync.yml"]){
    const path=source.startsWith("starter/")?workflowPath:source;
    if(!files.has(path))retireFile(path,pinned(source));
@@ -874,6 +876,14 @@ async function runReset(o,bootstrap,files,plan,state){
 }
 
 
+// A complete known legacy or guarded bundle is required; never adopt mixed content.
+export function syncGuardUpgradeState(tree,oldAssets,newAssets){
+ const exact=assets=>[...assets].every(([p,content])=>tree.get(p)===blobSha(content));
+ if(exact(newAssets))return "GUARDED";
+ if(exact(oldAssets)&&[...newAssets.keys()].filter(p=>!oldAssets.has(p)).every(p=>!tree.has(p)))return "LEGACY";
+ throw Error("Synchronization bundle is incomplete or differs from reviewed source");
+}
+
 async function setupSynchronization(o,bootstrap,user){
  assert(isDisposableResetTarget(o)&&o.apply&&stdin.isTTY,"Interactive sandbox automation setup required");
  const target=o.organization+"/company-config",parent=branchCommit(target,bootstrap),tree=treeMap(target,parent.tree.sha),configPath="config/deployment/project-sync.json";
@@ -884,20 +894,59 @@ async function setupSynchronization(o,bootstrap,user){
  const writers=listRest("repos/"+target+"/collaborators?affiliation=all");
  assert(writers.some(x=>String(x.id)===String(user.id)&&x.permissions?.admin===true)&&writers.every(x=>x.permissions&&(!x.permissions.push&&!x.permissions.maintain&&!x.permissions.admin||String(x.id)===String(user.id))),"Bootstrap has another writer or unknown permissions; no secret setup");
  const publisher=api("repos/"+SOURCE);assert(String(publisher.id)===SOURCE_ID&&publisher.full_name===SOURCE&&publisher.private===false,"Automation source identity mismatch");
- const readPinned=path=>{
-  const f=api("repos/"+SOURCE+"/contents/"+path+"?ref="+(tree.has("tools/workflow-execution-guard.mjs")?state.sourceCommit:SYNC_COMMIT));
+ const guardPath="tools/workflow-execution-guard.mjs",guardSource=state.sourceCommit===LEGACY_INSTALL_SOURCE?DEFAULT_COMMIT:state.sourceCommit;
+ const readPinned=(path,rev=guardSource)=>{
+  const f=api("repos/"+SOURCE+"/contents/"+path+"?ref="+rev);
   assert(f.type==="file"&&f.encoding==="base64","Missing pinned automation source: "+path);
   const content=Buffer.from(f.content,"base64").toString("utf8");assert(blobSha(content)===f.sha,"Automation source hash mismatch");return content;
  };
  const pinned=["tools/run-automatic-project-sync.mjs","tools/automatic-project-sync.mjs","tools/product-state.mjs","tools/canonical-policy.mjs","tools/project-projection-plan.mjs","tools/project-projection-executor.mjs","starter/actions/aio-project-sync.yml"];
- const assets=new Map(pinned.map(p=>[p.startsWith("starter/")?".github/workflows/aio-project-sync.yml":p,readPinned(p)]));
+ const bundle=(paths,rev)=>new Map(paths.map(p=>[p.startsWith("starter/")?".github/workflows/aio-project-sync.yml":p,readPinned(p,rev)]));
+ const assets=bundle([...pinned,guardPath,"tools/run-workflow-execution-guard.mjs"],guardSource);
  const activateCode=readPinned("tools/activate-sandbox-project-sync.mjs"),manifestCode=readPinned("tools/github-app-manifest.mjs");
- // Never overwrite differing executable assets, including preexisting workflows.
- for(const [p,content] of assets)if(tree.has(p))assert(tree.get(p)===blobSha(content),"Automation asset differs from reviewed source: "+p);
  if(tree.has(configPath)){
-  verifyFiles(tree,assets);
+  if(state.sourceCommit===LEGACY_INSTALL_SOURCE){
+   const oldAssets=bundle(pinned,SYNC_COMMIT),status=syncGuardUpgradeState(tree,oldAssets,assets);
+   if(status==="LEGACY"){
+    assert(resetActiveRuns(target).length===0,"An active bootstrap Actions run must finish before guard upgrade");
+    const config=api("repos/"+target+"/contents/"+configPath+"?ref="+parent.sha);
+    assert(config.encoding==="base64"&&config.sha===tree.get(configPath),"Synchronization config identity mismatch");
+    const cfg=JSON.parse(Buffer.from(config.content,"base64").toString("utf8"));
+    assert(cfg.schemaVersion===1&&cfg.organization===o.organization&&cfg.organizationId===o.organizationId&&cfg.bootstrapId===String(bootstrap.id)&&cfg.sourceCommit===state.sourceCommit&&cfg.enabled===true&&cfg.apply===true&&Array.isArray(cfg.grants)&&cfg.grants.length===1,"Expected existing activated sandbox fixture");
+    const g=cfg.grants[0],rb=state.repositories[g.repositoryKey],pb=state.projects[g.projectKey];
+    assert(rb&&pb&&pb.repositoryNodeIds.includes(rb.nodeId)&&g.actorIds?.length===1&&g.actorIds[0]===String(user.id)&&id(g.issueId)&&id(g.issueNumber),"Existing grant scope mismatch");
+    const issue=api("repos/"+o.organization+"/"+rb.name+"/issues/"+g.issueNumber);
+    assert(String(issue.id)===g.issueId&&/^Synthetic acceptance fixture/.test(issue.body??""),"Existing fixture identity mismatch");
+    const vars=()=>JSON.parse(gh(["variable","list","--repo",target,"--json","name,value"]));
+    assert(vars().some(v=>v.name==="AIO_PROJECT_SYNC_ENABLED"&&v.value==="true"),"Expected active synchronization variable");
+    const changes=[...assets].filter(([p,content])=>tree.get(p)!==blobSha(content)).map(([path,content])=>({path,mode:"100644",type:"blob",content}));
+    assert(changes.length===4,"Unexpected upgrade file set");
+    console.log("Upgrade existing synchronization guard only: "+changes.map(x=>x.path).join(", "));
+    const rl=createInterface({input:stdin,output:stdout});let answer;
+    try{answer=(await rl.question("Temporarily pause synchronization, upgrade the four reviewed files and resume with the existing App? [y/N] ")).trim()}finally{rl.close()}
+    assert(/^y(es)?$/i.test(answer),"Guard upgrade declined");
+    assert(branchCommit(target,bootstrap).sha===parent.sha&&resetActiveRuns(target).length===0,"Source or Actions inventory changed");
+    gh(["variable","set","AIO_PROJECT_SYNC_ENABLED","--repo",target,"--body","false"]);
+    assert(vars().some(v=>v.name==="AIO_PROJECT_SYNC_ENABLED"&&v.value==="false"),"Pause not verified");
+    try{
+     assert(resetActiveRuns(target).length===0&&branchCommit(target,bootstrap).sha===parent.sha,"Source or active run changed after pause");
+     const t=api("repos/"+target+"/git/trees","POST",{base_tree:parent.tree.sha,tree:changes});
+     verifyFiles(treeMap(target,t.sha),assets);
+     const next=api("repos/"+target+"/git/commits","POST",{message:"Install reviewed workflow execution guard for existing synchronization",tree:t.sha,parents:[parent.sha]});
+     assert(branchCommit(target,bootstrap).sha===parent.sha&&resetActiveRuns(target).length===0,"Concurrent bootstrap change");
+     api("repos/"+target+"/git/refs/heads/"+encodeURIComponent(bootstrap.default_branch),"PATCH",{sha:next.sha,force:false});
+     const end=branchCommit(target,bootstrap),verified=treeMap(target,end.tree.sha);
+     assert(end.sha===next.sha&&verified.get(STATE_PATH)===tree.get(STATE_PATH)&&verified.get(configPath)===tree.get(configPath),"Upgrade receipt or original configuration changed");
+     verifyFiles(verified,assets);
+     gh(["variable","set","AIO_PROJECT_SYNC_ENABLED","--repo",target,"--body","true"]);
+     assert(vars().some(v=>v.name==="AIO_PROJECT_SYNC_ENABLED"&&v.value==="true"),"Reactivation not verified");
+     console.log("Guarded synchronization installed: "+end.sha+"; existing App, key and grant retained.");
+    }catch(e){throw Error("Guard upgrade stopped after pause; inspect activation state and source before resuming. "+e.message)}
+   }else verifyFiles(tree,assets);
+  }else verifyFiles(tree,assets);
   console.log("Existing synchronization setup detected. Reuse its App and secret; do not repeat deployment.");
  }else{
+  for(const [p,content] of assets)if(tree.has(p))assert(tree.get(p)===blobSha(content),"Automation asset differs from reviewed source: "+p);
   const rb=state.repositories["shared-platform"],pb=state.projects.software;
   assert(rb?.role==="software"&&pb&&pb.repositoryNodeIds?.includes(rb.nodeId),"No registered software pilot resources");
   const dest=o.organization+"/"+rb.name,repo=api("repos/"+dest),org=api("orgs/"+o.organization);
@@ -920,7 +969,7 @@ async function setupSynchronization(o,bootstrap,user){
  }
  const load=source=>import("data:text/javascript;base64,"+Buffer.from(source,"utf8").toString("base64"));
  const {activateSync}=await load(activateCode),{registerApp,openBrowser}=await load(manifestCode);
- const result=await activateSync({org:o.organization,orgId:o.organizationId,bootId:String(bootstrap.id),registerApp,openBrowser,guarded:tree.has("tools/workflow-execution-guard.mjs")});
+ const result=await activateSync({org:o.organization,orgId:o.organizationId,bootId:String(bootstrap.id),registerApp,openBrowser,guarded:true});
  console.log("Synchronization setup: "+(result?.status??"DISPATCH_SUBMITTED")+". Verify actual Workflow outcome before claiming success.");
 }
 

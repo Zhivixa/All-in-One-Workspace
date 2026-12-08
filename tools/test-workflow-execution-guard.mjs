@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {workflowExecutionGuard,requireWorkflowWrite} from "./workflow-execution-guard.mjs";
-import {workItemAudit} from "../installer/bootstrap.mjs";
+import {workItemAudit,syncGuardUpgradeState,blobSha} from "../installer/bootstrap.mjs";
 const t=Date.parse("2026-01-01T00:05:00Z"),sha="a".repeat(40);
 const env={GITHUB_ACTIONS:"true",GITHUB_REPOSITORY:"example-sandbox/company-config",GITHUB_RUN_ID:"10",GITHUB_RUN_ATTEMPT:"1",GITHUB_SHA:sha,GITHUB_REF:"refs/heads/main",AIO_GUARD_TOKEN:"fake-test-only"};
 const base={id:10,run_attempt:1,workflow_id:7,run_number:20,head_sha:sha,head_branch:"main",repository:{full_name:env.GITHUB_REPOSITORY},created_at:new Date(t-60000).toISOString(),status:"in_progress",conclusion:null};
@@ -45,3 +45,11 @@ assert.ok(next.indexOf("if(!decision.allowed)return;")<next.indexOf("execFileSyn
 const code=next.split("node <<'AIO_AUDIT'\n")[1].split("\n          AIO_AUDIT")[0].split("\n").map(x=>x.slice(10)).join("\n");
 new Function(code);
 console.log("Execution Guard: 15 run metadata, expiry, supersession and mutation tests; standalone generated audit syntax verified.");
+
+const before=new Map([["workflow","old"],["runner","old runner"]]),after=new Map([["workflow","guarded"],["runner","guarded runner"],["guard","guard"],["guard-cli","cli"]]);
+const hashes=m=>new Map([...m].map(([k,v])=>[k,blobSha(v)]));
+assert.equal(syncGuardUpgradeState(hashes(before),before,after),"LEGACY");
+assert.equal(syncGuardUpgradeState(hashes(after),before,after),"GUARDED");
+assert.throws(()=>syncGuardUpgradeState(hashes(new Map([...before,["guard","guard"]])),before,after),/incomplete/);
+assert.throws(()=>syncGuardUpgradeState(hashes(new Map([...before,["workflow","unreviewed"]])),before,after),/differs/);
+console.log("Guard upgrade: exact legacy, exact guarded, mixed and unreviewed content checks passed.");

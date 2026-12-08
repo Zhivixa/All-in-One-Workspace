@@ -16,6 +16,7 @@ concurrency:
   cancel-in-progress: true
 permissions:
   contents: read
+  actions: read
 jobs:
   installer:
     strategy:
@@ -55,6 +56,10 @@ jobs:
         run: node tools/test-github-app-manifest.mjs
       - name: Activation helper syntax
         run: node --check tools/activate-sandbox-project-sync.mjs
+      - name: Guard live GitHub metadata smoke check
+        env:
+          AIO_GUARD_TOKEN: ${{ github.token }}
+        run: node tools/test-live-workflow-execution-guard.mjs
       - name: Workflow execution guard regression
         run: node tools/test-workflow-execution-guard.mjs
       - name: Automatic Project sync regression
