@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {authorizeAutomaticProjection,synchronizeGrantedIssue} from "./automatic-project-sync.mjs";
+import {authorizeAutomaticProjection,synchronizeGrantedIssue,verifyScopedProjectLinks} from "./automatic-project-sync.mjs";
 const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url),"utf8"));
 const master=read("../config/workspace-template.json"),blueprint=read("../config/company-blueprint.json"),policy=read("../config/business-rules.json"),company=read("../examples/company.example.json");
 const grant={repositoryKey:"sample-software",projectKey:"software",issueNumber:"1",issueId:"7",actorIds:["77"]};
@@ -34,3 +34,12 @@ assert.deepEqual(calls,["add","status-field","product-field"]);
 assert.deepEqual((await synchronizeGrantedIssue(adapter,{apply:true})).changes,[]);
 assert.equal(calls.length,3);
 console.log("Automatic synchronization: 12 denial cases and preview/apply/idempotency passed");
+
+const links=["R_source","R_other"], token=["R_boot","R_source"];
+assert.deepEqual(verifyScopedProjectLinks(links,["R_source"],token,"R_source"),{registered:2,visible:1,required:1,complete:false});
+assert.equal(verifyScopedProjectLinks(links,links,token,"R_source").complete,true);
+assert.throws(()=>verifyScopedProjectLinks(links,["R_other"],token,"R_source"));
+assert.throws(()=>verifyScopedProjectLinks(links,["R_source","R_unknown"],token,"R_source"));
+assert.throws(()=>verifyScopedProjectLinks(links,["R_source"],[...token,"R_other"],"R_source"));
+assert.throws(()=>verifyScopedProjectLinks(links,["R_source"],["R_boot"],"R_source"));
+console.log("Restricted App link visibility: 6 cases passed");

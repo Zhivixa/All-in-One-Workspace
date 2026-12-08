@@ -3,7 +3,7 @@
 import {spawnSync} from "node:child_process";
 import {effectiveProductState,productStatePath} from "./product-state.mjs";
 import {createHash} from "node:crypto";
-import {authorizeAutomaticProjection,synchronizeGrantedIssue} from "./automatic-project-sync.mjs";
+import {authorizeAutomaticProjection,synchronizeGrantedIssue,verifyScopedProjectLinks} from "./automatic-project-sync.mjs";
 const check=(v,m)=>{if(!v)throw Error(m)};
 const digest=x=>createHash("sha256").update(JSON.stringify(x)).digest("hex");
 function gh(args,body){
@@ -34,6 +34,12 @@ async function main(){
  const overlay=gitTree.tree.some(x=>x.path===productStatePath)?cfg(productStatePath).value:null;
  const {company,registry}=effectiveProductState(baseCompany,baseRegistry,registrySha,overlay);
  check(config.organization===org&&config.organizationId===orgId&&config.bootstrapId===bootstrapId&&config.enabled===true&&typeof config.apply==="boolean"&&Array.isArray(config.grants)&&config.grants.length>0&&config.grants.length<=20,"Invalid or disabled administrator grant configuration");
+ const allowed=[{id:bootstrapId,nodeId:boot.node_id},...config.grants.map(g=>registry.repositories[g.repositoryKey])];
+ check(allowed.every(x=>x&&x.id&&x.nodeId),"Invalid registered token scope");
+ const expectedTokenIds=[...new Set(allowed.map(x=>x.id))].sort();
+ const tokenScope=rest("installation/repositories?per_page=100");
+ check(tokenScope.total_count===expectedTokenIds.length&&Array.isArray(tokenScope.repositories)&&tokenScope.repositories.length===expectedTokenIds.length&&JSON.stringify(tokenScope.repositories.map(x=>String(x.id)).sort())===JSON.stringify(expectedTokenIds)&&tokenScope.repositories.every(x=>x.private===true&&String(x.owner.id)===orgId&&allowed.some(y=>y.id===String(x.id)&&y.nodeId===x.node_id)),"Installation token repository scope mismatch");
+ const tokenRepositoryNodes=tokenScope.repositories.map(x=>x.node_id);
  const organization={node_id:boot.owner.node_id};
  for(const grant of config.grants){
   const rb=registry.repositories[grant.repositoryKey],pb=registry.projects[grant.projectKey];
@@ -51,7 +57,8 @@ async function main(){
   const {project,issue:node}=gql(PROJECT_QUERY,{project:pb.id,issue:issue.node_id});
   check(project?.id===pb.id&&project.owner?.id===organization.node_id&&project.title===pb.title&&project.public===false&&project.closed===false&&project.viewerCanUpdate===true,"Native project identity, visibility or write permission mismatch");
   const linked=connection(project.repositories).map(r=>r.id).sort();
-  check(JSON.stringify(linked)===JSON.stringify([...pb.repositoryNodeIds].sort())&&linked.includes(rb.nodeId),"Project repository link drift");
+  const visibility=verifyScopedProjectLinks(pb.repositoryNodeIds,linked,tokenRepositoryNodes,rb.nodeId);
+  if(!visibility.complete)console.log("Project links: verified token-visible registered links; full link inventory not visible ("+visibility.visible+"/"+visibility.registered+")");
   const fields=connection(project.fields);
   for(const [name,want] of [["Status",plan.desiredStatus],["Product",plan.desiredProduct]]){
    const live=fields.filter(f=>f.name===name),registered=pb.fields.filter(f=>f.name===name);

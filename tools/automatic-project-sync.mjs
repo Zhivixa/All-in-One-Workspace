@@ -31,3 +31,14 @@ export async function synchronizeGrantedIssue(adapter,{apply=false}={}){
  const result=await reconcileProjection(preview,adapter);
  return {issueId:preview.plan.issueId,...result};
 }
+
+ // Restricted App tokens may not see every registered Project repository.
+ // Require the complete token-visible registered subset, never accept unknown links,
+ // and keep the granted source link mandatory. Hidden links are not certified.
+export function verifyScopedProjectLinks(registered,visible,tokenRepositories,source){
+ const valid=x=>Array.isArray(x)&&x.every(s=>typeof s==="string"&&s.length>0)&&new Set(x).size===x.length;
+ check(valid(registered)&&valid(visible)&&valid(tokenRepositories),"Invalid repository link inventory");
+ const expected=registered.filter(id=>tokenRepositories.includes(id));
+ check(expected.includes(source)&&visible.includes(source)&&expected.every(id=>visible.includes(id))&&visible.every(id=>registered.includes(id)),"Project repository link drift");
+ return {registered:registered.length,visible:visible.length,required:expected.length,complete:visible.length===registered.length};
+}
