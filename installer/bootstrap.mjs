@@ -11,7 +11,8 @@ import {join} from "node:path";
 
 const SOURCE="Zhivixa/All-in-One-Workspace";
 const SOURCE_ID="1487068031";
-const DEFAULT_COMMIT="c1b57956db1480dfbcfd033e6fd06316d710d810";
+const DEFAULT_COMMIT="14c6adb404db3325de39be72b04ed664e59af275";
+// Fresh installs use guarded assets. Existing installations retain their verified original source pin.
 // Immutable automation assets; keep the existing installation source pin separate.
 const SYNC_COMMIT="994a70198a18fe59a2d9f2d31342d88eed125b2a";
 const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
@@ -919,7 +920,7 @@ async function setupSynchronization(o,bootstrap,user){
  }
  const load=source=>import("data:text/javascript;base64,"+Buffer.from(source,"utf8").toString("base64"));
  const {activateSync}=await load(activateCode),{registerApp,openBrowser}=await load(manifestCode);
- const result=await activateSync({org:o.organization,orgId:o.organizationId,bootId:String(bootstrap.id),registerApp,openBrowser});
+ const result=await activateSync({org:o.organization,orgId:o.organizationId,bootId:String(bootstrap.id),registerApp,openBrowser,guarded:tree.has("tools/workflow-execution-guard.mjs")});
  console.log("Synchronization setup: "+(result?.status??"DISPATCH_SUBMITTED")+". Verify actual Workflow outcome before claiming success.");
 }
 
@@ -937,6 +938,15 @@ async function main(){
  if(matches.length){
   assert(o.resumeRepositoryId&&String(matches[0].id)===o.resumeRepositoryId,"Existing company-config (ID "+matches[0].id+"); explicitly verify and bind with --resume-repository-id. No adoption.");
   bootstrap=api("repos/"+target);verifyRepo(bootstrap,o);
+  if(!args.includes("--source-commit")){
+   const head=branchCommit(target,bootstrap),tree=treeMap(target,head.tree.sha),marker="AIO-INSTALLATION.md";
+   const f=api("repos/"+target+"/contents/"+marker+"?ref="+head.sha);
+   assert(f.type==="file"&&f.encoding==="base64"&&f.sha===tree.get(marker),"Cannot verify installed source pin");
+   const content=Buffer.from(f.content,"base64").toString("utf8");
+   const match=content.match(/^Source: https:\/\/github\.com\/Zhivixa\/All-in-One-Workspace\/tree\/([a-f0-9]{40})$/m);
+   assert(blobSha(content)===f.sha&&match,"Missing verified installation source pin; provide explicit source commit");
+   o.sourceCommit=match[1];
+  }
  }else assert(!o.resumeRepositoryId,"Bound repository missing; do not recreate");
  if(o.setupSync&&!o.deploy){
   assert(bootstrap,"Registered bootstrap required");
