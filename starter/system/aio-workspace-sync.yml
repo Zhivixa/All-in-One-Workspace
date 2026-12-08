@@ -1,0 +1,49 @@
+name: AIO Workspace Project Synchronization
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: aio-workspace-sync
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: vars.AIO_WORKSPACE_SYNC_ENABLED == 'true' && github.event.repository.private == true && github.ref_name == github.event.repository.default_branch && endsWith(github.repository_owner, '-Sandbox') && github.event.repository.name == 'aio-workspace-config'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Check execution validity
+        id: guard
+        env:
+          AIO_GUARD_TOKEN: ${{ github.token }}
+        run: node core/tools/run-workflow-execution-guard.mjs sync
+      - name: Resolve explicit registered repository scope
+        id: scope
+        if: steps.guard.outputs.allowed == 'true'
+        run: node core/tools/run-workspace-sync-scope.mjs
+      - name: Create restricted installation token
+        if: steps.guard.outputs.allowed == 'true' && steps.scope.outputs.has_work == 'true'
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          client-id: ${{ vars.AIO_WORKSPACE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AIO_WORKSPACE_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ steps.scope.outputs.repositories }}
+          permission-contents: read
+          permission-issues: read
+          permission-organization-projects: write
+      - name: Reconcile registered canonical issues
+        if: steps.guard.outputs.allowed == 'true' && steps.scope.outputs.has_work == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          AIO_GUARD_TOKEN: ${{ github.token }}
+          AIO_EXECUTION_DEADLINE: ${{ steps.guard.outputs.deadline }}
+          AIO_WORKSPACE_SYNC_ENABLED: ${{ vars.AIO_WORKSPACE_SYNC_ENABLED }}
+        run: node core/tools/run-workspace-sync.mjs
