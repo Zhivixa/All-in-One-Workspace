@@ -36,3 +36,8 @@
 - Clarify numeric issue identity fallback, partial reporting, and unknown execution outcomes. Native privileged automation, plugin distribution and independent mobile acceptance remain pending.
 
 - Recognize the verified active product catalog overlay; preserve existing plugin identity and private audience. Automatic privileged Actions and independent mobile acceptance remain pending.
+
+## 0.3.0 candidate — engineering guidance alignment
+- Add seven specialist skills: coding standards, configuration, database design, legacy .NET maintenance, logging/error handling, performance and application security.
+- Enrich architecture, review, source control and testing guidance; retain 16 modules and 40 skill files.
+- Conditional multi-language profiles; no mandatory stack or runtime.

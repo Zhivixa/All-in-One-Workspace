@@ -6,7 +6,7 @@ One modular, organization-owned AI Assistant for business, product/project manag
 | --- | --- |
 | [Quick start](docs/quick-start.md) | Hosted/manual setup without a dedicated VM |
 | [Installer](installer/README.md) | Two private system repositories, optional modules and runner settings |
-| [Modular Assistant](docs/modular-assistant.md) | 16 modules, primary and shared skills |
+| [Modular Assistant](docs/modular-assistant.md) | 16 modules, 40 skills and language-aware engineering guidance |
 | [Generation 2 operations](docs/generation-2-operations.md) | Native owner CLI, Apps, task projection and updates |
 | [Release readiness](docs/installer-release-candidate.md) | Verified results and deferred live acceptance |
 

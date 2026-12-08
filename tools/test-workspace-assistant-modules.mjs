@@ -28,3 +28,19 @@ for(const id of ["source-control","testing-verification","dependency-maintenance
 console.log("Complete module-to-skill index verified; no unrouted skill directories.");
 
 for(const name of ["quick-start.md","administrator-installation.md","user-guideline.md","installer-release-candidate.md"])assert.deepEqual(bundlePath("docs/"+name),["config","core/docs/"+name]);
+
+const stackProfiles=["index.md","dotnet.md","python.md","javascript-typescript.md","nodejs.md","react-nextjs.md","other-stacks.md"];
+for(const file of stackProfiles){
+ const rel="references/software-profiles/"+file;
+ const content=read(rel);
+ assert.ok(content.trim().length>200,"Empty stack profile "+file);
+ assert.deepEqual(bundlePath("plugins/aio-workspace-assistant/"+rel),["assistant","core/"+rel]);
+}
+assert.equal(assigned.size,40,"Expected exactly 40 routed skill files");
+assert.ok(read("references/software-profiles/index.md").includes("not a global language default"));
+for(const id of ["coding-standards","configuration-environment-management","database-design-guidelines","legacy-dotnet-framework-maintenance","logging-error-handling","performance-scalability","application-security"]){
+ assert.ok(index.modules["software-engineering"].includes(id),"Unmapped specialist "+id);
+ const content=read("skills/"+id+"/SKILL.md");
+ assert.ok(content.includes("native permissions")&&content.includes("enabled domain"),"Missing specialist gate "+id);
+}
+console.log("Stack-neutral engineering skills, profile bundle paths, and authorization guidance verified.");
