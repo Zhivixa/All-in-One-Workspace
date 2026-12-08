@@ -22,6 +22,7 @@ on:
         required: false
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: company-repository-provisioning
   cancel-in-progress: false
@@ -38,22 +39,30 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Check execution validity
+        id: guard
+        env:
+          AIO_GUARD_TOKEN: ${{ github.token }}
+        run: node tools/run-workflow-execution-guard.mjs
       - name: Run required offline checks
+        if: steps.guard.outputs.allowed == 'true'
         run: |
           node tools/test-planner.mjs
           node tools/test-issue-policy.mjs
           node tools/test-repository-provisioner.mjs
           node tools/test-provisioning-context.mjs
       - name: Offline plan (no secrets)
-        if: inputs.mode == 'plan'
+        if: steps.guard.outputs.allowed == 'true' && (inputs.mode == 'plan')
         run: node tools/run-repository-provisioner.mjs
       - name: Inspect or apply (administrator only)
-        if: inputs.mode != 'plan' && github.actor == vars.COMPANY_PROVISION_ADMIN && github.triggering_actor == vars.COMPANY_PROVISION_ADMIN
+        if: steps.guard.outputs.allowed == 'true' && (inputs.mode != 'plan' && github.actor == vars.COMPANY_PROVISION_ADMIN && github.triggering_actor == vars.COMPANY_PROVISION_ADMIN)
         env:
+          AIO_GUARD_TOKEN: ${{ github.token }}
+          AIO_EXECUTION_DEADLINE: ${{ steps.guard.outputs.deadline }}
           COMPANY_PROVISION_ADMIN: ${{ vars.COMPANY_PROVISION_ADMIN }}
           COMPANY_PROVISION_APP_ID: ${{ vars.COMPANY_PROVISION_APP_ID }}
           COMPANY_PROVISION_APP_KEY: ${{ secrets.COMPANY_PROVISION_APP_KEY }}
         run: node tools/run-repository-provisioner.mjs
       - name: Reject unauthorized privileged request
-        if: inputs.mode != 'plan' && (github.actor != vars.COMPANY_PROVISION_ADMIN || github.triggering_actor != vars.COMPANY_PROVISION_ADMIN)
+        if: steps.guard.outputs.allowed == 'true' && (inputs.mode != 'plan' && (github.actor != vars.COMPANY_PROVISION_ADMIN || github.triggering_actor != vars.COMPANY_PROVISION_ADMIN))
         run: exit 1
