@@ -33,5 +33,5 @@ export function readApprovedRelease(installed,policy){
 }
 export function releaseContents(release,kind){
  check(Array.isArray(release.assets[kind])&&release.assets[kind].length<=200,"Invalid signed asset list");
- return new Map(release.assets[kind].map(f=>{const b=api("repos/"+source+"/contents/"+f.sourcePath+"?ref="+release.sourceCommit);check(b.type==="file"&&b.encoding==="base64","Missing release file");return [f.sourcePath,Buffer.from(b.content,"base64").toString("utf8")]}));
+ return new Map(release.assets[kind].map(f=>{check(typeof f.sourcePath==="string"&&/^(config|tools|starter|plugins|docs)\/[a-zA-Z0-9_.\/-]+$/.test(f.sourcePath)&&!f.sourcePath.split("/").some(x=>!x||x==="."||x===".."),"Invalid signed source path");const b=api("repos/"+source+"/contents/"+f.sourcePath+"?ref="+release.sourceCommit);check(b.type==="file"&&b.encoding==="base64","Missing release file");return [f.sourcePath,Buffer.from(b.content,"base64").toString("utf8")]}));
 }

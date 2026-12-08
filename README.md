@@ -1,42 +1,8 @@
 # All-in-One Workspace — generation 2 candidate
 
-Generation 2 candidate: the default launchers now target configuration-only installation. The new source bundle creates exactly two private system repositories, no operational resources, and an empty registry. Automatic dedicated/shared allocation and universal product planning are implemented as pure plans. The organization-owned Assistant package is copied into its own repository. Daily read-only release detection and update-policy decisions are implemented; secure apply/rollback and native generic provisioning, App activation/routing and migration remain pending. Marketplace and automatic installed-plugin/device synchronization are excluded. No current Sandbox resources, existing App, installed plugin or main branch were changed. CI and live generation 2 installation are not yet verified.
+Generation 2 candidate source now includes the two-repository Installer, owner-operated native provisioning executor, fixture-free App activation supporting All/Selected, registered Project routing with a scoped token and execution guard, signed managed update checking/application and owner-controlled forward-commit rollback. The previous cross-platform CI succeeded; new integration CI and live acceptance are pending. Candidate operations are intentionally limited to an approved disposable Sandbox, owner-only shared repositories and owner-authorized issue events. No role grants, direct privileged AI dispatch, Marketplace or automatic ChatGPT plugin updates are claimed. Automatic GitHub updates require verified signing-key trust, approved signed release and explicit owner opt-in; no signing key/release was published. Existing pilot and main unchanged.
 
-See [ADR-002](docs/adr-002-configuration-only-installation.md) and [Installer README](installer/README.md) for current candidate scope. The prior preview below is historical.
-
----
-
-# All-in-One Workspace
-
-### One connected workspace, powered by GitHub and assisted by AI
-
-**One place for your work. One assistant to help you get things done.**
-
-![Company management overview — GitHub foundation, management layer and ChatGPT Assistant](docs/assets/company-overview.svg)
-
-## Why All-in-One Workspace?
-
-Instead of learning and connecting a different application for every team, bring suitable company work into one connected foundation.
-
-- **Keep information together:** source code, engineering documents, tasks, tickets and product records in their appropriate GitHub homes.
-- **Manage work consistently:** use shared company definitions for products, Projects, workflows, forms, views and reports.
-- **Work naturally:** ask ChatGPT to teach you, guide your work and report authorized results through All-in-One Workspace Assistant.
-
-The goal is a simpler experience for staff, technicians, engineers, managers and administrators — each working within their own access. No custom MCP, separate application server or per-user API token for supported routine work.
-
-## Delivery roadmap and continuation
-
-Phase 1 delivers native GitHub and the AI Assistant; Phase 2 adds the optional highly available Portal. See the [Product roadmap](docs/product-roadmap.md), [Project state and resumption guide](docs/project-state.md), [Delivery plan](docs/delivery-plan.md), and [Acceptance records](docs/acceptance-records.md). See the [Installer release candidate readiness](docs/installer-release-candidate.md) for tested revisions and release gates. Use the project state as the entry point for continuing development; review the active branch and live evidence before changing deployment resources.
-
-## Explore
-
-| Start here | Discover |
-| --- | --- |
-| 🧩 [Fundamentals](docs/fundamentals.md) | Understand products, Projects, repositories, workflows and views. |
-| ⚙️ [Administrator guideline](docs/administrator-installation.md) | Install independently with PowerShell or Bash, or follow the manual guide. |
-| 💬 [User guideline](docs/user-guideline.md) | Learn the system and start working through ChatGPT. |
-
-Already using the Assistant? Ask: **“Show me how this system works for my role. Guide me one step at a time.”**
+See [ADR-002](docs/adr-002-configuration-only-installation.md), [Installer](installer/README.md) and [Generation 2 operations](docs/generation-2-operations.md). Earlier preview content below is historical.
 
 ---
 

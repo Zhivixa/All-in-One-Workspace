@@ -67,7 +67,7 @@ async function main(){
  const plans={};
  for(const k of ["config","assistant"]){
   const assets=release.assets[k];check(Array.isArray(assets)&&assets.length<=200,"Invalid signed assets");
-  const contents=new Map(assets.map(f=>[f.sourcePath,textAt(SOURCE,f.sourcePath,release.sourceCommit)]));
+  const contents=new Map(assets.map(f=>{check(typeof f.sourcePath==="string"&&/^(config|tools|starter|plugins|docs)\/[a-zA-Z0-9_.\/-]+$/.test(f.sourcePath)&&!f.sourcePath.split("/").some(x=>!x||x==="."||x===".."),"Invalid signed source path");return [f.sourcePath,textAt(SOURCE,f.sourcePath,release.sourceCommit)]}));
   plans[k]=buildManagedUpdate(k,systems[k].version,release,systems[k].tree,contents);
  }
  const preview={organizationId:orgId,configId:id,decision:decision.decision,version:release.version,sourceCommit:release.sourceCommit,plans:Object.fromEntries(Object.entries(plans).map(([k,p])=>[k,p.changes.map(({content,...x})=>x)]))};
