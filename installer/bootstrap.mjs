@@ -937,7 +937,10 @@ async function setupSynchronization(o,bootstrap,user){
  const guardedAssets=bundle([...pinned,guardPath,"tools/run-workflow-execution-guard.mjs"],guardSource);
  let assets=new Map(guardedAssets);
  const freshV2=syncCheckoutV2(assets.get(SYNC_WORKFLOW));if(freshV2!==null)assets.set(SYNC_WORKFLOW,freshV2);
- const activateCode=readPinned("tools/activate-sandbox-project-sync.mjs"),manifestCode=readPinned("tools/github-app-manifest.mjs");
+ // Reviewed local activation helper update; retain the original installed source and workflow bundle.
+ const originalActivation=readPinned("tools/activate-sandbox-project-sync.mjs");
+ const activateCode=blobSha(originalActivation)==="b96c75acffbbacc952a95083efd057c7641b3e31"?readPinned("tools/activate-sandbox-project-sync.mjs","e617a407a4b921bd15d9986cd33f76d6bacce211"):originalActivation;
+ const manifestCode=readPinned("tools/github-app-manifest.mjs");
  if(tree.has(configPath)){
   const oldAssets=state.sourceCommit===LEGACY_INSTALL_SOURCE?bundle(pinned,SYNC_COMMIT):null;
   const migration=syncCheckoutUpgradePlan(tree,oldAssets,guardedAssets);assets=migration.assets;
