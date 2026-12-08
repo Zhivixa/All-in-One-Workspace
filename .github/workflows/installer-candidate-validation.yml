@@ -55,6 +55,8 @@ jobs:
         run: node tools/test-github-app-manifest.mjs
       - name: Activation helper syntax
         run: node --check tools/activate-sandbox-project-sync.mjs
+      - name: Workflow execution guard regression
+        run: node tools/test-workflow-execution-guard.mjs
       - name: Automatic Project sync regression
         run: node tools/test-automatic-project-sync.mjs
       - name: Automatic Project sync runner syntax
