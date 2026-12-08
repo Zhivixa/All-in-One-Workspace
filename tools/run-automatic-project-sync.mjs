@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Scheduled fixed reconciliation in a trusted administrator-only bootstrap repository.
 import {spawnSync} from "node:child_process";
+import {requireWorkflowWrite} from "./workflow-execution-guard.mjs";
 import {effectiveProductState,productStatePath} from "./product-state.mjs";
 import {createHash} from "node:crypto";
 import {authorizeAutomaticProjection,synchronizeGrantedIssue,verifyScopedProjectLinks,sourceVersionInput} from "./automatic-project-sync.mjs";
@@ -19,6 +20,7 @@ const connection=c=>{check(Array.isArray(c?.nodes)&&c.pageInfo?.hasNextPage===fa
 const PROJECT_QUERY="query($project:ID!,$issue:ID!){project:node(id:$project){... on ProjectV2{id title public closed viewerCanUpdate owner{... on Organization{id}} repositories(first:100){nodes{id} pageInfo{hasNextPage}} fields(first:100){nodes{... on ProjectV2Field{id name dataType} ... on ProjectV2SingleSelectField{id name dataType options{id name}} ... on ProjectV2IterationField{id name dataType}} pageInfo{hasNextPage}}}} issue:node(id:$issue){... on Issue{id repository{id} projectItems(first:100,includeArchived:true){nodes{id isArchived project{id} content{... on Issue{id}} status:fieldValueByName(name:\"Status\"){... on ProjectV2ItemFieldSingleSelectValue{optionId field{... on ProjectV2SingleSelectField{id}}}} product:fieldValueByName(name:\"Product\"){... on ProjectV2ItemFieldSingleSelectValue{optionId field{... on ProjectV2SingleSelectField{id}}}}} pageInfo{hasNextPage}}}}}";
 async function main(){
  check(process.argv.length===2&&process.env.GITHUB_ACTIONS==="true"&&["schedule","workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME)&&process.env.GH_TOKEN&&process.env.AIO_SYNC_ENABLED==="true","Trusted scheduled runner only");
+ await requireWorkflowWrite({supersede:true});
  const target=process.env.GITHUB_REPOSITORY;
  check(/^[a-z0-9][a-z0-9-]*-sandbox\/company-config$/i.test(target??""),"Sandbox bootstrap repository only");
  const boot=rest("repos/"+target),org=boot.owner.login,orgId=String(boot.owner.id),bootstrapId=String(boot.id);
@@ -75,7 +77,7 @@ async function main(){
    check(head()===commit,"Trusted configuration changed during read");
    return {actor:"approved-installation:"+configSha,registrySha:registrySha+":"+commit,issueVersion:digest(sourceVersionInput(issue,events,permissions)),labels,plan,item};
   }
-  const result=await synchronizeGrantedIssue({read,add:(projectId,contentId)=>{const r=gql("mutation($input:AddProjectV2ItemByIdInput!){addProjectV2ItemById(input:$input){item{id}}}",{input:{projectId,contentId}});check(r.addProjectV2ItemById?.item?.id,"Membership receipt missing")},set:(projectId,itemId,fieldId,singleSelectOptionId)=>{const r=gql("mutation($input:UpdateProjectV2ItemFieldValueInput!){updateProjectV2ItemFieldValue(input:$input){projectV2Item{id}}}",{input:{projectId,itemId,fieldId,value:{singleSelectOptionId}}});check(r.updateProjectV2ItemFieldValue?.projectV2Item?.id===itemId,"Field receipt missing")}},{apply:config.apply});
+  const result=await synchronizeGrantedIssue({read,add:async(projectId,contentId)=>{await requireWorkflowWrite({supersede:true});check(head()===commit,"Trusted configuration changed before write");const r=gql("mutation($input:AddProjectV2ItemByIdInput!){addProjectV2ItemById(input:$input){item{id}}}",{input:{projectId,contentId}});check(r.addProjectV2ItemById?.item?.id,"Membership receipt missing")},set:async(projectId,itemId,fieldId,singleSelectOptionId)=>{await requireWorkflowWrite({supersede:true});check(head()===commit,"Trusted configuration changed before write");const r=gql("mutation($input:UpdateProjectV2ItemFieldValueInput!){updateProjectV2ItemFieldValue(input:$input){projectV2Item{id}}}",{input:{projectId,itemId,fieldId,value:{singleSelectOptionId}}});check(r.updateProjectV2ItemFieldValue?.projectV2Item?.id===itemId,"Field receipt missing")}},{apply:config.apply});
   console.log(JSON.stringify({repositoryKey:grant.repositoryKey,...result}));
  }
 }
