@@ -9,7 +9,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,dirname} from "node:path";
 const SOURCE="Zhivixa/All-in-One-Workspace",SOURCE_ID="1487068031";
-const PIN="a579fb97e5591d1503e7e891223312790ca73432";
+const PIN="41d3d314d7840941f98804030310426ebc42a679";
 const NAMES={config:"aio-workspace-config",assistant:"aio-workspace-ai-assistant"};
 const check=(v,m)=>{if(!v)throw Error(m)};
 const id=x=>/^[1-9][0-9]*$/.test(String(x??""));
@@ -77,7 +77,7 @@ export function bundlePath(path){
  if(["tools/run-system-update-check.mjs","tools/run-system-update-automatic.mjs","tools/workspace-release-reader.mjs","tools/workspace-update-plan.mjs","tools/workspace-update-apply.mjs","tools/workflow-execution-guard.mjs","tools/run-workflow-execution-guard.mjs"].includes(path))return ["both","core/"+path];
  if(path==="starter/system/aio-system-update-check.yml")return ["both",".github/workflows/aio-system-update-check.yml"];
  if(path==="starter/system/aio-workspace-sync.yml")return ["config",".github/workflows/aio-workspace-sync.yml"];
- if(/^config\/[^/]+\.json$/.test(path)||/^starter\/(issue-forms|repository-roles)\//.test(path)||["starter/checklists.md","release.json","docs/adr-002-configuration-only-installation.md","docs/generation-2-operations.md","tools/issue-policy.mjs","tools/canonical-policy.mjs","tools/workspace-provisioning-plan.mjs","tools/workspace-provisioning-executor.mjs","tools/workspace-native.mjs","tools/run-workspace-provisioning.mjs","tools/workspace-sync-policy.mjs","tools/run-workspace-sync-scope.mjs","tools/run-workspace-sync.mjs","tools/project-projection-executor.mjs","tools/github-app-manifest.mjs","tools/workspace-app-scope.mjs","tools/run-workspace-app-activation.mjs","tools/run-workspace-update-apply.mjs"].includes(path))return ["config","core/"+path];
+ if(/^config\/[^/]+\.json$/.test(path)||/^starter\/(issue-forms|repository-roles)\//.test(path)||["starter/checklists.md","docs/adr-002-configuration-only-installation.md","docs/generation-2-operations.md","tools/issue-policy.mjs","tools/canonical-policy.mjs","tools/workspace-provisioning-plan.mjs","tools/workspace-provisioning-executor.mjs","tools/workspace-native.mjs","tools/run-workspace-provisioning.mjs","tools/workspace-sync-policy.mjs","tools/run-workspace-sync-scope.mjs","tools/run-workspace-sync.mjs","tools/project-projection-executor.mjs","tools/github-app-manifest.mjs","tools/workspace-app-scope.mjs","tools/run-workspace-app-activation.mjs","tools/run-workspace-update-apply.mjs"].includes(path))return ["config","core/"+path];
  return null;
 }
 function bundles(){

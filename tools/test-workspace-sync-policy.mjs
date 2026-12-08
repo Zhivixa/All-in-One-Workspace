@@ -16,3 +16,13 @@ assert.throws(()=>plan({...issue,state:"closed"}),/state/);
 assert.throws(()=>canonicalRoute(registry,master,blue,business,"shared",issue,[{id:"999",permission:"admin"}],policy),/actor/);
 assert.throws(()=>plan({...issue,labels:[...issue.labels,"product:other"]}),/Product/);
 console.log("Generation 2 sync routing: explicit scope, shared-repository isolation, actor, state and product validation passed.");
+
+import {verifyScopedInstallation} from "./workspace-app-scope.mjs";
+import {appPermissions} from "./github-app-manifest.mjs";
+for(const selection of ["all","selected"]){
+ const calls=[],installation={id:42,account:{id:123},repository_selection:selection,suspended_at:null,permissions:appPermissions};
+ const requester=async(endpoint,token,method="GET",body)=>{calls.push({endpoint,method,body});if(method==="POST"){assert.deepEqual(body,{repository_ids:[456]});return {token:"mock"}}if(method==="DELETE")return null;return {total_count:1,repositories:[{id:456,private:true,owner:{id:123}}]}};
+ assert.equal(await verifyScopedInstallation({installs:[installation],orgId:"123",expectedIds:["456"],jwt:"mock",requester}),selection);
+ assert.equal(calls.at(-1).method,"DELETE");
+}
+console.log("Fixture-free App verification accepts both installation modes with a configuration-only scoped token.");
