@@ -48,12 +48,20 @@ async function main(){
  const signer=createSign("RSA-SHA256");signer.update(msg);signer.end();const jwt=msg+"."+signer.sign(pem,"base64url");
  const app=await request("/app",jwt);
  check(String(app.owner?.id)===orgId,"App owner mismatch: expected "+org+", received "+(app.owner?.login??"unknown"));
- check(app.public===false,"App is not private: open Advanced and make it private");
+ // GET /app does not guarantee a public boolean. Verify missing visibility via anonymous lookup.
+ check(app.public===undefined||app.public===false,"App is not private: open Advanced and make it private");
+ if(app.public===undefined){
+  check(typeof app.slug==="string"&&/^[a-z0-9-]+$/.test(app.slug),"Cannot verify App slug");
+  const visibility=await fetch("https://api.github.com/apps/"+encodeURIComponent(app.slug),{headers:{Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"},redirect:"error",signal:AbortSignal.timeout(30000)});
+  check(visibility.status===404,"Cannot verify private App: anonymous lookup returned HTTP "+visibility.status);
+  console.log("Private App verified by authenticated identity and anonymous 404.");
+ }
  if(!exactPermissions(app.permissions)){
   const actual=app.permissions??{},missing=Object.entries(expectedPermissions).filter(([k,v])=>actual[k]!==v).map(([k,v])=>k+": expected "+v+", received "+(actual[k]??"missing")),extra=Object.entries(actual).filter(([k])=>!Object.hasOwn(expectedPermissions,k)).map(([k,v])=>k+": unexpected "+v);
   throw Error("App permission mismatch: "+[...missing,...extra].join("; "));
  }
  const installs=await request("/app/installations?per_page=100",jwt);
+ check(Array.isArray(installs)&&installs.length>0,"App not installed: select Install App and only the two approved repositories");
  check(Array.isArray(installs)&&installs.length===1&&String(installs[0].account?.id)===orgId&&installs[0].repository_selection==="selected"&&!installs[0].suspended_at&&exactPermissions(installs[0].permissions),"App installation scope or permissions mismatch");
  const token=await request("/app/installations/"+installs[0].id+"/access_tokens",jwt,"POST");
  check(typeof token.token==="string","Installation token unavailable");
