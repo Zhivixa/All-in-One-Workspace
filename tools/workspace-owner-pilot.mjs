@@ -25,3 +25,10 @@ export function verifyPilotIsolation(configVars,assistantVars,paths){
  return true;
 }
 export const ownerPilotLock="aio-owner-provisioning-lock";
+
+export function verifiedVariablePages(pages){
+ check(Array.isArray(pages)&&pages.length>0&&pages.every(p=>Number.isInteger(p.total_count)&&p.total_count>=0&&Array.isArray(p.variables)&&p.total_count===pages[0].total_count),"Incomplete repository variable inventory");
+ const rows=pages.flatMap(p=>p.variables);
+ check(rows.length===pages[0].total_count&&new Set(rows.map(x=>x.name)).size===rows.length&&rows.every(x=>typeof x.name==="string"&&typeof x.value==="string"),"Incomplete or duplicate repository variables");
+ return Object.fromEntries(rows.map(v=>[v.name,v.value]));
+}

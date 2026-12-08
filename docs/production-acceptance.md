@@ -15,7 +15,7 @@ From a local checkout of the new aio-workspace-config repository:
 node core/tools/run-workspace-acceptance.mjs owner ORGANIZATION ORG_ID CONFIG_ID --fresh
 ```
 
-Record the output privately. It verifies the two private system bindings, same installed version/source, valid Assistant manifest and policy, matching module selection, owner-only config, read-only Assistant audience, and empty registry. In the disposable Sandbox, it also checks exactly two native repositories and zero Projects. It does not delete anything.
+Record the output privately. It verifies the two private system bindings, same installed version/source, valid Assistant manifest and policy, matching module selection, owner-only config, read-only Assistant audience, and empty registry. In the disposable Sandbox, it also checks exactly two native repositories and zero Projects/teams. It does not delete anything.
 
 Create one request file (no sample installation data):
 
@@ -40,9 +40,9 @@ This is a read-only current-state verifier, not a status-change service or proof
 
 ## Access and distribution acceptance (owner + independent user)
 
-Give an authorized independent user read-only Assistant repository access through native GitHub settings; do not grant config access. With that user's local gh session and no token overrides, run the same checked-out acceptance script:
+Give an authorized independent user read-only Assistant repository access through native GitHub settings; do not grant config access. With that user's local gh session and no token overrides, use an isolated checkout of the exact reviewed public candidate source (not a copy of the protected customer config repository):
 ```sh
-node core/tools/run-workspace-acceptance.mjs reader ORGANIZATION ORG_ID ASSISTANT_ID
+node tools/run-workspace-acceptance.mjs reader ORGANIZATION ORG_ID ASSISTANT_ID
 ```
 This checks the actual reader's permission, current Assistant snapshot and protected config denial. It does not check independent cross-organization isolation by itself. Verify that a distinct organization's private repository is inaccessible using an authorized test identity and the exact known target; do not share credentials.
 
@@ -55,3 +55,5 @@ Install the reviewed bootstrap package once through a supported ChatGPT path. Bi
 - Promotion: review live receipts, security/access and failure recovery, choose license and stable release authority. No production automation or general commercial/public release until accepted. Keep unverified modules/routes disabled or explicitly labeled preview.
 
 Source tests and native readback are separate evidence. This guide and tool do not install a plugin, register runners, clean up resources, sign a release or certify the system automatically.
+
+For a failed owner pilot, preserve the journal and lock. Compare exact registry and native resource IDs, classify committed vs incomplete changes and reconcile with the owner before any further write. Only after that explicit review may the owner remove the exact internal lock ref. Never use an automated broad cleanup, force-push or delete an operational resource to clear the lock. An unresolved failure is a release blocker.

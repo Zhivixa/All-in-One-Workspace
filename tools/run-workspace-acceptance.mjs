@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Read-only live acceptance. Fixed GraphQL queries and REST reads only; no privilege escalation.
 import * as n from "./workspace-native.mjs";
-import {verifyInstallationBinding,ownerPilotLock} from "./workspace-owner-pilot.mjs";
-import {runtimeSettings} from "./workspace-runtime-settings.mjs";
+import {verifyInstallationBinding,ownerPilotLock,verifiedVariablePages} from "./workspace-owner-pilot.mjs";
+import {runtimeSettings,runnerVariable} from "./workspace-runtime-settings.mjs";
 import {resolveAssistantRelease} from "./workspace-assistant-distribution.mjs";
 const check=(v,m)=>{if(!v)throw Error(m)},numeric=x=>/^[1-9][0-9]*$/.test(x??""),key=x=>/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(x??""),slug=x=>String(x).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const equalSet=(a,b)=>a.length===b.length&&new Set(a).size===a.length&&a.every(x=>b.includes(x));
@@ -57,19 +57,21 @@ function main(){
  verifyInstallationBinding({organization:org,organizationId:orgId,configId:id,config,assistant:s.r,registry,installed,av:s.receipt});
  const catalog=get("core/config/workspace-modules.json"),settings=runtimeSettings(get("custom/runtime-settings.json"),catalog);
  check(JSON.stringify(catalog)===JSON.stringify(s.catalog)&&JSON.stringify(settings.modules)===JSON.stringify(s.resolved.local.enabledModules),"Catalog or module publication skew");
- pass("SYSTEM_BINDINGS",{organizationId:orgId,configId:id,assistantId,version:installed.version,sourceCommit:installed.sourceCommit,configCommit:head.sha,assistantCommit:s.head.sha,enabledModules:settings.modules});
+ const vars=verifiedVariablePages(JSON.parse(n.gh(["api","--hostname","github.com","--method","GET","--paginate","--slurp","repos/"+target+"/actions/variables?per_page=100"])));
+ check(vars.AIO_SECURITY_MODE===settings.securityMode&&vars.AIO_AUTOMATION_RUNNER===runnerVariable(settings.automation)&&vars.AIO_CICD_RUNNER===runnerVariable(settings.cicd)&&["true","false"].includes(vars.AIO_RUNTIME_READY),"Runtime variable readback mismatch");
+ pass("SYSTEM_BINDINGS",{organizationId:orgId,configId:id,assistantId,version:installed.version,sourceCommit:installed.sourceCommit,configCommit:head.sha,assistantCommit:s.head.sha,enabledModules:settings.modules,runtimeReady:vars.AIO_RUNTIME_READY==="true"});
  const repos=Object.entries(registry.repositories),projects=Object.entries(registry.projects),products=Object.entries(registry.products);
  const lockRefs=n.api("repos/"+target+"/git/matching-refs/tags/"+ownerPilotLock);check(Array.isArray(lockRefs)&&!lockRefs.some(x=>x.ref==="refs/tags/"+ownerPilotLock),"Unreconciled owner-pilot lock; inspect journal before retry");
  if(args[0]==="--fresh"){
   check(!repos.length&&!projects.length&&!products.length&&!Object.keys(registry.teams).length,"Fresh registry is not empty");
-  if(/-sandbox$/i.test(org)){const inventory=n.inventory(org),nativeProjects=n.orgProjects(org);check(inventory.length===2&&inventory.every(x=>[id,assistantId].includes(String(x.id)))&&nativeProjects.owner===o.node_id&&nativeProjects.all.length===0,"Disposable Sandbox has extra native repositories or Projects; do not delete automatically")}
+  if(/-sandbox$/i.test(org)){const inventory=n.inventory(org),nativeProjects=n.orgProjects(org);check(inventory.length===2&&inventory.every(x=>[id,assistantId].includes(String(x.id)))&&nativeProjects.owner===o.node_id&&nativeProjects.all.length===0&&n.listRest("orgs/"+org+"/teams").length===0,"Disposable Sandbox has extra native repositories, Projects or teams; do not delete automatically")}
   pass("FRESH_REGISTRY",{repositories:0,projects:0,products:0,teams:0,note:"Unrelated non-Sandbox resources are intentionally not examined or modified."});
  }
  for(const [k,b] of repos){const r=n.api("repos/"+org+"/"+b.name);n.verifyPrivateRepo(r,{organization:org,organizationId:orgId},b.name,b);check(r.node_id===b.nodeId&&b.key===k,"Registered repository drift")}
  for(const [k,p] of projects){
   const r=n.readProject(p.id,o.node_id),structure=n.projectStructure(p.id,o.node_id);
   check(r.title===p.title&&equalSet(structure.repositories.nodes.map(x=>x.id),p.repositoryNodeIds)&&p.repositoryKeys.every(k=>registry.repositories[k]&&p.repositoryNodeIds.includes(registry.repositories[k].nodeId)),"Registered Project drift: "+k);
-  for(const f of p.fields){const live=r.fields.nodes.find(x=>x.id===f.id&&x.name===f.name&&x.dataType===f.dataType);check(live&&(!f.options||JSON.stringify(live.options)===JSON.stringify(f.options)),"Registered field drift: "+f.name)}
+  for(const f of p.fields){const live=r.fields.nodes.find(x=>x.id===f.id&&x.name===f.name&&x.dataType===f.dataType);check(live&&JSON.stringify((live.options??[]).map(x=>({id:x.id,name:x.name})))===JSON.stringify(f.options??[]),"Registered field drift: "+f.name)}
   for(const v of p.views)check(structure.views.nodes.some(x=>x.id===v.id&&x.name===v.name&&x.layout===v.layout),"Registered view drift: "+v.name);
  }
  for(const [k,p] of products)check(p.status==="active"&&p.projectKeys.every(x=>registry.projects[x]?.productKey===k)&&p.repositoryKeys.every(x=>Object.hasOwn(registry.repositories,x)),"Product association drift: "+k);

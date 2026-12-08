@@ -1,6 +1,7 @@
 # Changelog
 
 ## 0.3.0 release candidate (source)
+- Explicit non-Sandbox local owner pilot with installed identity checks, durable provisioning lock and disabled privileged automation; read-only live acceptance verifier and focused handoff.
 - Approved engineering skill parity: seven specialists, four enhanced existing skills and conditional multi-language profiles; 40 skills total, 16 modules unchanged.
 - Configuration-only installation, optional modular Assistant, 16 domain modules with a shared skill index.
 - Standard/Enhanced secret modes and independent hosted/self-hosted runner preferences; no VM required for core setup.

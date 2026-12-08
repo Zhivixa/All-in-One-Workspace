@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {parseOwnerProvisioningArgs,verifyInstallationBinding,verifyPilotIsolation} from "./workspace-owner-pilot.mjs";
+import {parseOwnerProvisioningArgs,verifyInstallationBinding,verifyPilotIsolation,verifiedVariablePages} from "./workspace-owner-pilot.mjs";
 import {bundlePath} from "../installer/configuration-bootstrap.mjs";
 const a=["example-company","123","456","request.json"];
 assert.equal(parseOwnerProvisioningArgs(a).apply,false);
@@ -23,3 +23,7 @@ assert.throws(()=>verifyPilotIsolation({}, {AIO_AUTOMATIC_UPDATES_ENABLED:"true"
 assert.throws(()=>verifyPilotIsolation({}, {},new Set(["registry/sync-policy.json"])),/partial/);
 for(const path of ["tools/workspace-owner-pilot.mjs","tools/run-workspace-acceptance.mjs","docs/production-acceptance.md"])assert.deepEqual(bundlePath(path),["config","core/"+path]);
 console.log("Explicit owner pilot: scope, version identity, local request, isolated automation and bundle mapping passed.");
+
+assert.deepEqual(verifiedVariablePages([{total_count:2,variables:[{name:"A",value:"1"}]},{total_count:2,variables:[{name:"B",value:"2"}]}]),{A:"1",B:"2"});
+assert.throws(()=>verifiedVariablePages([{total_count:2,variables:[{name:"A",value:"1"}]}]),/Incomplete/);
+assert.throws(()=>verifiedVariablePages([{total_count:2,variables:[{name:"A",value:"1"},{name:"A",value:"2"}]}]),/duplicate/);

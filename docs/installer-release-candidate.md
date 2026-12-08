@@ -6,8 +6,8 @@
 | --- | --- |
 | Configuration-only architecture, allocation, canonical policies and signed-update logic | Candidate implementation; regression coverage |
 | Standard/Enhanced secrets and runner routing | [CI 48106832072](https://github.com/Zhivixa/All-in-One-Workspace/actions/runs/48106832072): Windows, Ubuntu and macOS passed |
-| Modular configuration and 16 primary skills | [CI 48110464423](https://github.com/Zhivixa/All-in-One-Workspace/actions/runs/48110464423): Windows and Ubuntu passed; macOS queued at checkpoint |
-| Final shared skill index and guide alignment | Targeted regression added; final candidate run to be inspected |
+| 16 modules, 40 skills, profiles and repository-driven distribution | [CI 48120304925](https://github.com/Zhivixa/All-in-One-Workspace/actions/runs/48120304925): all three OS passed at prior revision aca3fbd4bcbfc4d8b8a6393cb47d3bf8d31ac67a |
+| Explicit owner pilot and live readback | New source and targeted regression; live acceptance pending |
 | Fresh generation 2 Free-plan installation | Deferred; existing pilot must be reconciled/cleaned by owner |
 | Dedicated Automation / CI/CD VMs | Optional; not installed or live tested |
 | Owner native provisioning and registered issue lifecycle | Candidate code; fresh live acceptance pending |
@@ -19,6 +19,7 @@ The fastest usable evaluation path is [Hosted/manual setup](quick-start.md), wit
 
 Release handoff: source branch installer-finalization and its immutable reviewed commit; a separate signed stable release is required before automatic production updates. No unsupported capability is promoted by the source finalization.
 
-Engineering guidance alignment: the prior candidate's Windows and Ubuntu runs [48113175030](https://github.com/Zhivixa/All-in-One-Workspace/actions/runs/48113175030) completed successfully; macOS was queued at inspection. The approved seven specialist skills and four enhancements are documentation/skill changes, not new native operations. Validate all 40 skill files, routing and bundled profile references in the updated candidate. No repeat live sandbox test was performed.
 
 Repository-driven distribution: see [protocol 1](repository-driven-assistant.md). Local approved Assistant policy and dynamic catalog are separate from native permissions. No Marketplace or automatic installed-package rewrite; package distribution and live mobile acceptance remain pending.
+
+The [Production acceptance handoff](production-acceptance.md) defines the single owner run and independent reader verification. The new non-Sandbox path is local, explicit owner pilot only; privileged automation/automatic updates are still Sandbox-restricted. Do not claim production readiness before actual receipts and release authorization.

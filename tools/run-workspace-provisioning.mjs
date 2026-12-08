@@ -10,7 +10,7 @@ import * as native from "./workspace-native.mjs";
 import {planProject,planNewProduct} from "./workspace-provisioning-plan.mjs";
 import {executeWorkspacePlan} from "./workspace-provisioning-executor.mjs";
 import {labelsFor} from "./canonical-policy.mjs";
-import {parseOwnerProvisioningArgs,verifyInstallationBinding,verifyPilotIsolation,ownerPilotLock} from "./workspace-owner-pilot.mjs";
+import {parseOwnerProvisioningArgs,verifyInstallationBinding,verifyPilotIsolation,ownerPilotLock,verifiedVariablePages} from "./workspace-owner-pilot.mjs";
 import {verifyRequestContext,buildRequestPreview} from "./workspace-request-intake.mjs";
 const check=(v,m)=>{if(!v)throw Error(m)},pretty=x=>JSON.stringify(x,null,2)+"\n",same=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
 async function main(){
@@ -25,7 +25,7 @@ async function main(){
  check(assistant.node_id===registry.systemRepositories.assistant.nodeId,"Assistant receipt mismatch");
  const assistantHead=native.branchCommit(assistant.full_name,assistant),av=native.readBoundJson(assistant.full_name,"installed-version.json",assistantHead.sha);
  verifyInstallationBinding({organization,organizationId,configId,config:boot,assistant,registry,installed,av});
- const pilotGuard=()=>{if(!ownerPilot)return;native.assistantReadOnlyAudience(assistant.full_name,actorId);check(native.branchCommit(assistant.full_name,assistant).sha===assistantHead.sha,"Assistant changed during owner pilot");const vars=r=>Object.fromEntries(JSON.parse(native.gh(["variable","list","--repo",r,"--json","name,value"])).map(v=>[v.name,v.value]));verifyPilotIsolation(vars(target),vars(assistant.full_name),new Set(native.treeMap(target,parent.tree.sha).keys()));};
+ const pilotGuard=()=>{if(!ownerPilot)return;native.assistantReadOnlyAudience(assistant.full_name,actorId);check(native.branchCommit(assistant.full_name,assistant).sha===assistantHead.sha,"Assistant changed during owner pilot");const vars=r=>verifiedVariablePages(JSON.parse(native.gh(["api","--hostname","github.com","--method","GET","--paginate","--slurp","repos/"+r+"/actions/variables?per_page=100"])));verifyPilotIsolation(vars(target),vars(assistant.full_name),new Set(native.treeMap(target,parent.tree.sha).keys()));};
  pilotGuard();
  const conf=p=>get("core/config/"+p),defs=conf("project-templates.json"),blue=conf("company-blueprint.json"),master=conf("workspace-template.json"),policy=conf("business-rules.json"),productTemplate=conf("product-template.json");
  const prRef=requestPath.match(/^pr:([1-9][0-9]*)@([a-f0-9]{40})$/);
