@@ -1,6 +1,6 @@
 # Workflow Execution Guard
 
-**Decision:** Accepted — 2026-12-07. **Implementation:** candidate; live guarded workflow acceptance pending.
+**Decision:** Accepted — 2026-12-07. **Implementation:** candidate; live guarded synchronization, replay rejection and same-revision supersession verified in the private Sandbox; actual provider-stuck recovery remains unverified.
 
 ## Policy and ownership
 
@@ -32,3 +32,11 @@ References: [GitHub REST workflow runs](https://docs.github.com/en/rest/actions/
 ### Existing synchronization upgrade
 
 The owner resumes the existing private bootstrap with `--setup-sync --apply`. A complete exact legacy bundle may be upgraded to the pinned guarded bundle (four files); a mixed or unknown bundle is refused. The installer pauses the existing activation variable, verifies no active bootstrap run, writes one reviewed commit, checks registry/config preservation, then resumes activation and dispatches the new revision. Failure after pause requires inspection. Existing App/secret and the one explicit grant are unchanged. The legacy installation source remains immutable and role audit/provisioning starters are not migrated by this synchronization-only operation. Existing product provisioning retains legacy role audit generation. Reset recognizes both exact synchronization bundles. No run cancellation or repository deletion is involved. The source CI additionally exercises real Actions API metadata with a read-only token and a simulated late clock; that is not a real delayed job or a live sandbox Project mutation test.
+
+### Live synchronization acceptance — 2026-12-07 (US Eastern)
+
+The administrator completed the exact legacy-to-guarded synchronization upgrade; the connector independently verified a fresh run with all operational steps successful. An explicit rerun of that same run was denied with `REPLAY_REQUIRES_FRESH_DISPATCH`; token creation and reconciliation were skipped. Two fresh same-revision dispatches were then submitted consecutively. The older run was denied with `SUPERSEDED` before token creation; the newer run was authorized and completed reconciliation with `VERIFIED` and an empty change list. This verifies the tested serialized scenario, not arbitrary concurrent external writers or immediate recovery during a GitHub outage.
+
+The candidate adds a read-only native CI test with real GitHub run metadata and a one-minute execution deadline using the real clock. It verifies authorization before expiry and denial at the mutation gate after expiry; the test does not mint a business token or perform a mutation. The previously simulated late-start test remains. Native results for this added test must be inspected before claiming a pass. Neither test recreates a GitHub runner allocation failure or demonstrates bounded recovery dispatch during an actual outage.
+
+The source CI checkout pin is updated to v6.0.2 (Node.js 24). Existing deployed and immutable starter workflow bytes are intentionally unchanged; migration of those pins requires separate compatibility review. Public documentation omits private Sandbox identifiers and credentials. Production, reset/redeploy and platform installation acceptance remain separate gates.
