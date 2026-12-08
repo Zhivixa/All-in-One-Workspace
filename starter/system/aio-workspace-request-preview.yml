@@ -1,0 +1,32 @@
+name: AIO Workspace Request Preview
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, ready_for_review]
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: aio-request-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  preview:
+    if: github.event.repository.private == true && github.event.repository.name == 'aio-workspace-config' && endsWith(github.repository_owner, '-Sandbox') && github.event.pull_request.draft == false && startsWith(github.event.pull_request.head.ref, 'aio-request/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Trusted base only. Never checkout the pull request head, run its scripts, or expose App keys.
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify immutable business request and compute plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node core/tools/run-workspace-request-preview.mjs
+      - name: Upload reviewed preview
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: aio-request-preview
+          path: aio-request-preview.json
+          if-no-files-found: error
+          retention-days: 7
