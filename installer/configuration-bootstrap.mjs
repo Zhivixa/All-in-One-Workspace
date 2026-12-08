@@ -9,7 +9,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,dirname} from "node:path";
 const SOURCE="Zhivixa/All-in-One-Workspace",SOURCE_ID="1487068031";
-const PIN="3f0918d85a986760f978464ebd780787f1c2c488";
+const PIN="63227b17ff0373a47d7e811c0165cd058d351d6e";
 const NAMES={config:"aio-workspace-config",assistant:"aio-workspace-ai-assistant"};
 const check=(v,m)=>{if(!v)throw Error(m)};
 const id=x=>/^[1-9][0-9]*$/.test(String(x??""));
@@ -98,7 +98,7 @@ function bundles(){
   else result[dest[0]].set(dest[1],s);
  }
  for(const p of ["core/config/system-installation.json","core/config/project-templates.json","core/config/workspace-template.json","core/config/product-template.json","core/tools/workspace-provisioning-plan.mjs"])check(result.config.has(p),"Missing required configuration: "+p);
- check(result.assistant.has("core/bootstrap-plugin/plugin.json")&&result.assistant.has("core/bootstrap-plugin/skills/repository-loader/SKILL.md")&&result.assistant.has("core/references/repository-manifest.json")&&result.assistant.has("core/references/skill-index.json")&&result.assistant.has("core/config/workspace-modules.json")&&result.config.has("core/tools/run-workspace-assistant-publish.mjs")&&result.assistant.has("core/plugin.json")&&result.config.has("core/tools/run-workspace-provisioning.mjs")&&result.config.has(".github/workflows/aio-workspace-sync.yml")&&result.config.has(".github/workflows/aio-workspace-request-preview.yml")&&result.config.has(".github/workflows/aio-workspace-provisioning.yml")&&result.config.has("core/tools/run-workspace-gateway-activation.mjs")&&result.config.has("core/tools/workspace-runtime-settings.mjs")&&result.config.has("core/tools/run-workspace-runtime-config.mjs")&&result.config.has("core/tools/workspace-request-intake.mjs")&&["config","assistant"].every(k=>result[k].has(".github/workflows/aio-system-update-check.yml")&&result[k].has("core/tools/run-system-update-automatic.mjs")),"Incomplete generation 2 package");
+ check(result.assistant.has("core/bootstrap-plugin/plugin.json")&&result.assistant.has("core/bootstrap-plugin/skills/repository-loader/SKILL.md")&&result.assistant.has("core/references/repository-manifest.json")&&result.assistant.has("core/references/skill-index.json")&&result.assistant.has("core/config/workspace-modules.json")&&result.config.has("core/tools/run-workspace-assistant-publish.mjs")&&result.assistant.has("core/plugin.json")&&result.config.has("core/tools/run-workspace-provisioning.mjs")&&result.config.has("core/tools/workspace-owner-pilot.mjs")&&result.config.has("core/tools/run-workspace-acceptance.mjs")&&result.config.has("core/docs/production-acceptance.md")&&result.config.has(".github/workflows/aio-workspace-sync.yml")&&result.config.has(".github/workflows/aio-workspace-request-preview.yml")&&result.config.has(".github/workflows/aio-workspace-provisioning.yml")&&result.config.has("core/tools/run-workspace-gateway-activation.mjs")&&result.config.has("core/tools/workspace-runtime-settings.mjs")&&result.config.has("core/tools/run-workspace-runtime-config.mjs")&&result.config.has("core/tools/workspace-request-intake.mjs")&&["config","assistant"].every(k=>result[k].has(".github/workflows/aio-system-update-check.yml")&&result[k].has("core/tools/run-system-update-automatic.mjs")),"Incomplete generation 2 package");
  return result;
 }
 async function ask(prompt){const r=createInterface({input:stdin,output:stdout});try{return (await r.question(prompt)).trim()}finally{r.close()}}
