@@ -416,9 +416,10 @@ function configureProjectStructure(p,profile,blueprint,state,owner){
 }
 
 
-export function workItemAudit(master,role,products,canonical=null){
+export function workItemAudit(master,role,products,canonical=null,guard=null){
  const rules=JSON.stringify(canonical?.rules??{workflows:master.workflows.filter(w=>role.workflows.includes(w.key)).map(w=>({key:w.key,stages:w.stages.map(slug),terminal:slug(w.terminal)})),types:master.types.filter(t=>t.template&&role.forms.includes(t.template)).map(t=>slug(t.name)),products:products.map(p=>p.key)});
  const code=[
+ ...(guard?["(async()=>{","const decision=await ("+guard.toString()+")();","console.log('AIO_EXECUTION_GUARD '+JSON.stringify(decision));","if(!decision.allowed)return;"]:[]),
  "const {execFileSync}=require('node:child_process');",
  "const rules="+rules+";",
  "const n=process.env.ISSUE_NUMBER;",
@@ -432,19 +433,20 @@ export function workItemAudit(master,role,products,canonical=null){
  "const wf=rules.workflows.find(x=>x.key===w[0]);",
  "if(w.length!==1||!wf||s.length!==1||!wf.stages.includes(s[0])||t.length!==1||!rules.types.includes(t[0])||p.length>1||p.some(x=>!rules.products.includes(x)))throw Error('Canonical label validation failed');",
  "if((issue.state==='closed')!==(s[0]===wf.terminal))throw Error('Issue state does not match terminal stage');"]),
- "console.log('PASS: canonical work-item labels and issue state');"
+ "console.log('PASS: canonical work-item labels and issue state');",
+ ...(guard?["})().catch(e=>{console.error(e.message);process.exitCode=1});"]:[])
  ].join("\n");
- return "name: Audit AIO Work Item\non:\n  workflow_dispatch:\n    inputs:\n      issue_number:\n        description: Issue number\n        required: true\n        type: string\npermissions:\n  issues: read\njobs:\n  audit:\n    if: github.event.repository.private == true && github.ref_name == github.event.repository.default_branch\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    env:\n      GH_TOKEN: "+'${{ github.token }}'+"\n      ISSUE_NUMBER: "+'${{ inputs.issue_number }}'+"\n    steps:\n      - name: Check issue labels (read-only)\n        shell: bash\n        run: |\n          node <<'AIO_AUDIT'\n"+code.split("\n").map(x=>"          "+x).join("\n")+"\n          AIO_AUDIT\n";
+ return "name: Audit AIO Work Item\non:\n  workflow_dispatch:\n    inputs:\n      issue_number:\n        description: Issue number\n        required: true\n        type: string\npermissions:\n  issues: read\n"+(guard?"  actions: read\n":"")+"jobs:\n  audit:\n    if: github.event.repository.private == true && github.ref_name == github.event.repository.default_branch\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    env:\n      GH_TOKEN: "+'${{ github.token }}'+"\n"+(guard?"      AIO_GUARD_TOKEN: "+'${{ github.token }}'+"\n":"")+"      ISSUE_NUMBER: "+'${{ inputs.issue_number }}'+"\n    steps:\n      - name: Check issue labels (read-only)\n        shell: bash\n        run: |\n          node <<'AIO_AUDIT'\n"+code.split("\n").map(x=>"          "+x).join("\n")+"\n          AIO_AUDIT\n";
 }
 // Old immutable source pins retain their exact generated assets. New source pins
 // containing the reviewed canonical module use the common policy instead.
 export function repositoryPolicyAssets(plan,role,r){
  const products=plan.company.products.filter(p=>p.repositoryKeys.includes(r.key));
- if(!plan.canonical)return {labels:desiredLabels(plan.master,role,products),audit:workItemAudit(plan.master,role,products)};
+ if(!plan.canonical)return {labels:desiredLabels(plan.master,role,products),audit:workItemAudit(plan.master,role,products,null,plan.guard)};
  const {module,policy}=plan.canonical;
  const labels=module.labelsFor(plan.master,plan.company,role,r.key,policy).map(l=>({...l,color:l.color.toLowerCase()}));
  const rules=module.auditRules(plan.master,plan.company,role,r.key,policy);
- return {labels,audit:workItemAudit(plan.master,role,products,{rules,validator:module.auditSnapshot.toString()})};
+ return {labels,audit:workItemAudit(plan.master,role,products,{rules,validator:module.auditSnapshot.toString()},plan.guard)};
 }
 function preflightDeployment(o,bootstrap,plan,state){
  const org=o.organization;
@@ -721,7 +723,7 @@ async function resetContext(o,bootstrap,files,basePlan,baseState){
   const content=Buffer.from(f.content,"base64").toString("utf8");assert(blobSha(content)===f.sha,"Operational file bytes changed");return content;
  };
  const pinned=path=>{
-  const f=api("repos/"+SOURCE+"/contents/"+path+"?ref="+SYNC_COMMIT);
+  const f=api("repos/"+SOURCE+"/contents/"+path+"?ref="+(files.has("tools/workflow-execution-guard.mjs")?o.sourceCommit:SYNC_COMMIT));
   assert(f.type==="file"&&f.encoding==="base64","Missing reviewed automation file: "+path);
   const content=Buffer.from(f.content,"base64").toString("utf8");assert(blobSha(content)===f.sha,"Reviewed file hash mismatch");return content;
  };
@@ -738,7 +740,7 @@ async function resetContext(o,bootstrap,files,basePlan,baseState){
   const raw=read(productPath),overlay=JSON.parse(raw),base=JSON.parse(files.get("examples/company.example.json"));
   const extension=resetProductExtension(base,overlay,baseState.data,baseState.sha);
   const modified=new Map(files);modified.set("examples/company.example.json",JSON.stringify(extension.company));
-  plan=companyPlan(modified,o);plan.canonical=canonical;validateDeploymentAssets(modified,plan);
+  plan=companyPlan(modified,o);plan.canonical=canonical;plan.guard=basePlan.guard;validateDeploymentAssets(modified,plan);
   state={sha:baseState.sha,data:extension.registry};records=extension.records;
   retireFile(productPath,raw);
   for(const [key,record] of Object.entries(records)){
@@ -882,7 +884,7 @@ async function setupSynchronization(o,bootstrap,user){
  assert(writers.some(x=>String(x.id)===String(user.id)&&x.permissions?.admin===true)&&writers.every(x=>x.permissions&&(!x.permissions.push&&!x.permissions.maintain&&!x.permissions.admin||String(x.id)===String(user.id))),"Bootstrap has another writer or unknown permissions; no secret setup");
  const publisher=api("repos/"+SOURCE);assert(String(publisher.id)===SOURCE_ID&&publisher.full_name===SOURCE&&publisher.private===false,"Automation source identity mismatch");
  const readPinned=path=>{
-  const f=api("repos/"+SOURCE+"/contents/"+path+"?ref="+SYNC_COMMIT);
+  const f=api("repos/"+SOURCE+"/contents/"+path+"?ref="+(tree.has("tools/workflow-execution-guard.mjs")?state.sourceCommit:SYNC_COMMIT));
   assert(f.type==="file"&&f.encoding==="base64","Missing pinned automation source: "+path);
   const content=Buffer.from(f.content,"base64").toString("utf8");assert(blobSha(content)===f.sha,"Automation source hash mismatch");return content;
  };
@@ -948,6 +950,10 @@ async function main(){
  const deployment=(o.deploy||resetting)?companyPlan(files,o):null;
  if(deployment){
   validateDeploymentAssets(files,deployment);
+  if(files.has("tools/workflow-execution-guard.mjs")){
+   const module=await import("data:text/javascript;base64,"+Buffer.from(files.get("tools/workflow-execution-guard.mjs"),"utf8").toString("base64"));
+   assert(typeof module.workflowExecutionGuard==="function","Missing execution guard");deployment.guard=module.workflowExecutionGuard;
+  }
   if(files.has("tools/canonical-policy.mjs")){
    const policy=JSON.parse(files.get("config/business-rules.json"));
    assert(policy.compatibleTemplateVersion===deployment.master.templateVersion,"Canonical policy version mismatch");
