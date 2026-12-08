@@ -22,7 +22,7 @@ async function request(endpoint,token,method="GET"){
  check(r.ok,"GitHub App verification failed: "+method+" "+endpoint+" (HTTP "+r.status+")");
  return r.status===204?null:await r.json();
 }
-export async function activateSync({org,orgId,bootId,registerApp,openBrowser}){
+export async function activateSync({org,orgId,bootId,registerApp,openBrowser,guarded=false}){
  const target=org+"/company-config";
  const readConfig=()=>{const f=api("repos/"+target+"/contents/"+path+"?ref=main");check(f.encoding==="base64","Invalid config");return {sha:f.sha,value:JSON.parse(Buffer.from(f.content,"base64").toString("utf8"))}};
  check(Number(process.versions.node.split(".")[0])>=20&&stdin.isTTY,"Node 20+ and interactive terminal required");
@@ -43,7 +43,7 @@ export async function activateSync({org,orgId,bootId,registerApp,openBrowser}){
  const repositories=["company-config",bound.name],expectedIds=[bootId,bound.id],desiredScope=repositories.join(",");
  const vars=()=>Object.fromEntries(JSON.parse(gh(["variable","list","--repo",target,"--json","name,value"])).map(v=>[v.name,v.value]));
  const v=vars();
- const runs=()=>JSON.parse(gh(["run","list","--repo",target,"--workflow","aio-project-sync.yml","--event","workflow_dispatch","--limit","20","--json","databaseId,headSha,status,conclusion,url"]));
+ const runs=()=>JSON.parse(gh(["run","list","--repo",target,"--workflow","aio-project-sync.yml","--event","workflow_dispatch","--limit","20","--json","databaseId,headSha,status,conclusion,url,createdAt,number"]));
  const verifiedRun=run=>{
   if(!run||run.status!=="completed")return false;
   if(run.conclusion!=="success")throw Error("Synchronization run failed: "+run.url+"; inspect the failure before retry");
@@ -69,7 +69,20 @@ export async function activateSync({org,orgId,bootId,registerApp,openBrowser}){
   check(c.enabled&&c.apply&&v.AIO_SYNC_APP_CLIENT_ID&&v.AIO_SYNC_REPOSITORIES===desiredScope,"Existing activation scope differs; no automatic permission or credential change");
   console.log("Already activated; preserving the existing App, secret and repository scope.");
   const head=api("repos/"+target+"/git/ref/heads/main").object.sha,latest=runs().find(r=>r.headSha===head);
-  if(latest)return {status:verifiedRun(latest)?"VERIFIED":"ALREADY_ACTIVATED_PENDING",url:latest.url};
+  if(latest){
+   if(verifiedRun(latest))return {status:"VERIFIED",url:latest.url};
+   if(!guarded||latest.status!=="queued"||Date.now()-Date.parse(latest.createdAt)<5*60000)return {status:"ALREADY_ACTIVATED_PENDING",url:latest.url};
+   const jobs=JSON.parse(gh(["run","view",String(latest.databaseId),"--repo",target,"--json","jobs,status"]));
+   check(jobs.status==="queued"&&Array.isArray(jobs.jobs)&&jobs.jobs.length===0,"Existing run has jobs or changed state; inspect it rather than retry");
+   const sameRevision=runs().filter(r=>r.headSha===head).sort((a,b)=>b.number-a.number);
+   const terminal=sameRevision.findIndex(r=>r.status==="completed");
+   const attempts=terminal<0?sameRevision.length:terminal;
+   check(attempts<4,"Recovery limit reached (initial run plus three replacement dispatches); inspect Actions and use administrator recovery");
+   console.log("Queued run exceeded 5-minute validity; a fresh dispatch may still wait for its concurrency group.");
+   check(/^y(es)?$/i.test(await ask("Dispatch a new guarded instance without cancelling the expired run? [y/N] ")),"Recovery declined; no dispatch");
+   check(api("repos/"+target+"/git/ref/heads/main").object.sha===head&&runs()[0]?.databaseId===latest.databaseId,"Source or run inventory changed; inspect before retry");
+   return await dispatch();
+  }
   return await dispatch();
  }
  check(!v.AIO_SYNC_REPOSITORIES||v.AIO_SYNC_REPOSITORIES===desiredScope,"Existing inactive repository scope differs");
