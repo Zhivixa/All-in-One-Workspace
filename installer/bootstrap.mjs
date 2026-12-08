@@ -12,12 +12,14 @@ import {join} from "node:path";
 const SOURCE="Zhivixa/All-in-One-Workspace";
 const SOURCE_ID="1487068031";
 const DEFAULT_COMMIT="c1b57956db1480dfbcfd033e6fd06316d710d810";
+// Immutable automation assets; keep the existing installation source pin separate.
+const SYNC_COMMIT="3d6aa72a0ecb74592ef7f97d5ce626b9026bc8e5";
 const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
 const same=(a,b)=>typeof a==="string"&&typeof b==="string"&&a.toLowerCase()===b.toLowerCase();
 const id=x=>/^[1-9][0-9]*$/.test(String(x??""));
 const pretty=x=>JSON.stringify(x,null,2)+"\n";
 export function parseArgs(args){
- const opts={sourceCommit:DEFAULT_COMMIT,prefix:"aio-poc-",apply:false,runValidation:false,deploy:false,reset:false,redeploy:false,allowOwnerOnlyTeams:false};
+ const opts={sourceCommit:DEFAULT_COMMIT,prefix:"aio-poc-",apply:false,runValidation:false,deploy:false,reset:false,redeploy:false,allowOwnerOnlyTeams:false,setupSync:false};
  const names={"--organization":"organization","--organization-id":"organizationId","--source-commit":"sourceCommit","--prefix":"prefix","--resume-repository-id":"resumeRepositoryId"};
  const seen=new Set();
  for(let i=0;i<args.length;i++){
@@ -28,6 +30,7 @@ export function parseArgs(args){
   else if(key==="--reset")opts.reset=true;
   else if(key==="--redeploy")opts.redeploy=true;
   else if(key==="--allow-owner-only-teams")opts.allowOwnerOnlyTeams=true;
+  else if(key==="--setup-sync")opts.setupSync=true;
   else {assert(Object.hasOwn(names,key)&&i+1<args.length,"Unknown or incomplete argument: "+key);opts[names[key]]=args[++i]}
  }
  assert(/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(opts.organization??""),"Valid --organization required");
@@ -38,6 +41,7 @@ export function parseArgs(args){
  assert(!opts.runValidation||opts.apply,"--run-validation requires --apply");
  assert(!(opts.reset&&opts.redeploy),"Choose reset or redeploy, not both");
  assert(!opts.allowOwnerOnlyTeams||opts.reset||opts.redeploy,"Owner-only team option requires reset/redeploy");
+ assert(!opts.setupSync||(!opts.reset&&!opts.redeploy&&isDisposableResetTarget(opts)&&(opts.deploy||opts.resumeRepositoryId)),"Synchronization setup requires an isolated sandbox and deploy or explicit bootstrap ID");
  if(opts.reset||opts.redeploy){
   assert(!opts.deploy&&!opts.runValidation,"Reset/redeploy cannot be combined with deploy or run-validation");
   assert(opts.resumeRepositoryId,"Reset/redeploy requires an existing verified bootstrap ID");
@@ -163,9 +167,14 @@ async function interactiveArgs(){
    const answer=(await rl.question("To resume this exact bootstrap, enter its verified repository ID (otherwise leave blank): ")).trim();
    assert(answer===String(r.id),"Resume not approved. No resources changed.");
    options.push("--resume-repository-id",answer);
+   if(/-sandbox$/i.test(organization)&&treeMap(organization+"/company-config",branchCommit(organization+"/company-config",r).tree.sha).has("config/deployment/project-sync.json")){
+    const choice=(await rl.question("Continue automatic Project synchronization setup only (no redeployment)? [Y/n] ")).trim();
+    if(!choice||/^y(es)?$/i.test(choice))return [...options,"--apply","--setup-sync"];
+   }
   }
   // Keep the established default install/resume path; destructive modes are explicit CLI switches.
   options.push("--apply","--run-validation","--deploy");
+  if(/-sandbox$/i.test(organization)&&/^y(es)?$/i.test((await rl.question("Include automatic Project synchronization pilot setup in this installation? [y/N] ")).trim()))options.push("--setup-sync");
   return options;
  }finally{rl.close()}
 }
@@ -711,6 +720,57 @@ async function runReset(o,bootstrap,files,plan,state){
  }catch(e){journal("stopped",{message:String(e.message??e)});throw Error("Reset/redeploy stopped. Do not retry blindly; reconcile local journal and live registry. "+e.message)}
 }
 
+
+async function setupSynchronization(o,bootstrap,user){
+ assert(isDisposableResetTarget(o)&&o.apply&&stdin.isTTY,"Interactive sandbox automation setup required");
+ const target=o.organization+"/company-config",parent=branchCommit(target,bootstrap),tree=treeMap(target,parent.tree.sha),configPath="config/deployment/project-sync.json";
+ const receipt=api("repos/"+target+"/contents/"+STATE_PATH+"?ref="+parent.sha);
+ assert(receipt.encoding==="base64"&&receipt.sha===tree.get(STATE_PATH),"Installation receipt unavailable");
+ const state=JSON.parse(Buffer.from(receipt.content,"base64").toString("utf8"));
+ assert(state.schemaVersion===1&&state.organizationId===o.organizationId&&state.bootstrapId===String(bootstrap.id)&&state.prefix===o.prefix&&/^[a-f0-9]{40}$/.test(state.sourceCommit),"Installed receipt identity mismatch");
+ const writers=listRest("repos/"+target+"/collaborators?affiliation=all");
+ assert(writers.some(x=>String(x.id)===String(user.id)&&x.permissions?.admin===true)&&writers.every(x=>x.permissions&&(!x.permissions.push&&!x.permissions.maintain&&!x.permissions.admin||String(x.id)===String(user.id))),"Bootstrap has another writer or unknown permissions; no secret setup");
+ const publisher=api("repos/"+SOURCE);assert(String(publisher.id)===SOURCE_ID&&publisher.full_name===SOURCE&&publisher.private===false,"Automation source identity mismatch");
+ const readPinned=path=>{
+  const f=api("repos/"+SOURCE+"/contents/"+path+"?ref="+SYNC_COMMIT);
+  assert(f.type==="file"&&f.encoding==="base64","Missing pinned automation source: "+path);
+  const content=Buffer.from(f.content,"base64").toString("utf8");assert(blobSha(content)===f.sha,"Automation source hash mismatch");return content;
+ };
+ const pinned=["tools/run-automatic-project-sync.mjs","tools/automatic-project-sync.mjs","tools/product-state.mjs","tools/canonical-policy.mjs","tools/project-projection-plan.mjs","tools/project-projection-executor.mjs","starter/actions/aio-project-sync.yml"];
+ const assets=new Map(pinned.map(p=>[p.startsWith("starter/")?".github/workflows/aio-project-sync.yml":p,readPinned(p)]));
+ const activateCode=readPinned("tools/activate-sandbox-project-sync.mjs"),manifestCode=readPinned("tools/github-app-manifest.mjs");
+ // Never overwrite differing executable assets, including preexisting workflows.
+ for(const [p,content] of assets)if(tree.has(p))assert(tree.get(p)===blobSha(content),"Automation asset differs from reviewed source: "+p);
+ if(tree.has(configPath)){
+  verifyFiles(tree,assets);
+  console.log("Existing synchronization setup detected. Reuse its App and secret; do not repeat deployment.");
+ }else{
+  const rb=state.repositories["shared-platform"],pb=state.projects.software;
+  assert(rb?.role==="software"&&pb&&pb.repositoryNodeIds?.includes(rb.nodeId),"No registered software pilot resources");
+  const dest=o.organization+"/"+rb.name,repo=api("repos/"+dest),org=api("orgs/"+o.organization);
+  verifyPrivateRepo(repo,o,rb.name,rb);assert(repo.node_id===rb.nodeId,"Pilot repository node identity mismatch");
+  const p=readProject(pb.id,org.node_id),structure=projectStructure(pb.id,org.node_id);
+  assert(p.title===pb.title&&JSON.stringify(structure.repositories.nodes.map(x=>x.id).sort())===JSON.stringify([...pb.repositoryNodeIds].sort()),"Pilot Project link drift");
+  const labels=["workflow:software","stage:backlog","type:task","product:sample-product"];
+  const live=listRest("repos/"+dest+"/labels");assert(labels.every(n=>live.some(l=>l.name===n)),"Missing canonical pilot labels");
+  const title="[AIO-AC-010] Automatic Project synchronization installer fixture";
+  assert(!listRest("repos/"+dest+"/issues?state=all").some(i=>i.title===title),"Existing pilot fixture without a grant; reconcile existing receipt instead of duplicating it");
+  assert(branchCommit(target,bootstrap).sha===parent.sha,"Bootstrap changed");
+  const issue=api("repos/"+dest+"/issues","POST",{title,body:"Synthetic acceptance fixture. No customer or production data. Verify automatic Project membership, Status and Product.",labels});
+  console.log("Pilot issue creation receipt: "+issue.id+" / #"+issue.number);
+  const verified=api("repos/"+dest+"/issues/"+issue.number);
+  assert(String(verified.id)===String(issue.id)&&verified.user?.id===user.id&&verified.state==="open"&&JSON.stringify(verified.labels.map(x=>x.name).sort())===JSON.stringify([...labels].sort()),"Pilot issue readback mismatch; do not retry creation");
+  assets.set(configPath,pretty({schemaVersion:1,enabled:false,apply:false,organization:o.organization,organizationId:o.organizationId,bootstrapId:String(bootstrap.id),sourceCommit:state.sourceCommit,grants:[{repositoryKey:"shared-platform",projectKey:"software",issueNumber:String(verified.number),issueId:String(verified.id),actorIds:[String(user.id)]}]}));
+  assert(branchCommit(target,bootstrap).sha===parent.sha,"Bootstrap changed; preserve pilot receipt");
+  installFiles(target,bootstrap,assets);
+  console.log("Synchronization workflow and private pilot grant deployed disabled.");
+ }
+ const load=source=>import("data:text/javascript;base64,"+Buffer.from(source,"utf8").toString("base64"));
+ const {activateSync}=await load(activateCode),{registerApp,openBrowser}=await load(manifestCode);
+ const result=await activateSync({org:o.organization,orgId:o.organizationId,bootId:String(bootstrap.id),registerApp,openBrowser});
+ console.log("Synchronization setup: "+(result?.status??"DISPATCH_SUBMITTED")+". Verify actual Workflow outcome before claiming success.");
+}
+
 async function main(){
  assert(Number(process.versions.node.split(".")[0])>=20,"Node.js 20 or newer required");
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])assert(!process.env[k],"Remove token/debug environment overrides; use gh browser login.");
@@ -726,6 +786,12 @@ async function main(){
   assert(o.resumeRepositoryId&&String(matches[0].id)===o.resumeRepositoryId,"Existing company-config (ID "+matches[0].id+"); explicitly verify and bind with --resume-repository-id. No adoption.");
   bootstrap=api("repos/"+target);verifyRepo(bootstrap,o);
  }else assert(!o.resumeRepositoryId,"Bound repository missing; do not recreate");
+ if(o.setupSync&&!o.deploy){
+  assert(bootstrap,"Registered bootstrap required");
+  console.log("Synchronization setup only; existing workspace resources will not be redeployed.");
+  if(!o.apply){console.log("PLAN ONLY: no resources changed.");return}
+  await setupSynchronization(o,bootstrap,user);return;
+ }
  const files=readSource(o);
  const resetting=o.reset||o.redeploy;
  let state=(o.deploy||resetting)&&bootstrap?readState(o,bootstrap):null;
@@ -784,6 +850,7 @@ async function main(){
   console.log("Validation requested (not verified): https://github.com/"+target+"/actions");
  }
  if(o.deploy)deployCompany(o,verified,files,deployment,state);
+ if(o.setupSync)await setupSynchronization(o,verified,user);
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(e.message);process.exitCode=1});
 
