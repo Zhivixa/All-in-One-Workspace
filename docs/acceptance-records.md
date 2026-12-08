@@ -140,3 +140,8 @@ Added controlled real-clock expiry test to candidate CI (one-minute execution TT
 ### Native real-clock deadline acceptance
 
 Native CI [run 47976399989](https://github.com/Zhivixa/All-in-One-Workspace/actions/runs/47976399989) at candidate commit `ad97cf9e1c9607886ac2e05ddcb8816c5324a101` completed successfully on Ubuntu, Windows and macOS. All three job logs independently show `AUTHORIZED`, simulated `QUEUE_EXPIRED`, and real-clock `EXECUTION_EXPIRED` with `businessWrites:0`; the complete candidate regression matrix passed. No Node.js 20 deprecation warning was found in the three new job logs. This verifies controlled deadline enforcement, not recovery from a provider-stuck queue.
+
+## Synchronization checkout migration candidate — native acceptance
+
+Native [CI 47978658800](https://github.com/Zhivixa/All-in-One-Workspace/actions/runs/47978658800) at launcher revision `b74869746d8494c80b208421a57345c480bc6a54` completed successfully on Windows, Ubuntu and macOS. All three job logs independently report exact legacy/v1/v2 recognition, one-file upgrade, repeat/no-op, drift rejection and reset recognition passed. Earlier run 47978393613 exposed Windows checkout CRLF conversion in the test fixture; the fixture is normalized to canonical Git blob LF only in the test, and production hash validation remains strict. Live migration is not yet executed.
+The private installed nine-file bundle matches the exact v1 source. Next use the pinned owner setup-sync route; no reinstall or new App. No live write, reset or credential change performed in this checkpoint.

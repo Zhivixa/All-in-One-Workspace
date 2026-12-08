@@ -6,8 +6,8 @@
 
 | Component | Immutable revision |
 | --- | --- |
-| Tested candidate / launchers | `ad97cf9e1c9607886ac2e05ddcb8816c5324a101` |
-| Shared installer engine | `0f4b08523521448b2c50392ae5ebe4166b118039` |
+| Tested candidate / launchers | `b74869746d8494c80b208421a57345c480bc6a54` |
+| Shared installer engine | `e630781e656efb42ce7f0e4e1dfc61669d103f7c` |
 | Default fresh-install template source | `14c6adb404db3325de39be72b04ed664e59af275` |
 | Existing installations | Retain the recorded, verified original source commit |
 
@@ -23,7 +23,7 @@ Native [CI 47976399989](https://github.com/Zhivixa/All-in-One-Workspace/actions/
 
 ## Installed workflow dependency compatibility
 
-The installed synchronization workflow and its three changed guard/runner modules were independently read back and matched the exact guarded source blobs. The three starter workflow files also match the default guarded source revision and still use checkout v4. The installer recognizes exact immutable bundles for upgrade and reset; changing just the deployed checkout SHA would introduce unknown drift. Leave these assets unchanged in this candidate. A separate versioned migration must recognize the complete previous and new bundles, preserve the original installation marker, pause and verify active writers, perform exact atomic changes and readback, and test reset compatibility and repeat upgrade. No manual patch of an active workflow or secret migration is authorized. The source CI dependency update is not a deployed dependency update.
+All nine installed synchronization bundle files independently matched the guarded immutable source. The versioned engine recognizes the exact original workflow blob and derives its checkout-v6.0.2 variant; the existing guarded install changes one workflow file only. Legacy-to-guarded v2 changes four files. Repeat v2 is a no-op; unknown drift is rejected. Reset recognizes both exact variants. The original installation marker, registry, App, secret and grant are preserved. Other starter workflows and old pinned sources remain unchanged. Live application requires the authenticated owner CLI; do not manually patch the workflow or bypass writer/active-run checks.
 
 ## Acceptance and promotion gates
 
@@ -38,8 +38,8 @@ The installed synchronization workflow and its three changed guard/runner module
 | Reset/redeploy destructive acceptance | Blocked; preserve active-run and inventory protections |
 | Linux/macOS local installation | Deferred; not certified |
 | Independent roles, devices and mobile | Pending |
-| Installed workflow checkout migration | Pending separately versioned migration |
-| Public-content / private-pilot distribution review | Pending before promotion |
+| Installed workflow checkout migration | Implemented and CI-verified; live owner apply pending |
+| Public-content / private-pilot distribution review | Targeted guide cleanup performed; full delta and distribution review pending |
 | Production release | Not approved or certified by these tests |
 
 Do not recreate an organization or bypass active-run guards to clear a stuck provider record. Resolve through the owner/Support path and repeat the read-only reset preview. Continue independent non-destructive acceptance while blocked. Do not change `release.json` to a verified production status or publish the private Assistant merely by merging installer work. The candidate plugin manifest is 0.1.4; published baseline metadata remains 0.1.3 until the appropriate distribution gate. Before promotion review the full candidate delta for environment-specific identifiers and private pilot material, reconcile release metadata and validate the intended public scope. Keep the current main branch available as the published preview.
@@ -50,4 +50,4 @@ For a local launcher problem, use the previously reviewed launcher and the insta
 
 ## Migration implementation checkpoint
 
-The candidate now implements the exact synchronization checkout-v2 transformation in the shared engine, including recognition of legacy, guarded-v1 and v2 bundles, repeat/no-op behavior and reset retirement of the actual reviewed bytes. The existing owner-only upgrade path is reused. No live application yet; other installed workflows and old source pins remain unchanged. The earlier launcher/engine table remains the previous accepted candidate until this new engine passes CI and new launchers are pinned.
+The candidate now implements the exact synchronization checkout-v2 transformation in the shared engine, including recognition of legacy, guarded-v1 and v2 bundles, repeat/no-op behavior and reset retirement of the actual reviewed bytes. The existing owner-only upgrade path is reused. No live application yet; other installed workflows and old source pins remain unchanged. Native [CI 47978658800](https://github.com/Zhivixa/All-in-One-Workspace/actions/runs/47978658800) at launcher revision `b74869746d8494c80b208421a57345c480bc6a54` completed successfully on Windows, Ubuntu and macOS. All three job logs independently report exact legacy/v1/v2 recognition, one-file upgrade, repeat/no-op, drift rejection and reset recognition passed. Earlier run 47978393613 exposed Windows checkout CRLF conversion in the test fixture; the fixture is normalized to canonical Git blob LF only in the test, and production hash validation remains strict. Live migration is not yet executed.
