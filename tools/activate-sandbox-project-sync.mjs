@@ -47,11 +47,31 @@ export async function activateSync({org,orgId,bootId,registerApp,openBrowser}){
  const desiredScope=repositories.join(",");
  const vars=()=>Object.fromEntries(JSON.parse(gh(["variable","list","--repo",target,"--json","name,value"])).map(v=>[v.name,v.value]));
  const v=vars();
+ const runs=()=>JSON.parse(gh(["run","list","--repo",target,"--workflow","aio-project-sync.yml","--event","workflow_dispatch","--limit","20","--json","databaseId,headSha,status,conclusion,url"]));
+ const verifiedRun=run=>{
+  if(!run||run.status!=="completed")return false;
+  if(run.conclusion!=="success")throw Error("Synchronization run failed: "+run.url+"; inspect the failure before retry");
+  const detail=JSON.parse(gh(["run","view",String(run.databaseId),"--repo",target,"--json","jobs,conclusion,status,url"]));
+  check(detail.status==="completed"&&detail.conclusion==="success"&&detail.jobs?.some(j=>j.name==="reconcile"&&j.conclusion==="success"&&j.steps?.some(s=>s.name==="Reconcile explicitly granted issues"&&s.conclusion==="success")),"No successful reconciliation step in "+run.url);
+  console.log("SYNCHRONIZATION VERIFIED: "+run.url);return true;
+ };
+ const dispatch=async()=>{
+  const head=api("repos/"+target+"/git/ref/heads/main").object.sha,old=new Set(runs().map(r=>r.databaseId));
+  gh(["workflow","run","aio-project-sync.yml","--repo",target,"--ref","main"]);
+  for(let i=0;i<15;i++){
+   const fresh=runs().filter(r=>r.headSha===head&&!old.has(r.databaseId));
+   check(fresh.length<=1,"Multiple new dispatches; inspect Actions rather than assume a result");
+   if(fresh.length&&verifiedRun(fresh[0]))return {status:"VERIFIED",url:fresh[0].url};
+   await new Promise(resolve=>setTimeout(resolve,8000));
+  }
+  console.log("Dispatch submitted; terminal reconciliation not yet verified: https://github.com/"+target+"/actions/workflows/aio-project-sync.yml");
+  return {status:"DISPATCH_SUBMITTED"};
+ };
  const set=(name,value)=>gh(["variable","set",name,"--repo",target,"--body",value]);
  const ask=async prompt=>{const rl=createInterface({input:stdin,output:stdout});try{return (await rl.question(prompt)).trim()}finally{rl.close()}};
  if(v.AIO_PROJECT_SYNC_ENABLED==="true"){
   check(c.enabled&&c.apply&&v.AIO_SYNC_APP_CLIENT_ID,"Existing activation incomplete; inspect before changing credentials");
-  if(v.AIO_SYNC_REPOSITORIES===desiredScope){console.log("Already activated; inspect the existing workflow results. No App, secret or configuration changed.");return {status:"ALREADY_ACTIVATED"}}
+  if(v.AIO_SYNC_REPOSITORIES===desiredScope){console.log("Already activated; no App, secret or configuration changed.");const latest=runs()[0];return {status:verifiedRun(latest)?"VERIFIED":"ALREADY_ACTIVATED_PENDING",url:latest?.url}}
   const old=(v.AIO_SYNC_REPOSITORIES??"").split(",");
   check(old.length>0&&old.every(r=>repositories.includes(r)),"Existing scope includes unexpected repositories; manual review required");
   console.log("Existing App must see all registered linked repositories (read-only): "+desiredScope);
@@ -63,21 +83,21 @@ export async function activateSync({org,orgId,bootId,registerApp,openBrowser}){
   verifyWriters();check(readConfig().sha===before.sha,"Configuration changed");
   set("AIO_SYNC_REPOSITORIES",desiredScope);
   check(vars().AIO_SYNC_REPOSITORIES===desiredScope,"Scope readback failed");
-  gh(["workflow","run","aio-project-sync.yml","--repo",target,"--ref","main"]);
-  console.log("Scope updated; first new run submitted. Inspect token creation and exact Project link readback. Existing key retained.");
-  return {status:"SCOPE_UPDATE_SUBMITTED"};
+  console.log("Scope updated. Existing key retained.");return await dispatch();
  }
  check(!v.AIO_SYNC_REPOSITORIES||v.AIO_SYNC_REPOSITORIES===desiredScope,"Existing inactive repository scope differs");
  let clientId,pem,registration;
- if(registerApp&&!v.AIO_SYNC_APP_CLIENT_ID){
-  console.log("Required installation repositories: "+desiredScope);
-  check(await ask("Register a NEW private App? Only proceed if no existing AIO App is registered. Type REGISTER "+org+": ")==="REGISTER "+org,"Registration declined; no changes");
+ const mode=registerApp&&!v.AIO_SYNC_APP_CLIENT_ID?await ask("App setup: [N] new registration, [E] existing App, [S] skip: "):"E";
+ check(/^[NES]$/i.test(mode),"Choose new, existing, or skip");
+ if(/^s$/i.test(mode))return {status:"DISABLED"};
+ if(/^n$/i.test(mode)){
+  console.log("Required installation repositories: "+desiredScope+"; do not register a duplicate App.");
   registration=await registerApp(org,orgId);
   ({clientId,pem}=registration);
   const url="https://github.com/apps/"+registration.slug+"/installations/new";
   console.log("Approve installation on "+org+"; select only: "+desiredScope+"\n"+url);
   if(openBrowser)openBrowser(url);
-  check(await ask("After GitHub installation, type INSTALLED "+org+": ")==="INSTALLED "+org,"App registered but not activated. Reuse this App; do not register another.");
+  check(/^y(es)?$/i.test(await ask("Installed on the exact listed repositories in GitHub? [y/N] ")),"App registered but not activated. Reuse this App; do not register another.");
  }else{
   clientId=v.AIO_SYNC_APP_CLIENT_ID||await ask("Existing GitHub App Client ID: ");
   const pemPath=(await ask("Path to existing App private-key PEM file: ")).replace(/^"(.*)"$/,"$1");
@@ -119,8 +139,6 @@ export async function activateSync({org,orgId,bootId,registerApp,openBrowser}){
  verifyWriters();
  const live=readConfig().value;check(live.enabled&&live.apply&&JSON.stringify(live.grants)===JSON.stringify([expectedGrant]),"Activation config drift");
  set("AIO_PROJECT_SYNC_ENABLED","true");check(vars().AIO_PROJECT_SYNC_ENABLED==="true","Activation variable readback failed");
- gh(["workflow","run","aio-project-sync.yml","--repo",target,"--ref","main"]);
- console.log("ACTIVATED: initial workflow dispatch submitted, not yet verified.");
- console.log("https://github.com/"+target+"/actions/workflows/aio-project-sync.yml");
+ return await dispatch();
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){const [org,orgId,bootId]=process.argv.slice(2);activateSync({org,orgId,bootId}).catch(e=>{console.error("Activation stopped: "+e.message);process.exitCode=1})}
