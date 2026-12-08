@@ -33,9 +33,9 @@ All nine installed synchronization bundle files independently matched the guarde
 | Existing Windows deployment and resource idempotency | Verified on prior reviewed pins |
 | Guarded existing sync upgrade, replay and supersession | Verified in restricted Sandbox |
 | Real-clock execution deadline | Verified in read-only CI |
-| Real provider-stuck queue recovery | Not verified; legacy queued audit remains unresolved |
+| Real provider-stuck queue recovery | Not verified; old repository removed during independent cleanup |
 | Current pinned fresh-install and App manifest acceptance | Pending |
-| Reset/redeploy destructive acceptance | Blocked; preserve active-run and inventory protections |
+| Reset/redeploy destructive acceptance | Pending on fresh installation; independent cleanup is not Reset acceptance |
 | Linux/macOS local installation | Deferred; not certified |
 | Independent roles, devices and mobile | Pending |
 | Installed workflow checkout migration | Verified live for existing guarded synchronization |
@@ -58,6 +58,10 @@ Targeted public-content screening covered all 72 changed text files at candidate
 
 ## Remaining operator-only acceptance
 
-Do not repeat existing owner synchronization or guard tests. A current-pin fresh deployment/manifest test requires a separately approved, empty disposable organization; do not reset the current Sandbox or create another organization automatically. If such a target is available, run the reviewed Windows launcher in interactive mode, verify the exact organization, accept deployment with validation, and opt into the automatic synchronization pilot. Approve App registration and installation only on the two displayed repositories. Record actual deployment/registry receipts, terminal validation and reconciliation results; never share a PEM or token. The previously accepted Windows deployment is historical evidence, not proof of the new fresh-install source pin.
+Do not repeat existing owner synchronization or guard tests. A current-pin fresh deployment/manifest test uses the same disposable organization after the separately approved cleanup recorded below. Do not create another organization automatically. If such a target is available, run the reviewed Windows launcher in interactive mode, verify the exact organization, accept deployment with validation, and opt into the automatic synchronization pilot. Approve App registration and installation only on the two displayed repositories. Record actual deployment/registry receipts, terminal validation and reconciliation results; never share a PEM or token. The previously accepted Windows deployment is historical evidence, not proof of the new fresh-install source pin.
 
 Independent role/device sessions follow the existing [acceptance guide](../plugins/aio-workspace-assistant/references/acceptance-guide.md). Observe a real scheduled synchronization event without dispatching a new manual run. The unresolved legacy audit must be resolved through GitHub Support before any destructive reset review. Do not bypass that guard. No rollout to other company organizations and no marketplace update is authorized by this checkpoint.
+
+## Independent cleanup and fresh installation checkpoint
+
+On 2026-12-07 US Eastern, the owner performed the separately approved permanent cleanup of the existing disposable organization using the local cleanup utility, not the Installer Reset mode. The terminal receipt reports PURGE VERIFIED: 11 repositories, 9 Projects and 4 teams removed, zero remaining in each category, organization preserved. The previous private bootstrap is no longer accessible to the connector (404), consistent with its deletion; the Project/team counts are based on the operator receipt, not independent connector inventory. Local evidence exports preceded deletion; these are not full restore backups. The legacy queued audit repository was removed, but the underlying provider queue issue was not resolved or certified. No production resources were targeted. Old synchronization App registration is a separate manual owner action, not deleted or verified by the cleanup utility. Preserve unrelated integrations. The approved next step is a fresh guarded installation in the same now-cleared organization, not a second organization. Use launcher revision b74869746d8494c80b208421a57345c480bc6a54, verify target identity, and opt into the synchronization pilot. Accept new App registration and exact repository scope only after the old test App registration is removed. Installer Reset/redeploy acceptance remains pending and must be tested separately on the fresh installation.
