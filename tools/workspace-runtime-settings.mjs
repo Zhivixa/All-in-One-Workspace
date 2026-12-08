@@ -5,6 +5,8 @@ const moduleId=x=>typeof x==="string"&&/^[a-z][a-z0-9-]{1,62}$/.test(x);
 export function validateModuleCatalog(catalog){
  check(catalog?.schemaVersion===1&&Array.isArray(catalog.core)&&catalog.core.length>0&&Array.isArray(catalog.optional)&&catalog.core.length+catalog.optional.length<=100,"Invalid module catalog");
  const ids=new Set(),seen=new Set();
+ const stableCore=["business-management","product-management","project-management","documentation-management","system-administration"];
+ check(catalog.core.length===stableCore.length&&stableCore.every(id=>catalog.core.some(m=>m.id===id)),"Protocol 1 core set is immutable; new modules must be optional");
  for(const m of catalog.core){check(moduleId(m.id)&&typeof m.name==="string"&&m.name.length>0&&m.name.length<=100&&!ids.has(m.id),"Invalid/duplicate core module");ids.add(m.id);seen.add(m.id)}
  for(const m of catalog.optional){check(moduleId(m.id)&&typeof m.name==="string"&&m.name.length>0&&m.name.length<=100&&!ids.has(m.id)&&Array.isArray(m.requires)&&new Set(m.requires).size===m.requires.length&&m.requires.every(x=>seen.has(x)),"Invalid module/dependency order");ids.add(m.id);seen.add(m.id)}
  check(Array.isArray(catalog.defaultOptional)&&catalog.defaultOptional.length===0,"New optional modules must default disabled");

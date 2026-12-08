@@ -26,6 +26,9 @@ export function inspectPublication(org,orgId,configId,expectedActor){
  return {actorId,target,config,parent,assistant:r,head:ah,catalog,index,current,next,runtime};
 }
 export function publishPolicy(state,next){
+ next=assistantPolicy(next,state.catalog,state.index);
+ const tree=n.treeMap(state.assistant.full_name,state.head.tree.sha);
+ for(const p of Object.values(next.customSkills))check(tree.has(p),"Missing approved customization "+p);
  n.verifyOwner(state.config.owner.login,String(state.config.owner.id),state.actorId);n.ownerOnlyRepository(state.target,state.actorId);n.assistantReadOnlyAudience(state.assistant.full_name,state.actorId);
  check(n.branchCommit(state.target,state.config).sha===state.parent.sha&&n.branchCommit(state.assistant.full_name,state.assistant).sha===state.head.sha,"Publication source changed");
  const content=pretty(next);if(JSON.stringify(next)===JSON.stringify(state.current))return state.head.sha;
@@ -34,10 +37,19 @@ export function publishPolicy(state,next){
 }
 async function main(){
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Use authenticated owner CLI");
- const [org,orgId,configId,...args]=process.argv.slice(2);check(/^[a-z0-9][a-z0-9-]{0,38}$/i.test(org??"")&&[orgId,configId].every(x=>/^[1-9][0-9]*$/.test(x??""))&&(args.length===0||args.length===1&&args[0]==="--apply"),"Usage: node core/tools/run-workspace-assistant-publish.mjs ORGANIZATION ORG_ID CONFIG_ID [--apply]");
- const state=inspectPublication(org,orgId,configId);console.log(pretty(state.next));if(!args.length)return;
+ const [org,orgId,configId,...args]=process.argv.slice(2);
+ const apply=args.at(-1)==="--apply";if(apply)args.pop();
+ check(/^[a-z0-9][a-z0-9-]{0,38}$/i.test(org??"")&&[orgId,configId].every(x=>/^[1-9][0-9]*$/.test(x??""))&&(!args.length||args.length===1&&["--review-first","--follow-approved","--pause"].includes(args[0])||args.length===2&&["--custom-skill","--remove-custom-skill"].includes(args[0])&&/^[a-z][a-z0-9-]{1,62}$/.test(args[1])),"Usage: node core/tools/run-workspace-assistant-publish.mjs ORGANIZATION ORG_ID CONFIG_ID [--review-first|--follow-approved|--pause|--custom-skill ID|--remove-custom-skill ID] [--apply]");
+ const state=inspectPublication(org,orgId,configId),candidate={...state.next,customSkills:{...state.next.customSkills}};
+ if(args[0]==="--pause")candidate.enabled=false;
+ if(args[0]==="--review-first")candidate.updatePreference="review-first";
+ if(args[0]==="--follow-approved")candidate.updatePreference="follow-approved";
+ if(args[0]==="--custom-skill")candidate.customSkills[args[1]]="custom/skills/"+args[1]+"/SKILL.md";
+ if(args[0]==="--remove-custom-skill")delete candidate.customSkills[args[1]];
+ const next=assistantPolicy(candidate,state.catalog,state.index);const tree=n.treeMap(state.assistant.full_name,state.head.tree.sha);for(const p of Object.values(next.customSkills))check(tree.has(p),"Missing approved customization "+p);
+ console.log(pretty(next));if(!apply)return;
  check(stdin.isTTY,"Interactive owner confirmation required");const r=createInterface({input:stdin,output:stdout});try{check((await r.question("Type PUBLISH "+org+"/"+orgId+": ")).trim()==="PUBLISH "+org+"/"+orgId,"Confirmation mismatch")}finally{r.close()}
- console.log("ASSISTANT POLICY VERIFIED "+publishPolicy(state,state.next));
+ console.log("ASSISTANT POLICY VERIFIED "+publishPolicy(state,next));
 }
 import {pathToFileURL} from "node:url";
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error("STOPPED: "+e.message);process.exitCode=1});

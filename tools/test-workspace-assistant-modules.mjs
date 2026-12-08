@@ -45,3 +45,7 @@ for(const id of ["coding-standards","configuration-environment-management","data
  assert.ok(content.includes("native permissions")&&content.includes("enabled domain"),"Missing specialist gate "+id);
 }
 console.log("Stack-neutral engineering skills, profile bundle paths, and authorization guidance verified.");
+
+assert.deepEqual(bundlePath("plugins/aio-workspace-loader/skills/repository-loader/SKILL.md"),["assistant","core/bootstrap-plugin/skills/repository-loader/SKILL.md"]);
+assert.deepEqual(bundlePath("tools/workspace-assistant-distribution.mjs"),["both","core/tools/workspace-assistant-distribution.mjs"]);
+assert.deepEqual(bundlePath("tools/run-workspace-assistant-publish.mjs"),["config","core/tools/run-workspace-assistant-publish.mjs"]);

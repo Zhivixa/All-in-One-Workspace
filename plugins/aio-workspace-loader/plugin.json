@@ -1,0 +1,28 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "master-company-assistant",
+  "version": "0.3.0",
+  "description": "Repository-driven All-in-One Workspace Assistant bootstrap. Loads approved organization-local skill guidance through the user's authorized GitHub connector.",
+  "author": {
+    "name": "Zhivixa"
+  },
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "All-in-One Workspace Assistant",
+        "shortDescription": "Manage GitHub companies",
+        "longDescription": "Install this small loader once; read the organization's approved Assistant release and enabled module catalog at request time. No Marketplace synchronization or publisher access is required. Actual capabilities depend on native tools and permissions.",
+        "developerName": "Zhivixa",
+        "category": "Productivity",
+        "capabilities": [
+          "Interactive"
+        ],
+        "defaultPrompt": [
+          "Help me onboard a GitHub organization.",
+          "Show the status of my products and projects.",
+          "Help me create or update a support ticket."
+        ]
+      }
+    }
+  }
+}
