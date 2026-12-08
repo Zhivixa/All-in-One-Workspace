@@ -48,3 +48,5 @@ Use your own identity. Never share credentials or try to bypass restricted recor
 **Candidate:** independent account/device access, privileged Actions and native Projects automation remain acceptance gates. If the Assistant cannot be installed through an approved path, use the installed operating contract and authorized standard connector; do not treat repository source as a working plugin. A guided demonstration is not live deployment.
 
 [Fundamentals](fundamentals.md) · [Administrator guideline](administrator-installation.md)
+
+Repository-driven distribution: see [protocol 1](repository-driven-assistant.md). Local approved Assistant policy and dynamic catalog are separate from native permissions. No Marketplace or automatic installed-package rewrite; package distribution and live mobile acceptance remain pending.

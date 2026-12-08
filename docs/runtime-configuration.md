@@ -21,3 +21,5 @@ node core/tools/run-workspace-runtime-config.mjs example-sandbox 123 456 --build
 Use `AIO_CICD_RUNNER` in its workflow; see `core/starter/ci/dotnet-ci.yml` for a small example (install/pin the required SDK). No sample or build repositories are created by the installer. Never grant operational repositories access to the Automation runner. Self-hosted jobs still depend on GitHub queue/API/storage limits.
 
 Core management is always included; optional modules default off. Disabling a module stops Assistant module-specific operations, not existing external workflows or GitHub permissions. No resources are removed. Runtime schema 1 candidates require a reviewed settings migration; new installations use schema 2. See [modular Assistant](modular-assistant.md).
+
+Repository-driven distribution: see [protocol 1](repository-driven-assistant.md). Local approved Assistant policy and dynamic catalog are separate from native permissions. No Marketplace or automatic installed-package rewrite; package distribution and live mobile acceptance remain pending.

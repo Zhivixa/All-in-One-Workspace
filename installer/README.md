@@ -7,3 +7,5 @@ Follow [Quick start](../docs/quick-start.md) and [runtime configuration](../docs
 Preview with -Organization/-OrganizationId or --organization/--organization-id. Add -Apply/--apply only with interactive confirmation. No sample data, role grants or automatic ChatGPT plugin installation. Self-hosted runner registration and VM setup are separate, optional steps. See [release readiness](../docs/installer-release-candidate.md) for actual test evidence and limitations.
 
 For the immutable launcher revision use the candidate PR head / reviewed commit shown in the release handoff; never run a mutable branch download as a production installer.
+
+Repository-driven distribution: see [protocol 1](../docs/repository-driven-assistant.md). Local approved Assistant policy and dynamic catalog are separate from native permissions. No Marketplace or automatic installed-package rewrite; package distribution and live mobile acceptance remain pending.

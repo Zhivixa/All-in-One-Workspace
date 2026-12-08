@@ -23,3 +23,5 @@ When the dedicated Automation VM is registered and accessible, use the [runtime 
 
 ## 4. Verify before expanding
 Use [Generation 2 operations](generation-2-operations.md) and the [module guide](modular-assistant.md). Confirm native product/project/task creation, repeat/no-duplicate behavior, permission boundaries and independent account access before production use. Core source and regression tests are not live acceptance. Keep the earlier published preview and historical pilot separate.
+
+Repository-driven distribution: see [protocol 1](repository-driven-assistant.md). Local approved Assistant policy and dynamic catalog are separate from native permissions. No Marketplace or automatic installed-package rewrite; package distribution and live mobile acceptance remain pending.

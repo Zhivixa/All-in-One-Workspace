@@ -30,3 +30,5 @@
 - Restricted sandbox synchronization upgrade, replay and same-revision supersession verified live; real-clock execution expiry verified in three-platform CI.
 - Candidate CI checkout upgraded to Node.js 24. Installed workflow dependency migration is separate and pending; original immutable source receipts are preserved.
 - Updated reviewed installer launcher instructions and [release candidate readiness](docs/installer-release-candidate.md). Published version and private Assistant distribution remain unchanged until acceptance.
+
+Repository-driven distribution: see [protocol 1](docs/repository-driven-assistant.md). Local approved Assistant policy and dynamic catalog are separate from native permissions. No Marketplace or automatic installed-package rewrite; package distribution and live mobile acceptance remain pending.

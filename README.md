@@ -13,3 +13,5 @@ One modular, organization-owned AI Assistant for business, product/project manag
 Source candidate: Template 0.3.0 / Assistant 0.3.0. Standard security is the Free-compatible design; Enhanced is optional on supported paid plans. Native write automation is Sandbox-only, not production certified. No dedicated VM is required for core installation; self-hosted execution may be configured later. No operational data is created at install. No automatic plugin distribution, signed stable update or production migration is claimed. GitHub-hosted usage remains subject to GitHub quotas.
 
 Published baseline on main: Template 0.2.0 / Assistant 0.1.3 preview; unchanged. Public visibility is not a reuse license; license selection remains pending.
+
+Repository-driven distribution: see [protocol 1](docs/repository-driven-assistant.md). Local approved Assistant policy and dynamic catalog are separate from native permissions. No Marketplace or automatic installed-package rewrite; package distribution and live mobile acceptance remain pending.

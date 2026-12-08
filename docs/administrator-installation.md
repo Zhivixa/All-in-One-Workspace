@@ -12,3 +12,5 @@
 8. Verify [release readiness](installer-release-candidate.md) before any production use. Do not assume native role grants, full automation, reset or cross-device acceptance.
 
 No existing pilot is migrated or deleted by this installer. Restore/reconcile partial operations using private receipts; never retry blindly.
+
+Repository-driven distribution: see [protocol 1](repository-driven-assistant.md). Local approved Assistant policy and dynamic catalog are separate from native permissions. No Marketplace or automatic installed-package rewrite; package distribution and live mobile acceptance remain pending.
