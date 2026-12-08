@@ -79,7 +79,7 @@ export function bundlePath(path){
  if(path==="starter/system/aio-workspace-sync.yml")return ["config",".github/workflows/aio-workspace-sync.yml"];
  if(path==="starter/system/aio-workspace-request-preview.yml")return ["config",".github/workflows/aio-workspace-request-preview.yml"];
  if(path==="starter/system/aio-workspace-provisioning.yml")return ["config",".github/workflows/aio-workspace-provisioning.yml"];
- if(/^config\/[^/]+\.json$/.test(path)||/^starter\/(issue-forms|repository-roles)\//.test(path)||["starter/checklists.md","docs/adr-002-configuration-only-installation.md","docs/generation-2-operations.md","docs/provisioning-gateway.md","tools/issue-policy.mjs","tools/canonical-policy.mjs","tools/workspace-provisioning-plan.mjs","tools/workspace-provisioning-executor.mjs","tools/workspace-request-intake.mjs","tools/run-workspace-request-preview.mjs","tools/workspace-gateway-policy.mjs","tools/workspace-gateway-broker.mjs","tools/workspace-gateway-event.mjs","tools/run-workspace-gateway.mjs","tools/run-workspace-gateway-activation.mjs","tools/workspace-native.mjs","tools/run-workspace-provisioning.mjs","tools/workspace-sync-policy.mjs","tools/run-workspace-sync-scope.mjs","tools/run-workspace-sync.mjs","tools/project-projection-executor.mjs","tools/github-app-manifest.mjs","tools/workspace-app-scope.mjs","tools/run-workspace-app-activation.mjs","tools/run-workspace-update-apply.mjs"].includes(path))return ["config","core/"+path];
+ if(/^config\/[^/]+\.json$/.test(path)||/^starter\/(issue-forms|repository-roles)\//.test(path)||["starter/checklists.md","docs/adr-002-configuration-only-installation.md","docs/generation-2-operations.md","docs/provisioning-gateway.md","tools/issue-policy.mjs","tools/canonical-policy.mjs","tools/workspace-provisioning-plan.mjs","tools/workspace-provisioning-executor.mjs","tools/workspace-request-intake.mjs","tools/run-workspace-request-preview.mjs","tools/workspace-gateway-policy.mjs","tools/workspace-gateway-broker.mjs","tools/workspace-gateway-event.mjs","tools/run-workspace-gateway.mjs","tools/run-workspace-gateway-activation.mjs","tools/workspace-runtime-settings.mjs","tools/run-workspace-runtime-config.mjs","starter/ci/dotnet-ci.yml","docs/runtime-configuration.md","tools/workspace-native.mjs","tools/run-workspace-provisioning.mjs","tools/workspace-sync-policy.mjs","tools/run-workspace-sync-scope.mjs","tools/run-workspace-sync.mjs","tools/project-projection-executor.mjs","tools/github-app-manifest.mjs","tools/workspace-app-scope.mjs","tools/run-workspace-app-activation.mjs","tools/run-workspace-update-apply.mjs"].includes(path))return ["config","core/"+path];
  return null;
 }
 function bundles(){
@@ -96,7 +96,7 @@ function bundles(){
   else result[dest[0]].set(dest[1],s);
  }
  for(const p of ["core/config/system-installation.json","core/config/project-templates.json","core/config/workspace-template.json","core/config/product-template.json","core/tools/workspace-provisioning-plan.mjs"])check(result.config.has(p),"Missing required configuration: "+p);
- check(result.assistant.has("core/plugin.json")&&result.config.has("core/tools/run-workspace-provisioning.mjs")&&result.config.has(".github/workflows/aio-workspace-sync.yml")&&result.config.has(".github/workflows/aio-workspace-request-preview.yml")&&result.config.has(".github/workflows/aio-workspace-provisioning.yml")&&result.config.has("core/tools/run-workspace-gateway-activation.mjs")&&result.config.has("core/tools/workspace-request-intake.mjs")&&["config","assistant"].every(k=>result[k].has(".github/workflows/aio-system-update-check.yml")&&result[k].has("core/tools/run-system-update-automatic.mjs")),"Incomplete generation 2 package");
+ check(result.assistant.has("core/plugin.json")&&result.config.has("core/tools/run-workspace-provisioning.mjs")&&result.config.has(".github/workflows/aio-workspace-sync.yml")&&result.config.has(".github/workflows/aio-workspace-request-preview.yml")&&result.config.has(".github/workflows/aio-workspace-provisioning.yml")&&result.config.has("core/tools/run-workspace-gateway-activation.mjs")&&result.config.has("core/tools/workspace-runtime-settings.mjs")&&result.config.has("core/tools/run-workspace-runtime-config.mjs")&&result.config.has("core/tools/workspace-request-intake.mjs")&&["config","assistant"].every(k=>result[k].has(".github/workflows/aio-system-update-check.yml")&&result[k].has("core/tools/run-system-update-automatic.mjs")),"Incomplete generation 2 package");
  return result;
 }
 async function ask(prompt){const r=createInterface({input:stdin,output:stdout});try{return (await r.question(prompt)).trim()}finally{r.close()}}
@@ -121,6 +121,16 @@ async function main(){
  console.log("CONFIGURATION-ONLY PREVIEW | "+o.organization+" ("+o.organizationId+")\n"+plan.map(p=>p.name+" — private").join("\n")+"\nOperational resources: 0; no projects, teams, tasks or products. Source: "+PIN);
  if(!o.apply){console.log("PLAN ONLY: no writes");return}
  check(stdin.isTTY,"Interactive confirmation required");
+ const runtimeModule=await import("data:text/javascript;base64,"+Buffer.from(files.config.get("core/tools/workspace-runtime-settings.mjs")).toString("base64"));
+ const {runtimeSettings,askRunner,runnerVariable,verifyRegisteredRunner}=runtimeModule;
+ const planName=api("orgs/"+o.organization).plan?.name??"unknown";
+ console.log("Organization plan: "+planName+" (Free supports Standard; Enhanced requires private environment support).");
+ const security=(await ask("Security [S] Standard repository secrets (all plans) / [E] Enhanced environment secrets [S]: ")).toLowerCase()||"s";
+ check(["s","e"].includes(security),"Choose S or E");
+ check(security!=="e"||!["free"].includes(planName.toLowerCase()),"Enhanced private environment unsupported on Free; choose Standard");
+ const automation=await askRunner(ask,"Automation"),cicd=await askRunner(ask,"CI/CD");
+ const runtime=runtimeSettings({securityMode:security==="e"?"enhanced":"standard",automation,cicd});
+ console.log("Runtime settings (no credentials): "+json(runtime));
  check(await ask("Type "+o.organization+"/"+o.organizationId+" to approve exactly two private system repositories: ")===o.organization+"/"+o.organizationId,"Confirmation mismatch");
  owner(o);systemInventoryPlan(inventory(o.organization));
  const receipts={};
@@ -138,11 +148,32 @@ async function main(){
   f.set("custom/README.md","# Organization-owned customizations\nPreserved by future managed updates.\n");
   f.set("README.md","# "+receipts[k].name+"\nPrivate All-in-One Workspace system repository. Managed files are under core/. Do not store credentials here.\n");
  }
- files.config.set("registry/resources.json",json(registry));files.config.set("registry/request-policy.json",json({schemaVersion:1,enabled:true,organizationId:o.organizationId,configRepositoryId:cfg.id,submitterIds:[String(actor.id)],mode:"preview-only"}));files.config.set("catalog/README.md","# Organization catalog\nEmpty on installation. Provision only on approved request.\n");
+ files.config.set("custom/runtime-settings.json",json(runtime));files.config.set("registry/resources.json",json(registry));files.config.set("registry/request-policy.json",json({schemaVersion:1,enabled:true,organizationId:o.organizationId,configRepositoryId:cfg.id,submitterIds:[String(actor.id)],mode:"preview-only"}));files.config.set("catalog/README.md","# Organization catalog\nEmpty on installation. Provision only on approved request.\n");
  files.assistant.set("custom/README.md","# Organization-owned Assistant customizations\nPreserved during updates. Do not modify managed core files. Package and distribution review is separate; Marketplace sync is disabled.\n");
  for(const k of ["assistant","config"]){owner(o);const r=verifiedRepo(o,receipts[k].name,receipts[k].id);receipts[k].commit=install(r,files[k]);console.log("SYSTEM REPOSITORY VERIFIED: "+r.full_name+" "+receipts[k].commit)}
- console.log("CONFIGURATION-ONLY INSTALL VERIFIED: two private system repositories, empty operational registry. No Marketplace integration.");
- if(/-sandbox$/i.test(o.organization)&&/^y(es)?$/i.test(await ask("Set up the private synchronization App now? [y/N] "))){
+ const target=o.organization+"/"+cfg.name;
+ const set=(name,value)=>gh(["variable","set",name,"--repo",target,"--body",value]);
+ owner(o);
+ set("AIO_RUNTIME_READY","false");
+ set("AIO_SECURITY_MODE",runtime.securityMode);
+ set("AIO_AUTOMATION_RUNNER",runnerVariable(runtime.automation));
+ set("AIO_CICD_RUNNER",runnerVariable(runtime.cicd));
+ let ready=runtime.automation.mode==="hosted";
+ if(!ready){
+  console.log("Register the dedicated Linux runner at https://github.com/"+target+"/settings/actions/runners/new . Use label "+runtime.automation.labels[2]+". A runner connects outbound to GitHub; host reference is inventory only.");
+  if(/^y(es)?$/i.test(await ask("Runner registered and online? Verify now? [y/N] "))){
+   try{
+    const pages=JSON.parse(gh(["api","--hostname","github.com","--paginate","--slurp","repos/"+target+"/actions/runners?per_page=100"]));
+    check(Array.isArray(pages)&&pages.every(p=>Array.isArray(p.runners)),"Incomplete runner inventory");verifyRegisteredRunner(pages.flatMap(p=>p.runners),runtime.automation);ready=true;
+   }catch(e){console.log("Runner not verified: "+e.message+"; runtime remains disabled. Finish setup with run-workspace-runtime-config.mjs --apply.")}
+  }
+ }
+ if(ready)set("AIO_RUNTIME_READY","true");
+ const vars=Object.fromEntries(JSON.parse(gh(["variable","list","--repo",target,"--json","name,value"])).map(v=>[v.name,v.value]));
+ check(vars.AIO_RUNTIME_READY===String(ready)&&vars.AIO_SECURITY_MODE===runtime.securityMode&&vars.AIO_AUTOMATION_RUNNER===runnerVariable(runtime.automation)&&vars.AIO_CICD_RUNNER===runnerVariable(runtime.cicd),"Runtime variable readback failed; inspect installation before retry");
+ console.log("CONFIGURATION-ONLY INSTALL VERIFIED: two private system repositories, empty operational registry. Runtime "+(ready?"READY":"PENDING RUNNER")+". No Marketplace integration.");
+ if(!ready)console.log("Activate Apps after runner verification. CI/CD preference is saved; register a separate build runner when a software repository is available.");
+ if(ready&&/-sandbox$/i.test(o.organization)&&/^y(es)?$/i.test(await ask("Set up the private synchronization App now? [y/N] "))){
   const temp=mkdtempSync(join(tmpdir(),"aio-workspace-app-"));
   try{
    const needed=["workspace-native.mjs","github-app-manifest.mjs","workspace-app-scope.mjs","workspace-sync-policy.mjs","run-workspace-app-activation.mjs"];
@@ -151,10 +182,10 @@ async function main(){
    check(!result.error&&result.status===0,"System repositories installed; App activation incomplete. Preserve the existing App and repository IDs; do not reinstall.")
   }finally{rmSync(temp,{recursive:true,force:true})}
  }
- if(/-sandbox$/i.test(o.organization)&&/^y(es)?$/i.test(await ask("Configure the separate provisioning App now (requires a private App and protected environment)? [y/N] "))){
+ if(ready&&/-sandbox$/i.test(o.organization)&&/^y(es)?$/i.test(await ask("Configure the separate provisioning App now (uses the selected security mode)? [y/N] "))){
   const temp=mkdtempSync(join(tmpdir(),"aio-workspace-gateway-"));
   try{
-   const needed=["workspace-native.mjs","workspace-gateway-policy.mjs","workspace-gateway-broker.mjs","run-workspace-gateway-activation.mjs"];
+   const needed=["workspace-native.mjs","workspace-gateway-policy.mjs","workspace-gateway-broker.mjs","workspace-runtime-settings.mjs","run-workspace-gateway-activation.mjs"];
    for(const p of needed){const content=files.config.get("core/tools/"+p);check(typeof content==="string","Missing reviewed gateway helper");writeFileSync(join(temp,p),content,{mode:0o600})}
    const result=spawnSync(process.execPath,[join(temp,"run-workspace-gateway-activation.mjs"),o.organization,o.organizationId,cfg.id,"--apply"],{stdio:"inherit",windowsHide:true});
    check(!result.error&&result.status===0,"Core installation preserved; gateway activation incomplete. Inspect existing App/environment and repository IDs before retrying.")

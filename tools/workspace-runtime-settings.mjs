@@ -26,6 +26,6 @@ export async function askRunner(ask,role,current){
  const selected=mode|| (current?.mode==="self-hosted"?"s":"h");check(["h","s"].includes(selected),"Choose H or S");
  if(selected==="h")return runnerSettings();
  const label=await ask(role+" custom runner label ["+(current?.labels?.[2]??("aio-"+role.toLowerCase().replace("/","")))+"]: ");
- const host=await ask(role+" host name/IP (optional inventory reference; no URL or credentials) ["+(current?.hostReference??"")+"]: ");
- return runnerSettings("self-hosted",label||current?.labels?.[2]||("aio-"+role.toLowerCase().replace("/","")),host||current?.hostReference||"");
+ const host=await ask(role+" host name/IP (optional inventory reference; - clears; no URL or credentials) ["+(current?.hostReference??"")+"]: ");
+ return runnerSettings("self-hosted",label||current?.labels?.[2]||("aio-"+role.toLowerCase().replace("/","")),host==="-"?"":host||current?.hostReference||"");
 }

@@ -36,6 +36,11 @@ jobs:
         run: node installer/test-configuration-bootstrap.mjs
       - name: Automatic allocation and update planning
         run: node tools/test-workspace-configuration.mjs
+      - name: Runtime settings and runner selection
+        run: |
+          node tools/test-workspace-runtime-settings.mjs
+          node --check tools/run-workspace-runtime-config.mjs
+          node --check installer/configuration-bootstrap.mjs
       - name: Privileged gateway security contract
         run: |
           node tools/test-workspace-gateway-policy.mjs

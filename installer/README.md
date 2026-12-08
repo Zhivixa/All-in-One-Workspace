@@ -5,3 +5,5 @@ Generation 2 candidate source now includes the two-repository Installer, owner-o
 Run install.ps1 (Windows) or install.sh (Linux/macOS) without options for interactive installation. Preview with -Organization/-OrganizationId or --organization/--organization-id; add -Apply/--apply only with interactive confirmation. Exactly two private repositories are created; no operational resources. The organization base permission must already be None. Existing legacy/system names stop installation; no implicit adoption, renaming or deletion. The old bootstrap.mjs is retained solely for the earlier pilot.
 
 See [generation 2 operations](../docs/generation-2-operations.md) for native execution, App setup, signed updates and recovery. Do not install over the existing legacy pilot without an approved migration. No Marketplace distribution is configured.
+
+Runner and security prompts: see [runtime configuration](../docs/runtime-configuration.md). Standard/Hosted defaults; self-hosted labels and optional host references can be changed later.

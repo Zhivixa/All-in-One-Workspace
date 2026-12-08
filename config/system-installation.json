@@ -48,5 +48,25 @@
     "marketplaceSynchronization": false,
     "deviceUpdate": "deferred",
     "ordinaryUsersRequireExtraCredentials": false
+  },
+  "runtime": {
+    "minimumGitHubPlan": "free",
+    "settingsPath": "custom/runtime-settings.json",
+    "securityModes": [
+      "standard",
+      "enhanced"
+    ],
+    "defaultSecurityMode": "standard",
+    "runnerModes": [
+      "hosted",
+      "self-hosted"
+    ],
+    "defaultRunnerMode": "hosted",
+    "automationAndCicdSeparate": true,
+    "automationRunnerVariable": "AIO_AUTOMATION_RUNNER",
+    "cicdRunnerVariable": "AIO_CICD_RUNNER",
+    "readyVariable": "AIO_RUNTIME_READY",
+    "hostReferencePurpose": "inventory-only",
+    "automaticRunnerRegistration": false
   }
 }
