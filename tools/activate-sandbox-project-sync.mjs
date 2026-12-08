@@ -39,12 +39,8 @@ export async function activateSync({org,orgId,bootId,registerApp,openBrowser}){
  check(bound&&project&&/^aio-poc-[a-z0-9-]+$/.test(bound.name)&&project.repositoryNodeIds.includes(bound.nodeId)&&JSON.stringify(expectedGrant.actorIds)===JSON.stringify([String(user.id)])&&/^[1-9][0-9]*$/.test(expectedGrant.issueId)&&/^[1-9][0-9]*$/.test(expectedGrant.issueNumber),"Owner-only registered fixture grant required");
  const source=api("repos/"+org+"/"+bound.name),issue=api("repos/"+org+"/"+bound.name+"/issues/"+expectedGrant.issueNumber);
  check(String(source.id)===bound.id&&source.node_id===bound.nodeId&&String(source.owner.id)===orgId&&source.private===true&&String(issue.id)===expectedGrant.issueId&&/^\[AIO-AC-[0-9]+\]/.test(issue.title??"")&&/^Synthetic acceptance fixture/.test(issue.body??""),"Fixture identity mismatch");
- // Verify every linked repository is visible to the installation token; otherwise the runner cannot verify the full native link set.
- const links=project.repositoryNodeIds;
- check(Array.isArray(links)&&links.length>0&&links.length<=20&&new Set(links).size===links.length,"Invalid Project link receipt");
- const linked=links.map(node=>{const matches=Object.values(registry.repositories).filter(r=>r.nodeId===node);check(matches.length===1,"Unregistered linked repository");const r=matches[0];check(/^aio-poc-[a-z0-9-]+$/.test(r.name),"Unexpected linked repository name");const live=api("repos/"+org+"/"+r.name);check(String(live.id)===r.id&&live.node_id===r.nodeId&&String(live.owner.id)===orgId&&live.private===true,"Linked repository identity mismatch");return r});
- const repositories=["company-config",...linked.map(r=>r.name)],expectedIds=[bootId,...linked.map(r=>r.id)];
- const desiredScope=repositories.join(",");
+ // The restricted runner verifies the exact source-repository token scope and its visible Project links.
+ const repositories=["company-config",bound.name],expectedIds=[bootId,bound.id],desiredScope=repositories.join(",");
  const vars=()=>Object.fromEntries(JSON.parse(gh(["variable","list","--repo",target,"--json","name,value"])).map(v=>[v.name,v.value]));
  const v=vars();
  const runs=()=>JSON.parse(gh(["run","list","--repo",target,"--workflow","aio-project-sync.yml","--event","workflow_dispatch","--limit","20","--json","databaseId,headSha,status,conclusion,url"]));
@@ -70,20 +66,11 @@ export async function activateSync({org,orgId,bootId,registerApp,openBrowser}){
  const set=(name,value)=>gh(["variable","set",name,"--repo",target,"--body",value]);
  const ask=async prompt=>{const rl=createInterface({input:stdin,output:stdout});try{return (await rl.question(prompt)).trim()}finally{rl.close()}};
  if(v.AIO_PROJECT_SYNC_ENABLED==="true"){
-  check(c.enabled&&c.apply&&v.AIO_SYNC_APP_CLIENT_ID,"Existing activation incomplete; inspect before changing credentials");
-  if(v.AIO_SYNC_REPOSITORIES===desiredScope){console.log("Already activated; no App, secret or configuration changed.");const latest=runs()[0];return {status:verifiedRun(latest)?"VERIFIED":"ALREADY_ACTIVATED_PENDING",url:latest?.url}}
-  const old=(v.AIO_SYNC_REPOSITORIES??"").split(",");
-  check(old.length>0&&old.every(r=>repositories.includes(r)),"Existing scope includes unexpected repositories; manual review required");
-  console.log("Existing App must see all registered linked repositories (read-only): "+desiredScope);
-  const missing=repositories.filter(r=>!old.includes(r));console.log("Additional read-only repositories requiring browser approval: "+missing.join(", "));
-  const url="https://github.com/organizations/"+encodeURIComponent(org)+"/settings/installations";
-  console.log("Open the existing App installation, select exactly the listed repositories, and save: "+url);
-  if(openBrowser)openBrowser(url);
-  check(await ask("After approving the exact repository selection in GitHub, type UPDATE SCOPE "+org+": ")==="UPDATE SCOPE "+org,"Scope update declined; no variables changed");
-  verifyWriters();check(readConfig().sha===before.sha,"Configuration changed");
-  set("AIO_SYNC_REPOSITORIES",desiredScope);
-  check(vars().AIO_SYNC_REPOSITORIES===desiredScope,"Scope readback failed");
-  console.log("Scope updated. Existing key retained.");return await dispatch();
+  check(c.enabled&&c.apply&&v.AIO_SYNC_APP_CLIENT_ID&&v.AIO_SYNC_REPOSITORIES===desiredScope,"Existing activation scope differs; no automatic permission or credential change");
+  console.log("Already activated; preserving the existing App, secret and repository scope.");
+  const head=api("repos/"+target+"/git/ref/heads/main").object.sha,latest=runs().find(r=>r.headSha===head);
+  if(latest)return {status:verifiedRun(latest)?"VERIFIED":"ALREADY_ACTIVATED_PENDING",url:latest.url};
+  return await dispatch();
  }
  check(!v.AIO_SYNC_REPOSITORIES||v.AIO_SYNC_REPOSITORIES===desiredScope,"Existing inactive repository scope differs");
  let clientId,pem,registration;
@@ -126,8 +113,8 @@ export async function activateSync({org,orgId,bootId,registerApp,openBrowser}){
  check(Array.isArray(installs)&&installs.length===1&&String(installs[0].account?.id)===orgId&&installs[0].repository_selection==="selected"&&!installs[0].suspended_at&&exactPermissions(installs[0].permissions),"App installation scope or permissions mismatch");
  const token=await request("/app/installations/"+installs[0].id+"/access_tokens",jwt,"POST");
  check(typeof token.token==="string","Installation token unavailable");
- try{const available=await request("/installation/repositories?per_page=100",token.token);check(available.total_count===expectedIds.length&&available.repositories.length===expectedIds.length&&expectedIds.every(id=>available.repositories.some(r=>String(r.id)===id&&r.private===true&&String(r.owner.id)===orgId)),"App must be installed only on all approved linked repositories")}finally{await request("/installation/token",token.token,"DELETE")}
- console.log("App ownership, exact permissions and complete Project repository installation verified.");
+ try{const available=await request("/installation/repositories?per_page=100",token.token);check(available.total_count===expectedIds.length&&available.repositories.length===expectedIds.length&&expectedIds.every(id=>available.repositories.some(r=>String(r.id)===id&&r.private===true&&String(r.owner.id)===orgId)),"App must be installed only on the two approved repositories")}finally{await request("/installation/token",token.token,"DELETE")}
+ console.log("App ownership, exact permissions and restricted repository installation verified.");
  verifyWriters();check(readConfig().sha===before.sha,"Activation config changed; stop");
  set("AIO_PROJECT_SYNC_ENABLED","false");set("AIO_SYNC_APP_CLIENT_ID",clientId);set("AIO_SYNC_REPOSITORIES",desiredScope);
  gh(["secret","set","AIO_SYNC_APP_PRIVATE_KEY","--repo",target,"--app","actions"],pem);
