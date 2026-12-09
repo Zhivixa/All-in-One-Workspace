@@ -9,7 +9,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,dirname} from "node:path";
 const SOURCE="Zhivixa/All-in-One-Workspace",SOURCE_ID="1487068031";
-const PIN="01293d1c32f98cbb1aa8cacafe6e17a547eb5674";
+const PIN="79bf00d32584f3b42f7ebfa3f78d2bf689645c16";
 const NAMES={config:"aio-workspace-config",assistant:"aio-workspace-ai-assistant"};
 const check=(v,m)=>{if(!v)throw Error(m)};
 const id=x=>/^[1-9][0-9]*$/.test(String(x??""));
@@ -118,7 +118,7 @@ async function main(){
    const login=spawnSync("gh",["auth","login","--hostname","github.com","--web","--scopes","repo,read:org,workflow,admin:org"],{stdio:"inherit",env:{...process.env,GH_PROMPT_DISABLED:"1"}});
    check(login.status===0,"GitHub authentication incomplete");
   }
-  const organization=await ask("Target GitHub organization login: ");
+  const organization=await ask("GitHub organization to install into (e.g. example-sandbox). Enter its login, not a URL (required; no default): ");
   check(/^[a-z0-9][a-z0-9-]{0,38}$/i.test(organization),"Invalid organization");
   const m=api("user/memberships/orgs/"+organization);args=["--organization",organization,"--organization-id",String(m.organization?.id),"--apply"];
  }
@@ -134,14 +134,14 @@ async function main(){
  check(files.config.get("core/config/workspace-modules.json")===files.assistant.get("core/config/workspace-modules.json"),"Module catalog mismatch");
  const planName=api("orgs/"+o.organization).plan?.name??"unknown";
  console.log("Organization plan: "+planName+" (Free supports Standard; Enhanced requires private environment support).");
- const security=(await ask("Security [S] Standard repository secrets (all plans) / [E] Enhanced environment secrets [S]: ")).toLowerCase()||"s";
+ const security=(await ask("Security mode — how should optional automation credentials be protected?\n  S = Standard: repository secrets; works on GitHub Free and paid plans.\n  E = Enhanced: environment secrets; requires private environment support on your plan.\n  Press Enter for S (Standard, default).\n  Your choice (S/E): ")).toLowerCase()||"s";
  check(["s","e"].includes(security),"Choose S or E");
  check(security!=="e"||!["free"].includes(planName.toLowerCase()),"Enhanced private environment unsupported on Free; choose Standard");
  const defs=JSON.parse(files.config.get("core/config/project-templates.json")),product=JSON.parse(files.config.get("core/config/product-template.json")),blueprint=JSON.parse(files.config.get("core/config/company-blueprint.json")),master=JSON.parse(files.config.get("core/config/workspace-template.json"));
  const setup=await import("data:text/javascript;base64,"+Buffer.from(files.config.get("core/tools/workspace-business-setup.mjs")).toString("base64"));
- const yes=async(p,defaultYes=false)=>{const a=(await ask(p+(defaultYes?" [Y/n]: ":" [y/N]: "))).toLowerCase();check(["","y","yes","n","no"].includes(a),"Choose yes or no");return a?["y","yes"].includes(a):defaultYes};
- const requests=await yes("Set up products and business projects now?")?await setup.askBusinessSetup(ask,defs,product):[];
- const createCenter=await yes("Create private company Document Center now?",true);
+ const yes=async(p,defaultYes=false)=>{const a=(await ask(p+"\n  Y = Yes; N = No. Press Enter for "+(defaultYes?"Yes (default)":"No (default)")+".\n  Your choice: ")).toLowerCase();check(["","y","yes","n","no"].includes(a),"Choose yes or no");return a?["y","yes"].includes(a):defaultYes};
+ const requests=await yes("Create your initial products and business projects during installation?\n  Yes = choose products and projects now. No = install the core only (you can add them later).")?await setup.askBusinessSetup(ask,defs,product):[];
+ const createCenter=await yes("Create the private company Document Center now?\n  Yes = create a central home for company documents and authorized document discovery.\n  No = skip the center; create it later. No public help is published.",true);
  const initial=await withTools(files,async temp=>{
   const planner=await import(pathToFileURL(join(temp,"workspace-provisioning-plan.mjs")).href);
   const result=planner.previewInitialRequests(defs,product,blueprint,master,requests);
@@ -154,12 +154,12 @@ async function main(){
  console.log("Business setup preview (private only): "+json({productsAndProjects:initial,documentCenter:createCenter,publicHelp:"not created; explicit later publication required"}));
  let modules=setup.suggestedModules(requests,defs,product,catalog);
  console.log("Suggested optional Assistant capabilities: "+(modules.join(", ")||"none")+"; core management is included. This does not grant permissions.");
- if(await yes("Customize Assistant capabilities (advanced)?"))modules=await askModules(ask,modules,catalog);
+ if(await yes("Customize optional AI Assistant capabilities?\n  Yes = review and change each optional capability. No = keep the suggested selection. Core management remains included."))modules=await askModules(ask,modules,catalog);
  console.log("Capabilities can be changed later by the administrator without reinstalling.");
  const automation=await askRunner(ask,"Automation"),cicd=modules.includes("cicd-management")?await askRunner(ask,"CI/CD"):null;
  const runtime=runtimeSettings({securityMode:security==="e"?"enhanced":"standard",automation,cicd,modules},catalog);
  console.log("Runtime settings (no credentials): "+json(runtime));
- check(await ask("Type "+o.organization+"/"+o.organizationId+" to approve exactly two private system repositories: ")===o.organization+"/"+o.organizationId,"Confirmation mismatch");
+ check(await ask("Type "+o.organization+"/"+o.organizationId+" to approve creating the two private system repositories. Exact text required; Enter alone cancels: ")===o.organization+"/"+o.organizationId,"Confirmation mismatch");
  owner(o);systemInventoryPlan(inventory(o.organization));
  const receipts={};
  for(const p of plan){
@@ -190,7 +190,7 @@ async function main(){
  let ready=runtime.automation.mode==="hosted";
  if(!ready){
   console.log("Register the dedicated Linux runner at https://github.com/"+target+"/settings/actions/runners/new . Use label "+runtime.automation.labels[2]+". A runner connects outbound to GitHub; host reference is inventory only.");
-  if(/^y(es)?$/i.test(await ask("Runner registered and online? Verify now? [y/N] "))){
+  if(/^y(es)?$/i.test(await ask("Is your self-hosted Linux runner already registered and online?\n  Y = check the runner now and enable runtime if verified.\n  N = finish runner setup later; automation stays disabled.\n  Press Enter for N (No, default).\n  Your choice: "))){
    try{
     const pages=JSON.parse(gh(["api","--hostname","github.com","--paginate","--slurp","repos/"+target+"/actions/runners?per_page=100"]));
     check(Array.isArray(pages)&&pages.every(p=>Array.isArray(p.runners)),"Incomplete runner inventory");verifyRegisteredRunner(pages.flatMap(p=>p.runners),runtime.automation);ready=true;
@@ -215,7 +215,7 @@ async function main(){
   });
   console.log("INITIAL BUSINESS SETUP VERIFIED. Public help remains opt-in.");
  }
- if(ready&&/-sandbox$/i.test(o.organization)&&/^y(es)?$/i.test(await ask("Set up the private synchronization App now? [y/N] "))){
+ if(ready&&/-sandbox$/i.test(o.organization)&&/^y(es)?$/i.test(await ask("Set up the private synchronization GitHub App now?\n  Y = configure synchronization between registered work items and Projects.\n  N = skip App setup for now; core installation remains available.\n  Press Enter for N (No, default).\n  Your choice: "))){
   const temp=mkdtempSync(join(tmpdir(),"aio-workspace-app-"));
   try{
    const needed=["workspace-native.mjs","github-app-manifest.mjs","workspace-app-scope.mjs","workspace-sync-policy.mjs","run-workspace-app-activation.mjs"];
@@ -224,7 +224,7 @@ async function main(){
    check(!result.error&&result.status===0,"System repositories installed; App activation incomplete. Preserve the existing App and repository IDs; do not reinstall.")
   }finally{rmSync(temp,{recursive:true,force:true})}
  }
- if(ready&&/-sandbox$/i.test(o.organization)&&/^y(es)?$/i.test(await ask("Configure the separate provisioning App now (uses the selected security mode)? [y/N] "))){
+ if(ready&&/-sandbox$/i.test(o.organization)&&/^y(es)?$/i.test(await ask("Configure the separate provisioning GitHub App now?\n  Y = configure the App for approved resource-creation requests using your selected security mode.\n  N = skip for now; use the approved local owner procedure when needed.\n  Press Enter for N (No, default).\n  Your choice: "))){
   const temp=mkdtempSync(join(tmpdir(),"aio-workspace-gateway-"));
   try{
    const needed=["workspace-native.mjs","workspace-gateway-policy.mjs","workspace-gateway-broker.mjs","workspace-runtime-settings.mjs","run-workspace-gateway-activation.mjs"];
