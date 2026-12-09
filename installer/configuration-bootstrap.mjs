@@ -9,7 +9,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,dirname} from "node:path";
 const SOURCE="Zhivixa/All-in-One-Workspace",SOURCE_ID="1487068031";
-const PIN="63227b17ff0373a47d7e811c0165cd058d351d6e";
+const PIN="01293d1c32f98cbb1aa8cacafe6e17a547eb5674";
 const NAMES={config:"aio-workspace-config",assistant:"aio-workspace-ai-assistant"};
 const check=(v,m)=>{if(!v)throw Error(m)};
 const id=x=>/^[1-9][0-9]*$/.test(String(x??""));
