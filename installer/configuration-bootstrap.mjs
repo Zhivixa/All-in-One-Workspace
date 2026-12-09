@@ -78,7 +78,7 @@ export function bundlePath(path){
  if(path==="config/workspace-modules.json"||path==="tools/workspace-runtime-settings.mjs"||path==="tools/workspace-assistant-distribution.mjs")return ["both","core/"+path];
  if(["tools/run-system-update-check.mjs","tools/run-system-update-automatic.mjs","tools/workspace-release-reader.mjs","tools/workspace-update-plan.mjs","tools/workspace-update-apply.mjs","tools/workflow-execution-guard.mjs","tools/run-workflow-execution-guard.mjs"].includes(path))return ["both","core/"+path];
  if(path==="starter/system/aio-system-update-check.yml")return ["both",".github/workflows/aio-system-update-check.yml"];
- if(["tools/workspace-business-setup.mjs","tools/workspace-document-policy.mjs","tools/run-workspace-document-center.mjs","docs/business-first-setup.md"].includes(path))return ["config","core/"+path];
+ if(["tools/workspace-business-setup.mjs","tools/workspace-document-policy.mjs","tools/run-workspace-document-center.mjs","tools/run-workspace-document-index.mjs","docs/business-first-setup.md"].includes(path))return ["config","core/"+path];
  if(path==="starter/system/aio-workspace-sync.yml")return ["config",".github/workflows/aio-workspace-sync.yml"];
  if(path==="starter/system/aio-workspace-request-preview.yml")return ["config",".github/workflows/aio-workspace-request-preview.yml"];
  if(path==="starter/system/aio-workspace-provisioning.yml")return ["config",".github/workflows/aio-workspace-provisioning.yml"];

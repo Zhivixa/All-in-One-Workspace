@@ -23,3 +23,15 @@ export function renderPublicHub(org,entries){
  const esc=s=>s.replace(/[\\*_#`]/g,"\\$&");
  return "# Public Help Center\n\nPublic product help and approved resources.\n\n"+(guides.length?guides.sort((a,b)=>a.publicTitle.localeCompare(b.publicTitle)).map(g=>"- ["+esc(g.publicTitle)+"](https://github.com/"+org+"/"+g.name+"/wiki)").join("\n"):"No public product guides have been published yet.")+"\n";
 }
+
+export function publicResourceSpec(publicTitle){
+ check(typeof publicTitle==="string"&&publicTitle.trim().length>0&&publicTitle.trim().length<=100&&!/[\x00-\x1f\x7f\[\]<>|]/.test(publicTitle),"Invalid explicitly public resource title");
+ const key=businessKey(publicTitle),name="resource-"+key+"-help";
+ check(safe(name),"Invalid public resource name");
+ return {productKey:"resource:"+key,publicTitle:publicTitle.trim(),name};
+}
+export function documentReference(org,repository,commit,marker,path){
+ check(typeof org==="string"&&/^[a-z0-9][a-z0-9-]{0,38}$/i.test(org)&&safe(repository)&&/^[a-f0-9]{40}$/.test(commit),"Invalid document reference scope");
+ check(marker?.schemaVersion===1&&safe(marker.projectKey)&&marker.root==="docs/"&&marker.visibility==="private"&&typeof marker.title==="string"&&marker.title.length>0&&marker.title.length<=100&&(marker.productKey===null||safe(marker.productKey))&&path==="docs/catalog/"+marker.projectKey+".json","Invalid document marker");
+ return {projectKey:marker.projectKey,title:marker.title,productKey:marker.productKey,repository,commit,url:"https://github.com/"+org+"/"+repository+"/tree/"+commit+"/docs"};
+}

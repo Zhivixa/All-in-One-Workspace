@@ -17,3 +17,6 @@ Published baseline on main: Template 0.2.0 / Assistant 0.1.3 preview; unchanged.
 Repository-driven distribution: see [protocol 1](docs/repository-driven-assistant.md). Local approved Assistant policy and dynamic catalog are separate from native permissions. No Marketplace or automatic installed-package rewrite; package distribution and live mobile acceptance remain pending.
 
 [Production acceptance handoff](docs/production-acceptance.md): one focused live owner/reader sequence and read-only verification, no repeated successful source tests or unnecessary VM dependency.
+
+## Business-first installation and documentation
+[Business-first setup and hybrid Document Center](docs/business-first-setup.md): optional product/project onboarding, automatic private repository naming, viewer-scoped document discovery and explicit owner-approved public Wiki help. Public source repositories are never created from private product content. Live acceptance pending.
