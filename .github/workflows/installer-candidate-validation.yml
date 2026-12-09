@@ -38,6 +38,11 @@ jobs:
         run: node installer/test-configuration-bootstrap.mjs
       - name: Automatic allocation and update planning
         run: node tools/test-workspace-configuration.mjs
+      - name: Business onboarding and document boundaries
+        run: |
+          node tools/test-workspace-business-setup.mjs
+          node --check tools/run-workspace-document-center.mjs
+          node --check tools/run-workspace-document-index.mjs
       - name: Runtime settings and runner selection
         run: |
           node tools/test-workspace-runtime-settings.mjs
