@@ -95,7 +95,9 @@ function Install-OfficialMsi([string]$Name) {
 }
 function Ensure-Tool([string]$Name,[string]$Package,[int]$Major,[int]$Minor = 0) {
     if (Test-Tool $Name $Major $Minor) { Write-Host "[OK] $Name"; return }
-    if ((Read-Host "$Name is missing or too old. Install/update from official sources? [y/N]") -notmatch '^(y|yes)$') { throw 'Prerequisite installation declined.' }
+    Write-Host "$Name is missing or too old. The installer needs this prerequisite to continue."
+    Write-Host "  Y = Install/update from official sources. N = Stop without continuing installation."
+    if ((Read-Host "  Your choice (Y/N; Enter = No, default)") -notmatch '^(y|yes)$') { throw 'Prerequisite installation declined.' }
     if (Get-Command winget -CommandType Application -ErrorAction SilentlyContinue) {
         $verb = if (Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue) { 'upgrade' } else { 'install' }
         & winget $verb --id $Package --exact --source winget --accept-package-agreements --accept-source-agreements

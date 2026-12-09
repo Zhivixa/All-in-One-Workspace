@@ -15,7 +15,9 @@ tool_ok() {
 install_tool() {
   local name="$1" package="$2" major="$3" minor="$4" answer
   if tool_ok "$name" "$major" "$minor"; then echo "[OK] $name"; return; fi
-  read -r -p "$name is missing or too old. Install/update via the local package manager? [y/N] " answer
+  echo "$name is missing or too old. The installer needs this prerequisite to continue."
+  echo "  Y = Install/update via the local package manager. N = Stop without continuing installation."
+  read -r -p "  Your choice (Y/N; Enter = No, default): " answer
   case "$answer" in y|Y|yes|YES) ;; *) echo 'Prerequisite installation declined.' >&2; exit 1;; esac
   if command -v brew >/dev/null 2>&1; then
     if brew list --versions "$package" >/dev/null 2>&1; then brew upgrade "$package"; else brew install "$package"; fi
