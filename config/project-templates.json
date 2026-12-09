@@ -31,9 +31,8 @@
       "name": "Website Management",
       "profile": "operations",
       "role": "business-operations",
-      "allocation": "shared",
-      "accessBoundary": "business",
-      "poolKey": "shared-business-operations"
+      "allocation": "dedicated",
+      "accessBoundary": "business"
     },
     {
       "key": "website-development",
@@ -48,63 +47,56 @@
       "name": "Marketing",
       "profile": "operations",
       "role": "business-operations",
-      "allocation": "shared",
-      "accessBoundary": "business",
-      "poolKey": "shared-business-operations"
+      "allocation": "dedicated",
+      "accessBoundary": "business"
     },
     {
       "key": "general-operations",
       "name": "General Operations",
       "profile": "operations",
       "role": "business-operations",
-      "allocation": "shared",
-      "accessBoundary": "business",
-      "poolKey": "shared-business-operations"
+      "allocation": "dedicated",
+      "accessBoundary": "business"
     },
     {
       "key": "documentation",
       "name": "Documentation",
       "profile": "operations",
       "role": "documentation",
-      "allocation": "shared",
-      "accessBoundary": "documentation",
-      "poolKey": "shared-documentation"
+      "allocation": "dedicated",
+      "accessBoundary": "documentation"
     },
     {
       "key": "manufacturing",
       "name": "Manufacturing",
       "profile": "manufacturing",
       "role": "manufacturing",
-      "allocation": "shared",
-      "accessBoundary": "manufacturing",
-      "poolKey": "shared-manufacturing"
+      "allocation": "dedicated",
+      "accessBoundary": "manufacturing"
     },
     {
       "key": "product-planning",
       "name": "Product Planning",
       "profile": "operations",
       "role": "product-planning",
-      "allocation": "shared",
-      "accessBoundary": "planning",
-      "poolKey": "shared-product-planning"
+      "allocation": "dedicated",
+      "accessBoundary": "planning"
     },
     {
       "key": "epic-management",
       "name": "Epic Management",
       "profile": "epic",
       "role": "product-planning",
-      "allocation": "shared",
-      "accessBoundary": "planning",
-      "poolKey": "shared-product-planning"
+      "allocation": "dedicated",
+      "accessBoundary": "planning"
     },
     {
       "key": "release-management",
       "name": "Release Management",
       "profile": "operations",
       "role": "product-planning",
-      "allocation": "shared",
-      "accessBoundary": "planning",
-      "poolKey": "shared-product-planning"
+      "allocation": "dedicated",
+      "accessBoundary": "planning"
     },
     {
       "key": "infrastructure",
@@ -112,6 +104,30 @@
       "profile": "software",
       "role": "infrastructure",
       "allocation": "dedicated",
+      "accessBoundary": "engineering"
+    },
+    {
+      "key": "it-management",
+      "name": "IT Management",
+      "profile": "operations",
+      "role": "business-operations",
+      "allocation": "dedicated",
+      "accessBoundary": "it"
+    },
+    {
+      "key": "quality-management",
+      "name": "Quality Management",
+      "profile": "operations",
+      "role": "business-operations",
+      "allocation": "dedicated",
+      "accessBoundary": "quality"
+    },
+    {
+      "key": "shared-component",
+      "name": "Common Software Component",
+      "profile": "software",
+      "role": "software",
+      "allocation": "shared",
       "accessBoundary": "engineering"
     }
   ],
@@ -131,6 +147,7 @@
     "reuseRequiresVerifiedRegistryAndIdenticalAccessBoundary": true,
     "sharedRepoRequiresLiveAccessVerification": true,
     "allowDraftIssueWorkflow": false,
-    "allowAutomaticAdoption": false
+    "allowAutomaticAdoption": false,
+    "sharingPolicy": "dedicated-by-default; common-component business identity only; verified compatible reuse; no automatic cross-product access"
   }
 }

@@ -13,7 +13,7 @@ const options={repository,registry,policy,pr,changedFiles,actor,permission,baseS
 const context=verifyRequestContext(options);
 const config={registry,definitions:conf("project-templates.json"),blueprint:conf("company-blueprint.json"),master:conf("workspace-template.json"),productTemplate:conf("product-template.json"),installedVersion:{schemaVersion:2,repositoryKind:"config",organizationId:"123",repositoryId:id,version:"0.3.0",sourceCommit:base}};
 const preview=buildRequestPreview(context,bytes,config);
-assert.equal(preview.status,"PREVIEW_VERIFIED");assert.equal(preview.plan.repository.key,"shared-business-operations");assert.equal(preview.canApply,false);assert.equal(verifyPreviewReceipt(preview,structuredClone(preview)),true);
+assert.equal(preview.status,"PREVIEW_VERIFIED");assert.equal(preview.plan.repository.key,"general-company-website");assert.equal(preview.canApply,false);assert.equal(verifyPreviewReceipt(preview,structuredClone(preview)),true);
 assert.throws(()=>verifyRequestContext({...options,actor:{id:"99",login:"other"}}),/not authorized/);
 assert.throws(()=>verifyRequestContext({...options,permission:{permission:"write",user:{id:42}}}),/not authorized/);
 assert.throws(()=>verifyRequestContext({...options,pr:{...pr,head:{...pr.head,repo:{id:999,full_name:"other/repo"}}}}),/same-repository/);

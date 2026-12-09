@@ -12,10 +12,10 @@ const make=(r,fail=false)=>{
 };
 const plan=planNewProduct(defs,prod,blue,master,registry,{key:"sample",name:"Example",type:"hybrid"});
 const m=make(registry);const result=await executeWorkspacePlan(plan,registry,m.adapter);
-assert.equal(result.status,"VERIFIED");assert.equal(m.stats().projects,8);assert.equal(m.stats().creates,6);assert.equal(result.registry.products.sample.status,"active");assert.equal(Object.keys(registry.projects).length,0);
+assert.equal(result.status,"VERIFIED");assert.equal(m.stats().projects,8);assert.equal(m.stats().creates,8);assert.equal(result.registry.products.sample.status,"active");assert.equal(Object.keys(registry.projects).length,0);
 const x=planProject(defs,blue,master,registry,{key:"site",name:"Website",template:"website-management"}),f=make(registry,true);
 await assert.rejects(executeWorkspacePlan(x,registry,f.adapter),/mock failure/);assert.equal(f.stats().persisted,false);assert.ok(f.entries.some(x=>x.event==="REPOSITORY_CREATED"));
 const p=await executeWorkspacePlan(x,registry,make(registry).adapter);
 const y=planProject(defs,blue,master,p.registry,{key:"marketing",name:"Marketing",template:"marketing"}),reuse=make(p.registry);
-await executeWorkspacePlan(y,p.registry,reuse.adapter);assert.equal(reuse.stats().creates,0);
-console.log("Provisioning executor: dedicated/shared reuse, native receipt order, atomic registry publication and partial failure passed.");
+await executeWorkspacePlan(y,p.registry,reuse.adapter);assert.equal(reuse.stats().creates,1);
+console.log("Provisioning executor: dedicated allocation, native receipt order, atomic registry publication and partial failure passed.");

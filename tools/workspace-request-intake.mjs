@@ -36,7 +36,7 @@ export function parseRequest(bytes,context){
  const x=r.request;
  check(key(x.key)&&title(x.name),"Invalid business identity");
  if(r.kind==="project"){
-  check(fields(x,["key","name","template","productKey"])&&key(x.template)&&(x.productKey===undefined||key(x.productKey)),"Project request accepts name, key, template and optional product only");
+  check(fields(x,["key","name","template","productKey","commonProjectKey"])&&key(x.template)&&(x.productKey===undefined||key(x.productKey))&&(x.commonProjectKey===undefined||key(x.commonProjectKey)),"Project request accepts business identity, template, optional product and registered common project only");
  }else{
   check(fields(x,["key","name","type","components","projectNames"])&&["software","hardware","hybrid","service"].includes(x.type),"Product request accepts the universal template only");
   if(x.components!==undefined)check(plain(x.components)&&Object.keys(x.components).every(key)&&Object.values(x.components).every(v=>typeof v==="boolean"),"Invalid product switches");
