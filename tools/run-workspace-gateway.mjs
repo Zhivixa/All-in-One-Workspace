@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {docAssets} from "./workspace-document-policy.mjs";
 // Trusted default-branch runner; request input is data only. Never checks out PR code.
 import {appendFileSync,writeFileSync} from "node:fs";
 import {readGatewayEvent,get,read} from "./workspace-gateway-event.mjs";
@@ -108,7 +109,7 @@ async function main(){
     const {r,token}=await verifiedRepo(b,x.repository),role=blueprint.repositoryRoles.find(z=>z.key===x.repository.role);
     const products=Object.values(registry.products).filter(p=>p.repositoryKeys.includes(b.key));
     const p=newProduct??registry.products[x.project.productKey];if(p&&!products.some(q=>q.key===p.key))products.push({...p,repositoryKeys:[...new Set([...p.repositoryKeys,b.key])]});
-    const assets=new Map([["AIO-ROLE.md",getText("starter/repository-roles/"+role.key+"/README.md")],["AIO-CHECKLISTS.md",getText("starter/checklists.md")]]);
+    const assets=new Map([...docAssets(x.project),["AIO-ROLE.md",getText("starter/repository-roles/"+role.key+"/README.md")],["AIO-CHECKLISTS.md",getText("starter/checklists.md")]]);
     for(const f of role.forms)assets.set(".github/ISSUE_TEMPLATE/"+f+".yml",getText("starter/issue-forms/"+f+".yml"));
     await guard();using(token,()=>n.installFiles(r.full_name,r,assets));
     const labels=labelsFor(master,{products},role,b.key,business);labels.push({name:"project:"+x.project.key,color:"7057FF",description:"Canonical Project route: "+x.project.key});

@@ -189,10 +189,10 @@ export function ownerOnlyRepository(target,actorId){
  return true;
 }
 export function readBoundJson(target,path,ref){const f=api("repos/"+target+"/contents/"+path+"?ref="+encodeURIComponent(ref));assert(f.type==="file"&&f.encoding==="base64","Invalid bound JSON");const content=Buffer.from(f.content,"base64").toString("utf8");assert(blobSha(content)===f.sha,"Blob hash mismatch");return JSON.parse(content)}
-export function commitFiles(target,repo,parent,changes,message){
+export function commitFiles(target,repo,parent,changes,message,documentNavigation=false){
  const old=treeMap(target,parent.tree.sha);
  assert(branchCommit(target,repo).sha===parent.sha,"Concurrent change");
- for(const p of changes.keys())assert(p==="custom/runtime-settings.json"||p==="custom/assistant-policy.json"||p==="registry/resources.json"||p==="installed-version.json"||p.startsWith("core/")||p.startsWith("catalog/")||p.startsWith("registry/")||p.startsWith(".github/workflows/"),"Unexpected managed path");
+ for(const p of changes.keys())assert((documentNavigation&&(/^(document-center|public-help|[a-z0-9-]+-help)$/.test(repo.name))&&["README.md","company/README.md","policies/README.md","procedures/README.md","knowledge-base/README.md"].includes(p))||p==="custom/runtime-settings.json"||p==="custom/assistant-policy.json"||p==="registry/resources.json"||p==="installed-version.json"||p.startsWith("core/")||p.startsWith("catalog/")||p.startsWith("registry/")||p.startsWith(".github/workflows/"),"Unexpected managed path");
  const entries=[...changes].map(([path,content])=>({path,mode:"100644",type:"blob",...(content===null?{sha:null}:{content})}));
  if(!entries.length)return parent.sha;
  const t=api("repos/"+target+"/git/trees","POST",{base_tree:parent.tree.sha,tree:entries}),after=treeMap(target,t.sha);

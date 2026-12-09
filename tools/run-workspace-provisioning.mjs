@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import {docAssets} from "./workspace-document-policy.mjs";
 // Owner-controlled executor. No arbitrary relay, token collection, deletion, adoption or automatic permission grants.
 import {readFileSync,mkdirSync,appendFileSync,writeFileSync} from "node:fs";
 import {homedir} from "node:os";
@@ -76,7 +77,7 @@ async function main(){
   const products=Object.values(registry.products).filter(p=>p.repositoryKeys.includes(bound.key));
   const p=newProduct??registry.products[x.project.productKey];if(p&&!products.some(q=>q.key===p.key))products.push({...p,repositoryKeys:[...new Set([...p.repositoryKeys,bound.key])]});
   // Keep existing product label metadata. No cross-product support label enumeration.
-  const assets=new Map([["AIO-ROLE.md",getText("starter/repository-roles/"+role.key+"/README.md")],["AIO-CHECKLISTS.md",getText("starter/checklists.md")]]);
+  const assets=new Map([...docAssets(x.project),["AIO-ROLE.md",getText("starter/repository-roles/"+role.key+"/README.md")],["AIO-CHECKLISTS.md",getText("starter/checklists.md")]]);
   for(const f of role.forms)assets.set(".github/ISSUE_TEMPLATE/"+f+".yml",getText("starter/issue-forms/"+f+".yml"));
   guard();native.installFiles(r.full_name,r,assets);
   const labels=labelsFor(master,{products},role,bound.key,policy);
