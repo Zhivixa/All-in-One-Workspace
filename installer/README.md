@@ -9,3 +9,7 @@ Preview with -Organization/-OrganizationId or --organization/--organization-id. 
 For the immutable launcher revision use the candidate PR head / reviewed commit shown in the release handoff; never run a mutable branch download as a production installer.
 
 Repository-driven distribution: see [protocol 1](../docs/repository-driven-assistant.md). Local approved Assistant policy and dynamic catalog are separate from native permissions. No Marketplace or automatic installed-package rewrite; package distribution and live mobile acceptance remain pending.
+
+## Answering installer questions
+
+Every optional question states the effect of each choice and the exact result of pressing Enter without typing. Y means Yes, N means No; H means GitHub-hosted and S means Self-hosted for runner questions. Required names, numbered selections and exact approval phrases have no default. Enter alone does not approve a write. The default private Document Center is Yes; business setup, optional customization, runner verification and optional App setup default to No. The initial runner default is GitHub-hosted. Self-hosted registration can be finished later without reinstalling. Existing installations are not modified by downloading a new launcher.

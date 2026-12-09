@@ -55,7 +55,7 @@ async function main(){
  if(!apply){console.log("PLAN ONLY: no resources changed");return}
  check(stdin.isTTY,"Interactive owner confirmation required");const rl=createInterface({input:stdin,output:stdout});let answer;
  const phrase=(ownerPilot?"PILOT ":"APPLY ")+digest;
- try{answer=(await rl.question("Type "+phrase+" to create the reviewed business resources: ")).trim()}finally{rl.close()}
+ try{answer=(await rl.question("Type "+phrase+" to create the reviewed business resources (required exact confirmation; Enter alone cancels): ")).trim()}finally{rl.close()}
  check(answer===phrase,"Confirmation mismatch");
  const dir=join(homedir(),"aio-workspace-receipts");mkdirSync(dir,{recursive:true,mode:0o700});
  const journal=join(dir,"provision-"+randomUUID()+".jsonl");writeFileSync(journal,pretty({event:"PLAN",review,digest}),{flag:"wx",mode:0o600});

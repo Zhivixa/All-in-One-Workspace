@@ -29,3 +29,5 @@ assert.ok(hub.includes("https://github.com/Example/public-alpha-help/wiki"));ass
 assert.throws(()=>renderPublicHub("Example",{bad:{id:"123",name:"../private",publicTitle:"bad",status:"published"}}),/Invalid approved/);
 for(const p of ["tools/workspace-business-setup.mjs","tools/workspace-document-policy.mjs","tools/run-workspace-document-center.mjs","tools/run-workspace-document-index.mjs","docs/business-first-setup.md"])assert.deepEqual(bundlePath(p),["config","core/"+p]);
 console.log("Business-first onboarding, private naming, preflight collisions, scoped document markers and public-only index passed.");
+
+const setupPrompts=[];assert.deepEqual(await askBusinessSetup(async p=>{setupPrompts.push(p);return ""},defs,product,()=>{}),[]);assert.match(setupPrompts[0],/Press Enter without typing/);assert.ok(setupPrompts.slice(1).every(p=>p.includes("Press Enter for No (default)")));

@@ -31,7 +31,7 @@ export async function askModules(ask,current=[],catalog){
  const previous=new Set(moduleSelection(current,catalog)),selected=[],core=new Set(catalog.core.map(x=>x.id));
  for(const m of catalog.optional){
   if(!m.requires.every(x=>core.has(x)||selected.includes(x)))continue;
-  const answer=(await ask("Enable "+m.name+"? "+(previous.has(m.id)?"[Y/n]":"[y/N]")+" ")).toLowerCase();
+  const answer=(await ask("Enable "+m.name+" guidance?\n  Y = Enable this Assistant capability; N = Leave it disabled. No permissions or repositories are created.\n  Press Enter for "+(previous.has(m.id)?"Yes (default)":"No (default)")+".\n  Your choice: ")).toLowerCase();
   check(["","y","yes","n","no"].includes(answer),"Choose yes or no");
   if(answer?["y","yes"].includes(answer):previous.has(m.id))selected.push(m.id);
  }
@@ -63,10 +63,10 @@ export function verifyRegisteredRunner(list,r){
  return true;
 }
 export async function askRunner(ask,role,current){
- const mode=(await ask(role+" runner [H] GitHub-hosted / [S] Self-hosted (default "+(current?.mode==="self-hosted"?"S":"H")+"): ")).toLowerCase();
+ const mode=(await ask(role+" runner — where should "+(role==="CI/CD"?"build and deployment":"automation")+" jobs run?\n  H = GitHub-hosted: GitHub provides a temporary machine; usage limits may apply. No dedicated server needed.\n  S = Self-hosted: use your own Linux runner. Registration is required before jobs can run.\n  Press Enter for "+(current?.mode==="self-hosted"?"S (Self-hosted)":"H (GitHub-hosted)")+" (default).\n  Your choice (H/S): ")).toLowerCase();
  const selected=mode|| (current?.mode==="self-hosted"?"s":"h");check(["h","s"].includes(selected),"Choose H or S");
  if(selected==="h")return runnerSettings();
- const label=await ask(role+" custom runner label ["+(current?.labels?.[2]??("aio-"+role.toLowerCase().replace("/","")))+"]: ");
- const host=await ask(role+" host name/IP (optional inventory reference; - clears; no URL or credentials) ["+(current?.hostReference??"")+"]: ");
+ const label=await ask(role+" runner label — matches jobs to your registered runner. Press Enter to use "+(current?.labels?.[2]??("aio-"+role.toLowerCase().replace("/","")))+" (default): ");
+ const host=await ask(role+" host name/IP — optional inventory note only; it does not connect or register the runner.\n  Enter = "+(current?.hostReference?"keep "+current.hostReference:"leave empty (default)")+"; type - to clear. Do not enter URLs or credentials.\n  Host name/IP: ");
  return runnerSettings("self-hosted",label||current?.labels?.[2]||("aio-"+role.toLowerCase().replace("/","")),host==="-"?"":host||current?.hostReference||"");
 }

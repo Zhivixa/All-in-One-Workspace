@@ -29,15 +29,15 @@ async function main(){
  check(tree.has(".github/workflows/aio-workspace-sync.yml"),"Generic synchronization workflow not installed");
  console.log("APP PREVIEW: "+target+"; exact read-only issue/contents and Project write permissions; All or Selected installation accepted. Scoped token repositories: "+repos.map(r=>r.name).join(", "));
  if(!rest.length)return;
- check(stdin.isTTY&&await ask("Type "+organization+"/"+organizationId+" to authorize App registration or reuse: ")===organization+"/"+organizationId,"Confirmation mismatch");
- const mode=await ask("App setup: [N] new registration, [E] existing registration: ");
+ check(stdin.isTTY&&await ask("Type "+organization+"/"+organizationId+" to authorize App registration or reuse (required exact confirmation; Enter alone cancels): ")===organization+"/"+organizationId,"Confirmation mismatch");
+ const mode=await ask("Synchronization App setup:\n  N = Register a new GitHub App.\n  E = Reuse an existing registered App.\n  Choose N or E (required; no default): ");
  let clientId,pem;
  if(/^n$/i.test(mode)){
   check(!v.AIO_WORKSPACE_APP_CLIENT_ID,"Existing Client ID; reuse the App");
   const r=await registerApp(organization,organizationId);({clientId,pem}=r);
   const url="https://github.com/apps/"+r.slug+"/installations/new";console.log("Install on "+organization+" (All repositories or selected including: "+repos.map(r=>r.name).join(", ")+"): "+url);openBrowser(url);
-  check(/^y(es)?$/i.test(await ask("Completed installation in GitHub? [y/N] ")),"Installation not confirmed; reuse the registered App rather than creating another");
- }else{check(/^e$/i.test(mode),"Choose new or existing");clientId=v.AIO_WORKSPACE_APP_CLIENT_ID||await ask("Existing App Client ID: ");pem=readFileSync((await ask("Existing private-key PEM path: ")).replace(/^"(.*)"$/,"$1"),"utf8")}
+  check(/^y(es)?$/i.test(await ask("Have you completed the GitHub App installation in your browser?\n  Y = Verify and continue; N or Enter = Stop here (default). Reuse the existing App when resuming.\n  Your choice: ")),"Installation not confirmed; reuse the registered App rather than creating another");
+ }else{check(/^e$/i.test(mode),"Choose new or existing");clientId=v.AIO_WORKSPACE_APP_CLIENT_ID||await ask("Existing App Client ID (required; no default): ");pem=readFileSync((await ask("Local file path to the existing private-key PEM (required; do not paste the key itself): ")).replace(/^"(.*)"$/,"$1"),"utf8")}
  check(/^[a-zA-Z0-9.]+$/.test(clientId)&&pem.includes("PRIVATE KEY-----"),"Invalid App credential");
  const now=Math.floor(Date.now()/1000),msg=b64({alg:"RS256",typ:"JWT"})+"."+b64({iat:now-60,exp:now+480,iss:clientId}),sign=createSign("RSA-SHA256");sign.update(msg);sign.end();const jwt=msg+"."+sign.sign(pem,"base64url");
  const request=async(path,token,method="GET",body)=>{const r=await fetch("https://api.github.com"+path,{method,headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28",...(body===undefined?{}:{"Content-Type":"application/json"})},...(body===undefined?{}:{body:JSON.stringify(body)}),redirect:"error",signal:AbortSignal.timeout(30000)});check(r.ok,"App verification failed: "+method+" "+path+" (HTTP "+r.status+")");return r.status===204?null:r.json()};

@@ -49,3 +49,9 @@ assert.equal(enabledRaw(runtimeRaw({},expanded),"accounting",expanded),false);
 assert.equal(enabledRaw(runtimeRaw({modules:["accounting"]},expanded),"accounting",expanded),true);
 assert.throws(()=>validateModuleCatalog({...expanded,optional:[...expanded.optional,{id:"invalid",name:"Invalid",requires:["missing"]}]}),/dependency/);
 assert.throws(()=>validateModuleCatalog({...expanded,defaultOptional:["accounting"]}),/disabled/);
+
+// Installer UX: Enter preserves existing defaults and prompt text explains them.
+const runnerPrompts=[];assert.deepEqual(await askRunner(async p=>{runnerPrompts.push(p);return ""},"Automation"),runnerSettings());assert.match(runnerPrompts[0],/Press Enter for H/);
+const selfPrompts=[];assert.deepEqual(await askRunner(async p=>{selfPrompts.push(p);return ""},"Automation",a),a);assert.match(selfPrompts[0],/Press Enter for S/);assert.match(selfPrompts[1],/aio-automation/);assert.match(selfPrompts[2],/keep automation.internal/);
+const freshSelfAnswers=["s","",""];assert.deepEqual(await askRunner(async()=>freshSelfAnswers.shift(),"Automation"),runnerSettings("self-hosted","aio-automation",""));
+const modulePrompts=[];assert.deepEqual(await askModules(async p=>{modulePrompts.push(p);return ""}),[]);assert.ok(modulePrompts.every(p=>p.includes("Press Enter for No (default)")));

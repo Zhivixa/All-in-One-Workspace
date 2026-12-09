@@ -41,8 +41,8 @@ async function main(){
  console.log("Create a separate PRIVATE organization-owned App in GitHub settings. Do not modify the synchronization App. Repository creation: write, Administration: read; never Administration write. Disable webhooks. Install on All repositories.");
  console.log(enhanced?"Enhanced requires private-repository environment branch policies. No automatic downgrade.":"Standard uses owner-only repository Actions Secrets. All workflow writers must be fully trusted.");
  if(!rest.length)return;
- check(stdin.isTTY&&await ask("Type ENABLE "+org+"/"+orgId+" to configure the separate gateway: ")==="ENABLE "+org+"/"+orgId,"Confirmation mismatch");
- const appId=await ask("Provisioning App numeric App ID: "),clientId=await ask("Provisioning App Client ID: "),pem=readFileSync((await ask("Local provisioning App private-key PEM path: ")).replace(/^"(.*)"$/,"$1"),"utf8");
+ check(stdin.isTTY&&await ask("Type ENABLE "+org+"/"+orgId+" to configure the separate gateway (required exact confirmation; Enter alone cancels): ")==="ENABLE "+org+"/"+orgId,"Confirmation mismatch");
+ const appId=await ask("Provisioning App numeric App ID from GitHub App settings (required; no default): "),clientId=await ask("Provisioning App Client ID from GitHub App settings (required; no default): "),pem=readFileSync((await ask("Local file path to the provisioning App private-key PEM (required; do not paste the key itself): ")).replace(/^"(.*)"$/,"$1"),"utf8");
  check(/^[1-9][0-9]*$/.test(appId),"Invalid App ID");
  const broker=await createProvisioningBroker({clientId,pem,organizationId:orgId,appId});
  try{const token=await broker.mint({contents:"read",administration:"read",members:"read",pull_requests:"read",organization_projects:"write"},[registry.systemRepositories.config,registry.systemRepositories.assistant]);await broker.revoke(token)}finally{await broker.close()}
