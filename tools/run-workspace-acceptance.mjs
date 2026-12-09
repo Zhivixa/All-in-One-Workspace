@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Read-only live acceptance. Fixed GraphQL queries and REST reads only; no privilege escalation.
 import * as n from "./workspace-native.mjs";
+import {docRegistry,renderPublicHub} from "./workspace-document-policy.mjs";
 import {verifyInstallationBinding,ownerPilotLock,verifiedVariablePages} from "./workspace-owner-pilot.mjs";
 import {runtimeSettings,runnerVariable} from "./workspace-runtime-settings.mjs";
 import {resolveAssistantRelease} from "./workspace-assistant-distribution.mjs";
@@ -61,11 +62,17 @@ function main(){
  check(vars.AIO_SECURITY_MODE===settings.securityMode&&vars.AIO_AUTOMATION_RUNNER===runnerVariable(settings.automation)&&vars.AIO_CICD_RUNNER===runnerVariable(settings.cicd)&&["true","false"].includes(vars.AIO_RUNTIME_READY),"Runtime variable readback mismatch");
  pass("SYSTEM_BINDINGS",{organizationId:orgId,configId:id,assistantId,version:installed.version,sourceCommit:installed.sourceCommit,configCommit:head.sha,assistantCommit:s.head.sha,enabledModules:settings.modules,runtimeReady:vars.AIO_RUNTIME_READY==="true"});
  const repos=Object.entries(registry.repositories),projects=Object.entries(registry.projects),products=Object.entries(registry.products);
+ const docs=docRegistry(registry),docIds=[];
+ if(docs.internal){const r=n.api("repos/"+org+"/"+docs.internal.name);n.verifyPrivateRepo(r,{organization:org,organizationId:orgId},"document-center",docs.internal);check(r.node_id===docs.internal.nodeId&&!r.has_wiki,"Internal Document Center mismatch");docIds.push(docs.internal.id)}
+ for(const b of [docs.publicHub,...Object.values(docs.publicGuides)].filter(Boolean)){const r=n.api("repos/"+org+"/"+b.name);check(String(r.id)===b.id&&r.node_id===b.nodeId&&String(r.owner?.id)===orgId&&r.visibility==="public"&&r.private===false&&!r.archived&&!r.fork,"Public help binding mismatch");docIds.push(b.id)}
+ if(docs.publicHub){const r=n.api("repos/"+org+"/"+docs.publicHub.name),h=n.branchCommit(r.full_name,r);check(n.treeMap(r.full_name,h.tree.sha).get("README.md")===n.blobSha(renderPublicHub(org,docs.publicGuides)),"Public help index drift")}
+ pass("DOCUMENT_BINDINGS",{internal:!!docs.internal,publicHub:!!docs.publicHub,preparedOrPublishedGuides:Object.keys(docs.publicGuides).length});
+
  const lockRefs=n.api("repos/"+target+"/git/matching-refs/tags/"+ownerPilotLock);check(Array.isArray(lockRefs)&&!lockRefs.some(x=>x.ref==="refs/tags/"+ownerPilotLock),"Unreconciled owner-pilot lock; inspect journal before retry");
  if(args[0]==="--fresh"){
   check(!repos.length&&!projects.length&&!products.length&&!Object.keys(registry.teams).length,"Fresh registry is not empty");
-  if(/-sandbox$/i.test(org)){const inventory=n.inventory(org),nativeProjects=n.orgProjects(org);check(inventory.length===2&&inventory.every(x=>[id,assistantId].includes(String(x.id)))&&nativeProjects.owner===o.node_id&&nativeProjects.all.length===0&&n.listRest("orgs/"+org+"/teams").length===0,"Disposable Sandbox has extra native repositories, Projects or teams; do not delete automatically")}
-  pass("FRESH_REGISTRY",{repositories:0,projects:0,products:0,teams:0,note:"Unrelated non-Sandbox resources are intentionally not examined or modified."});
+  if(/-sandbox$/i.test(org)){const inventory=n.inventory(org),nativeProjects=n.orgProjects(org);check(inventory.length===2+docIds.length&&inventory.every(x=>[id,assistantId,...docIds].includes(String(x.id)))&&nativeProjects.owner===o.node_id&&nativeProjects.all.length===0&&n.listRest("orgs/"+org+"/teams").length===0,"Disposable Sandbox has extra native repositories, Projects or teams; do not delete automatically")}
+  pass("FRESH_REGISTRY",{repositories:0,projects:0,products:0,teams:0,documentRepositories:docIds.length,note:"Unrelated non-Sandbox resources are intentionally not examined or modified."});
  }
  for(const [k,b] of repos){const r=n.api("repos/"+org+"/"+b.name);n.verifyPrivateRepo(r,{organization:org,organizationId:orgId},b.name,b);check(r.node_id===b.nodeId&&b.key===k,"Registered repository drift")}
  for(const [k,p] of projects){

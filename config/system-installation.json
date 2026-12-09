@@ -12,7 +12,15 @@
     "createSampleData": false,
     "adoptExistingByName": false,
     "requirePrivate": true,
-    "requireOrganizationBasePermission": "none"
+    "requireOrganizationBasePermission": "none",
+    "optionalBusinessSetup": {
+      "enabled": true,
+      "default": false,
+      "phase": "after-core-and-before-app-activation",
+      "privateDocumentCenterDefault": true,
+      "publicHelpDefault": false,
+      "confirmation": "individual-owner-digest"
+    }
   },
   "updates": {
     "sourceRepository": "Zhivixa/All-in-One-Workspace",

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Configuration-only installer. No operational resource creation, no legacy sample deployment.
+// Install private system core, then optionally provision explicitly selected business resources through the owner CLI.
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {createInterface} from "node:readline/promises";
@@ -78,6 +78,7 @@ export function bundlePath(path){
  if(path==="config/workspace-modules.json"||path==="tools/workspace-runtime-settings.mjs"||path==="tools/workspace-assistant-distribution.mjs")return ["both","core/"+path];
  if(["tools/run-system-update-check.mjs","tools/run-system-update-automatic.mjs","tools/workspace-release-reader.mjs","tools/workspace-update-plan.mjs","tools/workspace-update-apply.mjs","tools/workflow-execution-guard.mjs","tools/run-workflow-execution-guard.mjs"].includes(path))return ["both","core/"+path];
  if(path==="starter/system/aio-system-update-check.yml")return ["both",".github/workflows/aio-system-update-check.yml"];
+ if(["tools/workspace-business-setup.mjs","tools/workspace-document-policy.mjs","tools/run-workspace-document-center.mjs","docs/business-first-setup.md"].includes(path))return ["config","core/"+path];
  if(path==="starter/system/aio-workspace-sync.yml")return ["config",".github/workflows/aio-workspace-sync.yml"];
  if(path==="starter/system/aio-workspace-request-preview.yml")return ["config",".github/workflows/aio-workspace-request-preview.yml"];
  if(path==="starter/system/aio-workspace-provisioning.yml")return ["config",".github/workflows/aio-workspace-provisioning.yml"];
@@ -97,11 +98,15 @@ function bundles(){
   if(dest[0]==="both")for(const k of ["config","assistant"])result[k].set(dest[1],s);
   else result[dest[0]].set(dest[1],s);
  }
- for(const p of ["core/config/system-installation.json","core/config/project-templates.json","core/config/workspace-template.json","core/config/product-template.json","core/tools/workspace-provisioning-plan.mjs"])check(result.config.has(p),"Missing required configuration: "+p);
+ for(const p of ["core/config/system-installation.json","core/config/project-templates.json","core/config/workspace-template.json","core/config/product-template.json","core/tools/workspace-provisioning-plan.mjs","core/tools/workspace-business-setup.mjs","core/tools/workspace-document-policy.mjs","core/tools/run-workspace-document-center.mjs"])check(result.config.has(p),"Missing required configuration: "+p);
  check(result.assistant.has("core/bootstrap-plugin/plugin.json")&&result.assistant.has("core/bootstrap-plugin/skills/repository-loader/SKILL.md")&&result.assistant.has("core/references/repository-manifest.json")&&result.assistant.has("core/references/skill-index.json")&&result.assistant.has("core/config/workspace-modules.json")&&result.config.has("core/tools/run-workspace-assistant-publish.mjs")&&result.assistant.has("core/plugin.json")&&result.config.has("core/tools/run-workspace-provisioning.mjs")&&result.config.has("core/tools/workspace-owner-pilot.mjs")&&result.config.has("core/tools/run-workspace-acceptance.mjs")&&result.config.has("core/docs/production-acceptance.md")&&result.config.has(".github/workflows/aio-workspace-sync.yml")&&result.config.has(".github/workflows/aio-workspace-request-preview.yml")&&result.config.has(".github/workflows/aio-workspace-provisioning.yml")&&result.config.has("core/tools/run-workspace-gateway-activation.mjs")&&result.config.has("core/tools/workspace-runtime-settings.mjs")&&result.config.has("core/tools/run-workspace-runtime-config.mjs")&&result.config.has("core/tools/workspace-request-intake.mjs")&&["config","assistant"].every(k=>result[k].has(".github/workflows/aio-system-update-check.yml")&&result[k].has("core/tools/run-system-update-automatic.mjs")),"Incomplete generation 2 package");
  return result;
 }
 async function ask(prompt){const r=createInterface({input:stdin,output:stdout});try{return (await r.question(prompt)).trim()}finally{r.close()}}
+async function withTools(files,callback){
+ const temp=mkdtempSync(join(tmpdir(),"aio-business-setup-"));
+ try{for(const [p,content] of files.config){if(!/^core\/tools\/[a-z0-9-]+\.mjs$/.test(p))continue;writeFileSync(join(temp,p.split("/").at(-1)),content,{mode:0o600})}return await callback(temp)}finally{rmSync(temp,{recursive:true,force:true})}
+}
 async function main(){
  check(Number(process.versions.node.split(".")[0])>=20,"Node 20+ required");
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Remove token/debug environment overrides");
@@ -132,8 +137,25 @@ async function main(){
  const security=(await ask("Security [S] Standard repository secrets (all plans) / [E] Enhanced environment secrets [S]: ")).toLowerCase()||"s";
  check(["s","e"].includes(security),"Choose S or E");
  check(security!=="e"||!["free"].includes(planName.toLowerCase()),"Enhanced private environment unsupported on Free; choose Standard");
- console.log("Core modules are included. Select optional capabilities; this does not grant GitHub permissions.");
- const modules=await askModules(ask,[],catalog);
+ const defs=JSON.parse(files.config.get("core/config/project-templates.json")),product=JSON.parse(files.config.get("core/config/product-template.json")),blueprint=JSON.parse(files.config.get("core/config/company-blueprint.json")),master=JSON.parse(files.config.get("core/config/workspace-template.json"));
+ const setup=await import("data:text/javascript;base64,"+Buffer.from(files.config.get("core/tools/workspace-business-setup.mjs")).toString("base64"));
+ const yes=async(p,defaultYes=false)=>{const a=(await ask(p+(defaultYes?" [Y/n]: ":" [y/N]: "))).toLowerCase();check(["","y","yes","n","no"].includes(a),"Choose yes or no");return a?["y","yes"].includes(a):defaultYes};
+ const requests=await yes("Set up products and business projects now?")?await setup.askBusinessSetup(ask,defs,product):[];
+ const createCenter=await yes("Create private company Document Center now?",true);
+ const initial=await withTools(files,async temp=>{
+  const planner=await import(pathToFileURL(join(temp,"workspace-provisioning-plan.mjs")).href);
+  const result=planner.previewInitialRequests(defs,product,blueprint,master,requests);
+  const repos=inventory(o.organization),names=result.flatMap(x=>x.projects.map(y=>y.repository));
+  if(createCenter)names.push("document-center");
+  check(new Set(names).size===names.length&&names.every(name=>!repos.some(r=>same(r.name,name))),"Initial repository name collision; stop before installation");
+  if(requests.length){const native=await import(pathToFileURL(join(temp,"workspace-native.mjs")).href);const existing=native.orgProjects(o.organization);check(result.every(x=>x.projects.every(p=>!existing.all.some(q=>same(q.title,p.title)))),"Initial Project title collision; stop before installation")}
+  return result;
+ });
+ console.log("Business setup preview (private only): "+json({productsAndProjects:initial,documentCenter:createCenter,publicHelp:"not created; explicit later publication required"}));
+ let modules=setup.suggestedModules(requests,defs,product,catalog);
+ console.log("Suggested optional Assistant capabilities: "+(modules.join(", ")||"none")+"; core management is included. This does not grant permissions.");
+ if(await yes("Customize Assistant capabilities (advanced)?"))modules=await askModules(ask,modules,catalog);
+ console.log("Capabilities can be changed later by the administrator without reinstalling.");
  const automation=await askRunner(ask,"Automation"),cicd=modules.includes("cicd-management")?await askRunner(ask,"CI/CD"):null;
  const runtime=runtimeSettings({securityMode:security==="e"?"enhanced":"standard",automation,cicd,modules},catalog);
  console.log("Runtime settings (no credentials): "+json(runtime));
@@ -181,6 +203,18 @@ async function main(){
  console.log("ASSISTANT BOOTSTRAP: "+o.organization+"/"+assistant.name+"; organization ID "+o.organizationId+"; repository ID "+assistant.id+". Use the reviewed core/bootstrap-plugin package and read-only audience. No plugin is automatically installed.");
  console.log("CONFIGURATION-ONLY INSTALL VERIFIED: two private system repositories, empty operational registry. Runtime "+(ready?"READY":"PENDING RUNNER")+". No Marketplace integration.");
  if(!ready)console.log("Activate Apps after runner verification. If CI/CD is enabled, its preference is saved; register a separate build runner when a software repository is available.");
+ if(createCenter||requests.length){
+  console.log("Starting the separately approved business setup. Each native write requires its own displayed digest. No public content or permissions are created.");
+  await withTools(files,async temp=>{
+   const execute=(script,args)=>{
+    const result=spawnSync(process.execPath,[join(temp,script),o.organization,o.organizationId,cfg.id,...args],{stdio:"inherit",windowsHide:true});
+    check(!result.error&&result.status===0,"Core installation preserved; business setup incomplete. Inspect recovery receipts; do not reinstall or replay blindly.");
+   };
+   if(createCenter)execute("run-workspace-document-center.mjs",["internal","--apply"]);
+   for(let i=0;i<requests.length;i++){const p=join(temp,"request-"+i+".json");writeFileSync(p,json(requests[i]),{mode:0o600});execute("run-workspace-provisioning.mjs",[p,...(/-sandbox$/i.test(o.organization)?[]:["--owner-pilot"]),"--apply"])}
+  });
+  console.log("INITIAL BUSINESS SETUP VERIFIED. Public help remains opt-in.");
+ }
  if(ready&&/-sandbox$/i.test(o.organization)&&/^y(es)?$/i.test(await ask("Set up the private synchronization App now? [y/N] "))){
   const temp=mkdtempSync(join(tmpdir(),"aio-workspace-app-"));
   try{

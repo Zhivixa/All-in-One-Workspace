@@ -48,7 +48,7 @@ async function main(){
  const guard=()=>{n.verifyOwner(org,orgId,actorId);n.ownerOnlyRepository(target,actorId);check(n.branchCommit(target,cfg).sha===head.sha&&n.branchCommit(assistant.full_name,assistant).sha===ah.sha,"System changed; stop");verifyPilotIsolation(vars(target),vars(assistant.full_name),new Set(n.treeMap(target,head.tree.sha).keys()));if(locked)check(n.api(lock).object.sha===head.sha,"Document lock changed")};
  guard();const l=n.api("repos/"+target+"/git/refs","POST",{ref:"refs/tags/"+ownerPilotLock,sha:head.sha});check(l.object.sha===head.sha&&l.ref==="refs/tags/"+ownerPilotLock,"Document lock not verified");locked=true;receipt("LOCK_ACQUIRED",{sha:head.sha});
  const create=(name,isPublic,wiki)=>{guard();absent(name);const r=n.api("orgs/"+org+"/repos","POST",{name,private:!isPublic,auto_init:true,has_issues:false,has_wiki:wiki,description:isPublic?"Public product help and documentation":"Internal company documentation"});const bound={id:String(r.id),nodeId:r.node_id,name};receipt("DOCUMENT_REPOSITORY_CREATED",bound);const live=verify(bound,isPublic);check(live.has_wiki===wiki,"Wiki setting mismatch");return {bound,live}};
- const write=(bound,isPublic,content,assets=new Map())=>{guard();const r=verify(bound,isPublic);const parent=n.branchCommit(r.full_name,r);const map=new Map(assets);map.set("README.md",content);return n.commitFiles(r.full_name,r,parent,map,"Publish reviewed document navigation",true)};
+ const write=(bound,isPublic,content,assets=new Map(),previous=null)=>{guard();const r=verify(bound,isPublic);const parent=n.branchCommit(r.full_name,r),tree=n.treeMap(r.full_name,parent.tree.sha);if(previous!==null)check(tree.get("README.md")===n.blobSha(previous),"Existing public index changed; reconcile before publishing");else check([...tree.keys()].every(p=>p==="README.md"),"New document repository changed; stop");const map=new Map(assets);map.set("README.md",content);return n.commitFiles(r.full_name,r,parent,map,"Publish reviewed document navigation",true)};
  if(action==="internal"){
   const {bound}=create(privateCenter,false,false);write(bound,false,internalReadme,new Map([["company/README.md","# Company knowledge\n"],["policies/README.md","# Policies\n"],["procedures/README.md","# Procedures\n"],["knowledge-base/README.md","# Knowledge base\n"],["catalog/README.md",internalCatalog]]));d.internal=bound;
  }else if(action==="prepare-public"){
@@ -57,7 +57,7 @@ async function main(){
   d.publicGuides[spec.productKey]={...bound,publicTitle:spec.publicTitle,status:"prepared"};
  }else{
   // The human confirmation covers the public Wiki content and edit restrictions. Only the approved URL/title is projected.
-  d.publicGuides[rest[0]]={...guide,status:"published"};write(d.publicHub,true,renderPublicHub(org,d.publicGuides));
+  const previous=renderPublicHub(org,d.publicGuides);d.publicGuides[rest[0]]={...guide,status:"published"};write(d.publicHub,true,renderPublicHub(org,d.publicGuides),new Map(),previous);
  }
  guard();const next={...registry,documentation:d};const commit=n.commitFiles(target,cfg,head,new Map([["registry/resources.json",pretty(next)]]),"Register verified document center resources");
  check(JSON.stringify(n.readBoundJson(target,"registry/resources.json",commit))===JSON.stringify(next),"Document registry readback mismatch");

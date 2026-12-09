@@ -69,3 +69,19 @@ export function planNewProduct(definitions,productTemplate,blueprint,master,regi
  }
  return {schemaVersion:1,mode:"PLAN_ONLY",canApply:false,product:{key:request.key,name:request.name.trim(),type:request.type,components:switches,projectKeys:projects.map(p=>p.project.key),repositoryKeys:[...new Set(projects.flatMap(p=>p.project.repositoryKeys))]},projects,repositories:[...p.values()],requiresLiveAuthorization:true};
 }
+
+// Pure preflight for the complete initial business selection, before any native writes.
+export function previewInitialRequests(definitions,productTemplate,blueprint,master,requests){
+ check(Array.isArray(requests)&&requests.length<=400,"Invalid initial business selection");
+ const registry={schemaVersion:2,repositories:{},projects:{},products:{},teams:{}},results=[];
+ for(const r of requests){
+  check(r?.kind==="product"||r?.kind==="project","Unsupported initial business request");
+  const plan=r.kind==="product"?planNewProduct(definitions,productTemplate,blueprint,master,registry,r.request):planProject(definitions,blueprint,master,registry,r.request);
+  const projects=plan.projects??[{project:plan.project,repository:plan.repository}];
+  check(projects.length>0,"Initial product must have a project");
+  for(const x of projects){check(x.repository.decision==="CREATE_PRIVATE","Initial setup cannot adopt or reuse a repository");registry.repositories[x.repository.key]=x.repository;registry.projects[x.project.key]=x.project}
+  if(plan.product)registry.products[plan.product.key]=plan.product;
+  results.push({product:plan.product?.name??null,projects:projects.map(x=>({title:x.project.title,repository:x.repository.name}))});
+ }
+ return results;
+}
