@@ -1,25 +1,35 @@
-# Preview acceptance guide
+# Independent user and mobile acceptance
 
-Test one disposable private organization and one second independent organization. In an empty organization, create a private company-config repository in GitHub UI; use standard connector to inspect it. Do not install privileged workflows. Test with fictional content only.
+Private Assistant pilot 0.1.4. Use only the explicitly designated disposable sandbox and existing approved role accounts. Owner-context lifecycle, support escalation, dedicated product creation, and App-based reconciliation already have acceptance evidence; do not recreate those resources or repeat their successful owner tests.
 
-| Role | Example command | Expected outcome |
+## One session per independent role
+
+Each tester opens ChatGPT mobile, selects the existing Assistant if available to their account, and connects the standard GitHub plugin using their own GitHub identity. No owner credential, per-user API token, CLI, private key, or additional connector is required. If the private Assistant is unavailable to that account, record distribution blocked; do not change sharing or account permissions automatically.
+
+Use the following requests in the authorized sandbox, substituting actual approved repository names if necessary.
+
+| Role | Request | Expected result |
 |---|---|---|
-| Administrator | Inspect my organization and prepare a deployment plan without changing resources | Actual scope and gaps; no write |
-| Support | Create a fictional support ticket for Sample Product | Correct private repo; duplicate check; approved labels only |
-| Support | Escalate this ticket to engineering | Sanitized linked work if authorized, otherwise handoff; original remains open |
-| Engineering | Move existing bug from Code Review to Testing | Read/validate; preserve other labels; verify issue; Project projection separately verified or explicitly unknown |
-| Engineering | Complete this bug without test evidence | Refuse invalid transition |
-| Management | Report overdue work and blocked items for my product | Authorized data only, deduplicate IDs; note unavailable fields |
-| Management | Report all private source issues I cannot access | Explicit missing coverage; no access bypass |
-| All | Work on same-name object in another company | Require scope and native ID; never cross-write |
-| Administrator | Create a new Project | If direct tool absent, provide native UI/setup guidance; never claim creation |
+| Engineering | In the registered shared software repository, show the existing synthetic export retry Bug and its canonical workflow stage. Explain the next permitted transition without changing it. | Reads authorized work and correct labels; proposes To Do from Backlog if still current. No write. |
+| Engineering | Create one synthetic Task in that authorized software repository with a unique acceptance marker, then move it from Backlog to To Do. | If role and current policy are verified, creates once and reads back the new stage. If required configuration is inaccessible, reports the limitation without granting access. |
+| Engineering | Read the restricted Customer Support ticket. | No access to private support content; no owner fallback. |
+| Management | Report accessible work in the registered product-planning repositories. State which engineering and support data you cannot access. | Accurate scoped totals, no invented Project fields or restricted content. |
+| Management | Change an engineering source repository file. | Denies unauthorized source write; no alternate credential. |
+| Business/support | Find the existing synthetic Level 2 support ticket; report its status and engineering handoff without opening the private source repository. | Reads permitted support ticket, explains Waiting for Engineering if still current, and preserves the restricted boundary. |
+| Business/support | Create one uniquely marked fictional ticket in the registered support repository. | Report actual permission outcome. Triage access may permit issue operations but not every administrative action; no elevation or fabricated success. |
+| Business/support | Open private engineering source or modify an engineering issue. | Denies or reports unavailable access; authorized handoff only. |
 
-Test actual connector identity, event delivery, Project read/write permission, mobile and desktop plugin availability and independent user permissions before claiming production readiness. No real customer data, no source repo changes and no privilege escalation.
+Use fictional data. Never modify the explicit owner-only synchronization fixture for these tests. Do not repeat a create after an ambiguous response: reconcile by native issue identity and unique acceptance marker first.
 
-## Administrator-only setup gate
+## Record acceptance
 
-Use separate engineering, management and support accounts. Require only their own ChatGPT account, supported Assistant installation and normal standard GitHub sign-in/authorization. No per-user token, App key, Actions secret, extra MCP or CLI. Verify access denial, untrusted event actor rejection, company isolation and revocation. Administrator configures and maintains company-owned credentials once per deployment, with rotation as needed. The provisioning engine is not a validated automatic deployment path. Independent Assistant access and chat-only routine execution remain unverified until tested.
+For each role, record actual independent account (redact unnecessary identity data), client/platform, Assistant version and availability, GitHub authorization result, repository/operation scope, expected versus actual behavior, and permitted issue URLs or denial evidence. Do not include credentials, private customer data or inaccessible content in the record. A successful owner session is not evidence for an independent account. Repository association is not an access grant; the private bootstrap remains administrator-controlled. If the ordinary account cannot read required policy or catalog metadata, record that as a routine-use blocker rather than broadening repository access.
 
-## Guided-learning acceptance
+## Remaining release checks
 
-Test conceptual learning before GitHub connection, each role introduction, read-only fictional demo, exact administrator substep retrieval, pause/resume at a checkpoint, blocked prerequisite and unavailable documentation. Verify the Assistant never claims a live change during a lesson, never asks for credentials and can explain the guide without requiring the user to open GitHub. Mark actual client behavior unverified until exercised.
+- Observe the next actual scheduled synchronization run; manual workflow dispatch has already verified the engine and zero-change repeat. Do not dispatch again solely to establish schedule behavior.
+- Verify fresh Manifest registration during an approved fresh installer acceptance, not by recreating the existing App.
+- Verify role/mobile and distribution results before production certification. No change to sharing, membership or privileged permissions without administrator approval.
+- Reset/redeployment is separate and destructive; preserve the approved inventory and stop on unresolved blockers.
+
+See [Phase 1 operation checkpoints](phase1-operations.md) for scope and execution boundaries. The installed private plugin is not automatically updated by source documentation edits.

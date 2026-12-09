@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # All-in-One Workspace — one-command Unix installer.
 set -euo pipefail
-engine_url='https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/3bcfd4546b69d84308e79a52a743bc57e69e77a8/installer/bootstrap.mjs'
+engine_url='https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/921164c00160ea0e634ebbc2030e856a7db2f63d/installer/configuration-bootstrap.mjs'
 for name in GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN GHE_TOKEN GH_DEBUG; do
   if [[ -n "${!name:-}" ]]; then echo "Remove $name from this session before installation." >&2; exit 1; fi
 done
@@ -15,7 +15,9 @@ tool_ok() {
 install_tool() {
   local name="$1" package="$2" major="$3" minor="$4" answer
   if tool_ok "$name" "$major" "$minor"; then echo "[OK] $name"; return; fi
-  read -r -p "$name is missing or too old. Install/update via the local package manager? [y/N] " answer
+  echo "$name is missing or too old. The installer needs this prerequisite to continue."
+  echo "  Y = Install/update via the local package manager. N = Stop without continuing installation."
+  read -r -p "  Your choice (Y/N; Enter = No, default): " answer
   case "$answer" in y|Y|yes|YES) ;; *) echo 'Prerequisite installation declined.' >&2; exit 1;; esac
   if command -v brew >/dev/null 2>&1; then
     if brew list --versions "$package" >/dev/null 2>&1; then brew upgrade "$package"; else brew install "$package"; fi

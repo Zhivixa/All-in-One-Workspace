@@ -1,0 +1,21 @@
+# Repository-driven Assistant — protocol 1
+
+Zhivixa publishes reviewed signed exact-successor releases. Each independent organization pulls managed assets into its two private system repositories with its own update policy and trusted publisher public key. Automatic-compatible, approval-required and manual modes are independent per organization. Catalog, loader protocol and bootstrap-package changes always require owner review. New optional modules default disabled. Core module identities remain stable in protocol 1. Managed core files can be added or updated, not deleted by the compatible updater. Customer custom/ and registry/catalog data are preserved. No customer data or credentials sent upstream.
+
+## User bootstrap
+Install the small reviewed package once using a supported ChatGPT plugin installation/update path. Source: plugins/aio-workspace-loader; installed copy: aio-workspace-ai-assistant/core/bootstrap-plugin/. Install only one user-facing package. The Installer does not install it into ChatGPT. Bind the administrator-provided organization login, numeric organization ID and Assistant repository ID. For each request, read the current private local default-branch commit and manifest, receipt, catalog, index, local policy and selected Markdown skills at that immutable SHA. Use the user's authorized standard GitHub connector; no direct publisher/Marketplace access or extra token. This is request-time contextual guidance, not rewriting installed plugin files, registering native tools/skills or background synchronization.
+
+## Administrator control
+Share only the Assistant repository read-only with authorized users; keep the config repository owner-only. Never store secrets or operational/customer data in user-readable files. Owners and trusted update workflows are the only writers. Verify actual collaborator/team permissions; additional writers or unverifiable audience deny publication. No automatic grants. If a native operation needs protected registry access, use the authorized existing route or stop.
+
+The runtime config command pauses the consumer policy, applies settings and verifies runner variables, then publishes the selected modules after matching system versions. Partial failure is not success; inspect both heads, policy and readiness. No cross-repository atomic transaction. To preview/reconcile publication from config checkout:
+```sh
+node core/tools/run-workspace-assistant-publish.mjs ORGANIZATION ORG_ID CONFIG_ID
+```
+Append --apply for interactive approval. Optional one flag before --apply: --review-first, --follow-approved, --pause, --custom-skill SKILL_ID, --remove-custom-skill SKILL_ID. For customization, first review and commit custom/skills/SKILL_ID/SKILL.md in the Assistant repository, then explicitly map it. Review changes to mapped files on the trusted default branch. Custom guidance refines conventions only; it cannot override the bootstrap, host or native permission/approval boundary. The policy is custom/assistant-policy.json; do not edit managed core. No custom executable tools or modules are created by an overlay.
+
+## End-user choice
+Follow-approved selects the current organization revision. Review-first asks for acceptance of the version and local commit before work. Users can request review or decline optional use in conversation; durable personal settings across chats/devices are not guaranteed. Old versions may be compared read-only, never executed as a security bypass. Refetch and verify native authorization before mutation; if exact reads are unavailable, stop and provide a supported fallback.
+
+## Acceptance boundary
+Source candidate. The current updater still limits native automatic apply and coordinated update/rollback to approved disposable Sandbox organizations. No stable signed release/trust key was published. Cross-repository updates are not atomic; owner publication and registry-bound writes require matching versions. The bootstrap is AI-interpreted guidance, not an independently enforced client-side executable validator. Pure validation tests and owner publication validate the source contract. Actual package deployment, ordinary-reader access, exact mobile/desktop/web behavior and live signed multi-organization chain remain unverified. No Marketplace or additional VM.

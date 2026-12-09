@@ -1,25 +1,15 @@
-# All-in-One Workspace Installer
+# Configuration-only installer — 0.3.0 release candidate
 
-Start with the single command in the [Administrator Installation Guide](../docs/administrator-installation.md#automated-installation-recommended). ChatGPT is not required. Windows uses PowerShell 5.1+ with winget or official checksum-verified MSI fallback; Bash uses a supported local package manager. Both use the same Node.js 20+ engine and GitHub CLI.
+Follow [Quick start](../docs/quick-start.md) and [runtime configuration](../docs/runtime-configuration.md). Run the reviewed immutable install.ps1 (Windows) or install.sh (Linux/macOS) without arguments. The launcher prompts for the owner/organization, Standard or Enhanced, optional modules, independent Automation and (if enabled) CI/CD runner. Approve exactly two private system repositories; base repository permission must already be None.
 
-| File | Purpose |
-| --- | --- |
-| [install.ps1](install.ps1) | Windows launcher |
-| [install.sh](install.sh) | Unix launcher |
-| [bootstrap.mjs](bootstrap.mjs) | Shared bootstrap and sample deployment engine |
-| [test-bootstrap.mjs](test-bootstrap.mjs) | 17 bootstrap policy checks |
-| [test-deployment.mjs](test-deployment.mjs) | 12 deployment policy checks |
+**No VM yet?** Select Standard and GitHub-hosted, skip optional App activation, and use the local owner CLI for initial business provisioning. No paid plan feature is required for the Standard design. Existing legacy/system repositories stop installation; no automatic adoption, reset or migration. The legacy bootstrap is retained only for historical pilot support.
 
-## Preview scope
+Preview with -Organization/-OrganizationId or --organization/--organization-id. Add -Apply/--apply only with interactive confirmation. No sample data, role grants or automatic ChatGPT plugin installation. Self-hosted runner registration and VM setup are separate, optional steps. See [release readiness](../docs/installer-release-candidate.md) for actual test evidence and limitations.
 
-The interactive installer requests GitHub CLI authorization for repo, workflow, organization administration and Projects. It uses the administrator's local session, never copies its token to Actions or ChatGPT, verifies the organization ID, blocks the publisher organization, and asks for confirmation. If an existing bootstrap is found, confirm its native ID. The pinned sample company definition proposes 10 repositories (including company-config), four teams and eight Projects. Names are isolated with the aio-poc- prefix except company-config. The installer creates private repositories and Projects, installs role assets, issue forms, checklists and canonical labels, creates role teams, configures repository grants, creates Project fields/status options, links repositories, creates named view layouts, and installs a manual read-only work-item audit Action in each sample repository. The original validation and privileged provisioning workflow starters are installed in company-config; no privileged credentials are enabled. The private config/deployment/installation-state.json stores incremental receipts. Use the same reviewed source version and explicit repository ID to resume. Unbound collisions, identity changes and unexpected files stop the installer. After partial creation without a saved receipt, reconcile the actual ID manually before retrying; do not delete or adopt automatically.
+For the immutable launcher revision use the candidate PR head / reviewed commit shown in the release handoff; never run a mutable branch download as a production installer.
 
-The installer can set organization base permission to none only when unrelated repositories are absent. It does not invite members or grant organization ownership. Project-specific access, native view filters/grouping, organization-wide issue types, workflow enforcement and cross-repository privileged Actions remain pending. The local CLI authorization is not a new capability of the standard ChatGPT connector. No admin token or App key is placed in workflows. No reset, deletion or production certification. Test actual runner results and role access before operational use.
+Repository-driven distribution: see [protocol 1](../docs/repository-driven-assistant.md). Local approved Assistant policy and dynamic catalog are separate from native permissions. No Marketplace or automatic installed-package rewrite; package distribution and live mobile acceptance remain pending.
 
-## Advanced usage
+## Answering installer questions
 
-No options starts the interactive sample deployment. For explicit bootstrap-only plan/apply, provide the organization and native ID, optionally source commit, prefix, resume repository ID, apply and validation. Add -Deploy (PowerShell) or --deploy (Bash) with apply for the sample deployment. Never run simultaneous installers.
-
-Run local tests from this directory: `node test-bootstrap.mjs` and `node test-deployment.mjs`. The 17 bootstrap checks previously passed in the authoring runtime using a stand-in hash; the 12 new deployment policy cases passed in the authoring JavaScript runtime. This does not verify PowerShell/MSI, Node.js runtime behavior, actual REST/GraphQL mutations or the new Actions. Keep the preview status until independently verified.
-
-References: [GitHub Projects API](https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/using-the-api-to-manage-projects), [GitHub GraphQL Projects schema](https://docs.github.com/en/graphql/reference/projects), [Repository provisioning](../docs/repository-provisioning.md).
+Every optional question states the effect of each choice and the exact result of pressing Enter without typing. Y means Yes, N means No; H means GitHub-hosted and S means Self-hosted for runner questions. Required names, numbered selections and exact approval phrases have no default. Enter alone does not approve a write. The default private Document Center is Yes; business setup, optional customization, runner verification and optional App setup default to No. The initial runner default is GitHub-hosted. Self-hosted registration can be finished later without reinstalling. Existing installations are not modified by downloading a new launcher.

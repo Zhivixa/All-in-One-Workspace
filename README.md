@@ -1,33 +1,22 @@
-# All-in-One Workspace
+# All-in-One Workspace — 0.3.0 release candidate
 
-### One connected workspace, powered by GitHub and assisted by AI
+One modular, organization-owned AI Assistant for business, product/project management, software and hardware engineering, manufacturing, quality, IT and infrastructure. GitHub remains the source of truth; native access and actual tools govern execution.
 
-**One place for your work. One assistant to help you get things done.**
-
-![Company management overview — GitHub foundation, management layer and ChatGPT Assistant](docs/assets/company-overview.svg)
-
-## Why All-in-One Workspace?
-
-Instead of learning and connecting a different application for every team, bring suitable company work into one connected foundation.
-
-- **Keep information together:** source code, engineering documents, tasks, tickets and product records in their appropriate GitHub homes.
-- **Manage work consistently:** use shared company definitions for products, Projects, workflows, forms, views and reports.
-- **Work naturally:** ask ChatGPT to teach you, guide your work and report authorized results through All-in-One Workspace Assistant.
-
-The goal is a simpler experience for staff, technicians, engineers, managers and administrators — each working within their own access. No custom MCP, separate application server or per-user API token for supported routine work.
-
-## Explore
-
-| Start here | Discover |
+| Start here | Purpose |
 | --- | --- |
-| 🧩 [Fundamentals](docs/fundamentals.md) | Understand products, Projects, repositories, workflows and views. |
-| ⚙️ [Administrator guideline](docs/administrator-installation.md) | Install independently with PowerShell or Bash, or follow the manual guide. |
-| 💬 [User guideline](docs/user-guideline.md) | Learn the system and start working through ChatGPT. |
+| [Quick start](docs/quick-start.md) | Hosted/manual setup without a dedicated VM |
+| [Installer](installer/README.md) | Two private system repositories, optional modules and runner settings |
+| [Modular Assistant](docs/modular-assistant.md) | 16 modules, 40 skills and language-aware engineering guidance |
+| [Generation 2 operations](docs/generation-2-operations.md) | Native owner CLI, Apps, task projection and updates |
+| [Release readiness](docs/installer-release-candidate.md) | Verified results and deferred live acceptance |
 
-Already using the Assistant? Ask: **“Show me how this system works for my role. Guide me one step at a time.”**
+Source candidate: Template 0.3.0 / Assistant 0.3.0. Standard security is the Free-compatible design; Enhanced is optional on supported paid plans. Privileged write automation remains Sandbox-only; a bounded explicit local owner pilot is available for verified non-publisher organizations. Neither is production certified. No dedicated VM is required for core installation; self-hosted execution may be configured later. No operational data is created at install. No automatic plugin distribution, signed stable update or production migration is claimed. GitHub-hosted usage remains subject to GitHub quotas.
 
----
+Published baseline on main: Template 0.2.0 / Assistant 0.1.3 preview; unchanged. Public visibility is not a reuse license; license selection remains pending.
 
-*Public source preview: Template 0.2.0 / Assistant 0.1.3. Live provisioning, native Projects automation and separate-account/device testing are not certified. This framework is not a complete ERP replacement. Public visibility is not a reuse license; license selection is pending.*
+Repository-driven distribution: see [protocol 1](docs/repository-driven-assistant.md). Local approved Assistant policy and dynamic catalog are separate from native permissions. No Marketplace or automatic installed-package rewrite; package distribution and live mobile acceptance remain pending.
 
-[Installation and updates](docs/installation-and-updates.md) · [Technical reference](docs/technical-reference.md) · [Assistant source](plugins/aio-workspace-assistant/)
+[Production acceptance handoff](docs/production-acceptance.md): one focused live owner/reader sequence and read-only verification, no repeated successful source tests or unnecessary VM dependency.
+
+## Business-first installation and documentation
+[Business-first setup and hybrid Document Center](docs/business-first-setup.md): optional product/project onboarding, automatic private repository naming, viewer-scoped document discovery and explicit owner-approved public Wiki help. Public source repositories are never created from private product content. Live acceptance pending.

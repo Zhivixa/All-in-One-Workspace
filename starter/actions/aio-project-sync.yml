@@ -1,0 +1,55 @@
+name: AIO Project Synchronization
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: aio-project-synchronization
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: vars.AIO_PROJECT_SYNC_ENABLED == 'true' && github.event.repository.private == true && github.ref_name == github.event.repository.default_branch && endsWith(github.repository_owner, '-Sandbox') && github.event.repository.name == 'company-config'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check execution validity
+        id: guard
+        env:
+          AIO_GUARD_TOKEN: ${{ github.token }}
+        run: node tools/run-workflow-execution-guard.mjs sync
+      - name: Validate explicit repository scope
+        if: steps.guard.outputs.allowed == 'true'
+        env:
+          AIO_SYNC_REPOSITORIES: ${{ vars.AIO_SYNC_REPOSITORIES }}
+        run: |
+          node --input-type=module -e 'const a=(process.env.AIO_SYNC_REPOSITORIES??"").split(",").map(x=>x.trim());if(!a.includes("company-config")||a.length<2||a.length>21||new Set(a).size!==a.length||a.some(x=>x!=="company-config"&&!/^aio-poc-[a-z0-9-]+$/.test(x)))throw Error("Explicit sandbox repository list required")'
+      - name: Verify explicit administrator activation
+        if: steps.guard.outputs.allowed == 'true'
+        run: |
+          node --input-type=module -e 'import fs from "node:fs";const c=JSON.parse(fs.readFileSync("config/deployment/project-sync.json","utf8"));if(c.enabled!==true||typeof c.apply!=="boolean"||c.organization+"/company-config"!==process.env.GITHUB_REPOSITORY||!Array.isArray(c.grants)||!c.grants.length)throw Error("Administrator activation missing")'
+      - name: Create restricted installation token
+        if: steps.guard.outputs.allowed == 'true'
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        with:
+          client-id: ${{ vars.AIO_SYNC_APP_CLIENT_ID }}
+          private-key: ${{ secrets.AIO_SYNC_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ vars.AIO_SYNC_REPOSITORIES }}
+          permission-contents: read
+          permission-issues: read
+          permission-organization-projects: write
+      - name: Reconcile explicitly granted issues
+        if: steps.guard.outputs.allowed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          AIO_GUARD_TOKEN: ${{ github.token }}
+          AIO_EXECUTION_DEADLINE: ${{ steps.guard.outputs.deadline }}
+          AIO_SYNC_ENABLED: ${{ vars.AIO_PROJECT_SYNC_ENABLED }}
+        run: node tools/run-automatic-project-sync.mjs

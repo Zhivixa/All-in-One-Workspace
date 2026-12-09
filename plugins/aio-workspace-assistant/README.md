@@ -1,11 +1,12 @@
-# All-in-One Workspace Assistant — 0.1.3 preview
+# All-in-One Workspace Assistant — organization-owned candidate
 
-Skills-only companion to All-in-One Workspace Template 0.2.0. Select this Assistant and the standard GitHub plugin in ChatGPT. No custom MCP, hosted server, database, OpenAI API or per-user API token.
+The installer copies this package to the customer's private aio-workspace-ai-assistant/core/. Runtime configuration is read from the customer's aio-workspace-config. This candidate plans products and projects without asking administrators to choose repositories. Native generic provisioning and automatic plugin/device distribution are not certified. Marketplace integration is deferred. Use the standard GitHub connector with the user's own account. Read references/operating-contract.md before operation.
 
-Start with: “Inspect my GitHub organization and prepare a deployment plan without making changes.” Use the [acceptance guide](references/acceptance-guide.md) for engineering, management and support tests. Native project provisioning and privileged write Actions have not been validated. This is not a complete organization installer.
+## Modular skills (0.3.0 candidate)
+Read the bound `aio-workspace-ai-assistant/core/config/workspace-modules.json` and `custom/assistant-policy.json` at the approved snapshot before routing. Core management is always available; optional Software Engineering, Architecture, Code Review, CI/CD, Release, Customer Support, Hardware Engineering, Manufacturing, Quality, Infrastructure and IT modules are owner-configurable. One Assistant, separate authorization and runners. No new credentials or external execution tools are supplied; verify actual connector/native support. Marketplace/device distribution is deferred.
 
-Administrator-only setup: company owners configure and maintain any required protected Actions credentials. Ordinary users need only their own ChatGPT account, the supplied Assistant, normal standard GitHub sign-in and appropriate company permissions. No extra token. Full chat-only routine operation and independent-account distribution remain acceptance gates.
+The [skill index](references/skill-index.json) maps all 16 modules to primary and shared skills. Skills are not executable plugins or permission grants. A single Assistant package is retained; organization settings select optional domains. See the installed quick-start guide for hosted/manual onboarding without a VM.
 
-## Learn through the Assistant
+Software engineering includes seven specialist skills and conditional [language/framework profiles](references/software-profiles/index.md) for .NET, Python, JavaScript/TypeScript, Node.js, React/Next.js and other stacks. Profiles never mandate a language or install a toolchain.
 
-Ask “Explain this system for my role, one topic at a time” or “Guide me through the next administrator setup step.” The [guided tour](skills/guided-tour/SKILL.md) uses the [learning guide](references/learning-guide.md) and canonical public documentation. Learning and demonstrations do not modify company data.
+The user-facing package is `plugins/aio-workspace-loader` (organization copy `core/bootstrap-plugin/`), not this full skill source. Only one plugin is installed. Request-time guidance is not native skill hot-loading; no Marketplace access is required.

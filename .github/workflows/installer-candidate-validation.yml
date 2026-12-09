@@ -1,0 +1,141 @@
+name: Installer candidate validation
+on:
+  push:
+    branches: [installer-finalization]
+    paths:
+      - 'installer/**'
+      - 'config/**'
+      - 'examples/**'
+      - 'starter/**'
+      - 'tools/**'
+      - 'plugins/aio-workspace-assistant/**'
+      - 'plugins/aio-workspace-loader/**'
+      - 'release.json'
+      - '.github/workflows/installer-candidate-validation.yml'
+  workflow_dispatch:
+concurrency:
+  group: installer-validation-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  installer:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: Checkout candidate
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2 (Node.js 24)
+        with:
+          persist-credentials: false
+      - name: Check Node version and syntax
+        run: node --check installer/bootstrap.mjs
+      - name: Configuration-only bootstrap policy
+        run: node installer/test-configuration-bootstrap.mjs
+      - name: Automatic allocation and update planning
+        run: node tools/test-workspace-configuration.mjs
+      - name: Business onboarding and document boundaries
+        run: |
+          node tools/test-workspace-business-setup.mjs
+          node --check tools/run-workspace-document-center.mjs
+          node --check tools/run-workspace-document-index.mjs
+      - name: Runtime settings and runner selection
+        run: |
+          node tools/test-workspace-runtime-settings.mjs
+          node tools/test-workspace-assistant-modules.mjs
+          node tools/test-workspace-assistant-distribution.mjs
+          node --check tools/run-workspace-assistant-publish.mjs
+          node --check tools/run-workspace-runtime-config.mjs
+          node --check installer/configuration-bootstrap.mjs
+      - name: Privileged gateway security contract
+        run: |
+          node tools/test-workspace-gateway-policy.mjs
+          node --check tools/workspace-gateway-event.mjs
+          node --check tools/run-workspace-gateway.mjs
+          node --check tools/run-workspace-gateway-activation.mjs
+      - name: Trusted AI request intake and immutable preview
+        run: |
+          node tools/test-workspace-request-intake.mjs
+          node --check tools/run-workspace-request-preview.mjs
+      - name: Generation 2 native executor contract
+        run: node tools/test-workspace-provisioning-executor.mjs
+      - name: Explicit owner pilot and acceptance contract
+        run: |
+          node tools/test-workspace-owner-pilot.mjs
+          node --check tools/run-workspace-acceptance.mjs
+      - name: Generation 2 canonical routing
+        run: node tools/test-workspace-sync-policy.mjs
+      - name: Signed managed update tests
+        run: node tools/test-workspace-update-apply.mjs
+      - name: Generation 2 native adapter import
+        run: node --input-type=module -e "await import('./tools/workspace-native.mjs'); await import('./tools/workspace-app-scope.mjs');"
+      - name: Generation 2 runtime syntax
+        run: |
+          node --check tools/run-workspace-provisioning.mjs
+          node --check tools/run-workspace-app-activation.mjs
+          node --check tools/run-workspace-sync.mjs
+          node --check tools/run-workspace-sync-scope.mjs
+          node --check tools/run-system-update-automatic.mjs
+          node --check tools/run-workspace-update-apply.mjs
+          node --check tools/sign-workspace-release.mjs
+      - name: Update checker syntax
+        run: node --check tools/run-system-update-check.mjs
+      - name: Bootstrap policy tests
+        run: node installer/test-bootstrap.mjs
+      - name: Deployment policy and source tests
+        run: node installer/test-deployment.mjs
+      - name: Universal product lifecycle planning tests
+        run: node tools/test-product-planner.mjs
+      - name: Phase 1 binding, migration and reporting tests
+        run: node tools/test-phase1-planning.mjs
+      - name: Canonical rules and Project reconciliation tests
+        run: node tools/test-canonical-automation.mjs
+      - name: Canonical company planning regression
+        run: node tools/test-planner.mjs
+      - name: Additive label migration regression
+        run: node tools/test-additive-label-migration.mjs
+      - name: Canonical audit upgrade regression
+        run: node tools/test-audit-upgrade.mjs
+      - name: Audit upgrade CLI syntax
+        run: node --check tools/run-audit-upgrade.mjs
+      - name: Label migration CLI syntax
+        run: node --check tools/run-label-migration.mjs
+      - name: Manifest installer regression
+        run: node tools/test-github-app-manifest.mjs
+      - name: Activation helper syntax
+        run: node --check tools/activate-sandbox-project-sync.mjs
+      - name: Guard live GitHub metadata smoke check
+        env:
+          AIO_GUARD_TOKEN: ${{ github.token }}
+        run: node tools/test-live-workflow-execution-guard.mjs
+      - name: Workflow execution guard regression
+        run: node tools/test-workflow-execution-guard.mjs
+      - name: Automatic Project sync regression
+        run: node tools/test-automatic-project-sync.mjs
+      - name: Automatic Project sync runner syntax
+        run: node --check tools/run-automatic-project-sync.mjs
+      - name: Project GraphQL CLI syntax
+        run: node --check tools/run-project-projection.mjs
+      - name: Product provisioning regression
+        run: node tools/test-product-provisioning.mjs
+      - name: Live product CLI syntax
+        run: node --check tools/run-product-provisioning.mjs
+      - name: Product CLI example (offline only)
+        run: node tools/plan-product.mjs examples/company.example.json examples/product-request.example.json
+      - name: Bash launcher syntax
+        if: runner.os != 'Windows'
+        shell: bash
+        run: bash -n installer/install.sh
+      - name: Windows PowerShell launcher syntax
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $tokens = $null
+          $errors = $null
+          $null = [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD 'installer/install.ps1'), [ref]$tokens, [ref]$errors)
+          if ($errors.Count -gt 0) { $errors | Out-String | Write-Error; exit 1 }

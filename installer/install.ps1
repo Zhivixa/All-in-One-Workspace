@@ -3,15 +3,10 @@
 param(
     [string]$Organization,
     [string]$OrganizationId,
-    [string]$SourceCommit,
-    [string]$Prefix = 'aio-poc-',
-    [string]$ResumeRepositoryId,
-    [switch]$Apply,
-    [switch]$RunValidation,
-    [switch]$Deploy
+    [switch]$Apply
 )
 $ErrorActionPreference = 'Stop'
-$engineUrl = 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/3bcfd4546b69d84308e79a52a743bc57e69e77a8/installer/bootstrap.mjs'
+$engineUrl = 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/921164c00160ea0e634ebbc2030e856a7db2f63d/installer/configuration-bootstrap.mjs'
 if ($PSVersionTable.PSVersion.Major -lt 5 -or $env:OS -ne 'Windows_NT') { throw 'Use Windows PowerShell 5.1+ on Windows, or the Bash installer on Unix.' }
 foreach ($name in @('GH_TOKEN','GITHUB_TOKEN','GH_ENTERPRISE_TOKEN','GHE_TOKEN','GH_DEBUG')) {
     if ([Environment]::GetEnvironmentVariable($name)) { throw "Remove $name from this session before installation." }
@@ -100,7 +95,9 @@ function Install-OfficialMsi([string]$Name) {
 }
 function Ensure-Tool([string]$Name,[string]$Package,[int]$Major,[int]$Minor = 0) {
     if (Test-Tool $Name $Major $Minor) { Write-Host "[OK] $Name"; return }
-    if ((Read-Host "$Name is missing or too old. Install/update from official sources? [y/N]") -notmatch '^(y|yes)$') { throw 'Prerequisite installation declined.' }
+    Write-Host "$Name is missing or too old. The installer needs this prerequisite to continue."
+    Write-Host "  Y = Install/update from official sources. N = Stop without continuing installation."
+    if ((Read-Host "  Your choice (Y/N; Enter = No, default)") -notmatch '^(y|yes)$') { throw 'Prerequisite installation declined.' }
     if (Get-Command winget -CommandType Application -ErrorAction SilentlyContinue) {
         $verb = if (Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue) { 'upgrade' } else { 'install' }
         & winget $verb --id $Package --exact --source winget --accept-package-agreements --accept-source-agreements
@@ -128,14 +125,10 @@ try {
     $engine = Join-Path $work 'bootstrap.mjs'
     Invoke-WebRequest -UseBasicParsing -Uri $engineUrl -OutFile $engine -ErrorAction Stop
     $arguments = @($engine)
-    if ($Organization -or $OrganizationId -or $Apply -or $RunValidation -or $Deploy -or $SourceCommit -or $ResumeRepositoryId -or $Prefix -ne 'aio-poc-') {
-        if (-not $Organization -or -not $OrganizationId) { throw 'Advanced mode requires Organization and OrganizationId; omit all options for interactive mode.' }
-        $arguments += @('--organization',$Organization,'--organization-id',$OrganizationId,'--prefix',$Prefix)
-        if ($SourceCommit) { $arguments += @('--source-commit',$SourceCommit) }
-        if ($ResumeRepositoryId) { $arguments += @('--resume-repository-id',$ResumeRepositoryId) }
+    if ($Organization -or $OrganizationId -or $Apply) {
+        if (-not $Organization -or -not $OrganizationId) { throw 'Advanced mode requires Organization and OrganizationId.' }
+        $arguments += @('--organization',$Organization,'--organization-id',$OrganizationId)
         if ($Apply) { $arguments += '--apply' }
-        if ($RunValidation) { $arguments += '--run-validation' }
-        if ($Deploy) { $arguments += '--deploy' }
     }
     & node @arguments
     if ($LASTEXITCODE -ne 0) { throw "Installer stopped (exit $LASTEXITCODE). Review the reported reason before retrying." }

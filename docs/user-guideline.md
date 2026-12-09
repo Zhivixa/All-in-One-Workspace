@@ -1,6 +1,6 @@
 # User Guideline
 
-**Start with a conversation, not a new application to learn.**
+**Start with a conversation, not a new application to learn.** Generation 2 candidate uses a single modular Assistant. The administrator enables optional domains; your actual GitHub access still governs operations. See [Quick start](quick-start.md) and [modular Assistant](modular-assistant.md).
 
 All-in-One Workspace Assistant helps you understand and work with company GitHub records in natural language. It adapts explanations to your responsibilities, but actual GitHub permissions determine what you can see and change.
 
@@ -45,6 +45,8 @@ Identify the company and relevant product or record. The Assistant should resolv
 
 Use your own identity. Never share credentials or try to bypass restricted records through reports or automation. A Project view does not grant private repository access. Report missing permissions to your administrator.
 
-**Preview:** independent account/device access, privileged Actions and native Projects automation remain acceptance gates. A guided demonstration is not live deployment.
+**Candidate:** independent account/device access, privileged Actions and native Projects automation remain acceptance gates. If the Assistant cannot be installed through an approved path, use the installed operating contract and authorized standard connector; do not treat repository source as a working plugin. A guided demonstration is not live deployment.
 
 [Fundamentals](fundamentals.md) · [Administrator guideline](administrator-installation.md)
+
+Repository-driven distribution: see [protocol 1](repository-driven-assistant.md). Local approved Assistant policy and dynamic catalog are separate from native permissions. No Marketplace or automatic installed-package rewrite; package distribution and live mobile acceptance remain pending.

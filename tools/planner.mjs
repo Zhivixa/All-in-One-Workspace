@@ -1,3 +1,5 @@
+import {labelsFor} from "./canonical-policy.mjs";
+
 function assert(ok,msg){if(!ok)throw new Error(msg)}
 
 function slug(s){return String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}
@@ -18,16 +20,6 @@ function validate(master,blueprint,company){
  for(const p of projects.values()){assert(pp.has(p.profile),"Unknown project profile: "+p.profile);assert(!p.visibility||p.visibility==="private","Only private projects supported");assert(Array.isArray(p.repositoryKeys)&&new Set(p.repositoryKeys).size===p.repositoryKeys.length,"Invalid project associations");const profile=pp.get(p.profile);for(const k of p.repositoryKeys){assert(repos.has(k),"Unknown project repository: "+k);const role=rr.get(repos.get(k).role);assert(profile.kind==="reporting"? !["customer-support","company-config"].includes(role.key):role.workflows.includes(profile.workflow),"Repository workflow/privacy mismatch: "+p.key+" / "+k)}}
  for(const p of products.values()){assert(typeof p.name==="string"&&p.name.trim(),"Missing product name");for(const [keys,m] of [[p.repositoryKeys,repos],[p.projectKeys,projects]]){assert(Array.isArray(keys)&&new Set(keys).size===keys.length,"Invalid product associations");for(const k of keys)assert(m.has(k),"Unknown product association: "+k)}assert(p.repositoryKeys.every(k=>!["customer-support","company-config"].includes(repos.get(k).role)),"Restricted product source")}
  return {repos,projects,rr,pp};
-}
-
-function labelsFor(master,company,role,repoKey,policy){
- const out=new Map();const add=(name,color,description)=>out.set(name,{name,color,description});
- for(const key of role.workflows){const w=master.workflows.find(x=>x.key===key);add("workflow:"+key,"5319E7","Workflow: "+w.name);for(const s of w.stages)add("stage:"+slug(s),"1D76DB","Canonical stage: "+s)}
- if(role.workflows.length){for(const t of master.types){if(!policy.roleAllowedTypes[role.key].includes(t.name))continue;add("type:"+slug(t.name),"0E8A16","Logical work type: "+t.name)}
- for(const p of company.products)if(role.key==="customer-support"||p.repositoryKeys.includes(repoKey))add("product:"+p.key,"BFD4F2","Product: "+p.name);
- const keys=role.key==="customer-support"?["communication-channel","support-level"]:["software","hardware","manufacturing","product-planning"].includes(role.key)?["severity"]:[];
- for(const f of master.fields.filter(x=>keys.includes(x.key)))for(const o of f.options)add(f.key+":"+slug(o),"FBCA04",f.name+": "+o)}
- return [...out.values()].sort((a,b)=>a.name.localeCompare(b.name));
 }
 
 function validatePolicy(master,blueprint,policy){
