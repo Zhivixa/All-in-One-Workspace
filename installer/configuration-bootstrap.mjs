@@ -9,7 +9,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,dirname} from "node:path";
 const SOURCE="Zhivixa/All-in-One-Workspace",SOURCE_ID="1487068031";
-const PIN="79bf00d32584f3b42f7ebfa3f78d2bf689645c16";
+const PIN="803ab01e37bcda6ca177b40c6d12a888c103ddff";
 const NAMES={config:"aio-workspace-config",assistant:"aio-workspace-ai-assistant"};
 const check=(v,m)=>{if(!v)throw Error(m)};
 const id=x=>/^[1-9][0-9]*$/.test(String(x??""));
@@ -174,7 +174,7 @@ async function main(){
   const f=files[k];f.set("installed-version.json",json({schemaVersion:2,version:policy.version,sourceCommit:PIN,repositoryKind:k,organizationId:o.organizationId,repositoryId:receipts[k].id,distribution:"candidate"}));
   f.set("update-policy.json",json(policy.updates));
   f.set("custom/README.md","# Organization-owned customizations\nPreserved by future managed updates.\n");
-  f.set("README.md","# "+receipts[k].name+"\nPrivate All-in-One Workspace system repository. Managed files are under core/. Do not store credentials here.\n");
+  f.set("README.md","# "+receipts[k].name+"\nPrivate All-in-One Workspace system repository. Managed files are under core/. Do not store credentials here.\n"+(k==="assistant"?"\n[Install your AI Assistant in ChatGPT](core/bootstrap-plugin/README.md) — use Plugin Creator and your authorized GitHub connection; no manual ZIP download.\n":""));
  }
  files.config.set("custom/runtime-settings.json",json(runtime));files.config.set("registry/resources.json",json(registry));files.config.set("registry/request-policy.json",json({schemaVersion:1,enabled:true,organizationId:o.organizationId,configRepositoryId:cfg.id,submitterIds:[String(actor.id)],mode:"preview-only"}));files.config.set("catalog/README.md","# Organization catalog\nEmpty on installation. Provision only on approved request.\n");
  files.assistant.set("custom/assistant-policy.json",json({schemaVersion:1,organizationId:o.organizationId,repositoryId:assistant.id,enabled:true,enabledModules:runtime.modules,updatePreference:"follow-approved",customSkills:{}}));
@@ -200,7 +200,7 @@ async function main(){
  if(ready)set("AIO_RUNTIME_READY","true");
  const vars=Object.fromEntries(JSON.parse(gh(["variable","list","--repo",target,"--json","name,value"])).map(v=>[v.name,v.value]));
  check(vars.AIO_RUNTIME_READY===String(ready)&&vars.AIO_SECURITY_MODE===runtime.securityMode&&vars.AIO_AUTOMATION_RUNNER===runnerVariable(runtime.automation)&&vars.AIO_CICD_RUNNER===runnerVariable(runtime.cicd),"Runtime variable readback failed; inspect installation before retry");
- console.log("ASSISTANT BOOTSTRAP: "+o.organization+"/"+assistant.name+"; organization ID "+o.organizationId+"; repository ID "+assistant.id+". Use the reviewed core/bootstrap-plugin package and read-only audience. No plugin is automatically installed.");
+ console.log("ASSISTANT BOOTSTRAP: "+o.organization+"/"+assistant.name+"; organization ID "+o.organizationId+"; repository ID "+assistant.id+". End-user guide: https://github.com/"+o.organization+"/"+assistant.name+"/blob/main/core/bootstrap-plugin/README.md . Use Plugin Creator and the authorized GitHub connection; instructions in the user's language. No manual ZIP download. No plugin is automatically installed.");
  console.log("CONFIGURATION-ONLY INSTALL VERIFIED: two private system repositories, empty operational registry. Runtime "+(ready?"READY":"PENDING RUNNER")+". No Marketplace integration.");
  if(!ready)console.log("Activate Apps after runner verification. If CI/CD is enabled, its preference is saved; register a separate build runner when a software repository is available.");
  if(createCenter||requests.length){
