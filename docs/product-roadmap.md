@@ -18,7 +18,7 @@ Priority: deliver usable, independently installed workspaces as early as possibl
 
 Deliver an optional, self-hosted graphical application that becomes the primary graphical interface after production acceptance. Native GitHub remains a fully independent fallback, and the AI Assistant continues to work without the Portal.
 
-Scope: role-based dashboard, configuration-driven grouped sidebar and service links, projects, product catalog, issues/tasks, support, documents, forms, reports, and authorized REST/GraphQL operations. GitHub remains the authoritative work-data store. Use a lightweight modular design, a portable container image and standard protocols. TypeScript/Next.js/React and Octokit are candidates, not mandatory commitments. Avoid proprietary hosting dependencies. Target approximately one month for implementation, security testing and production acceptance as a planning objective, not a delivery guarantee.
+Scope: role-based dashboard, configuration-driven grouped sidebar and service links, projects, product catalog, issues/tasks, support, documents, forms, reports, and authorized REST/GraphQL operations. GitHub remains the authoritative work-data store. Use a lightweight modular design, a portable container image and standard protocols. Next.js and TypeScript are the owner-confirmed primary stack (React via Next.js). Octokit and other detailed technology choices remain subject to design review. Avoid proprietary hosting dependencies. Target approximately one month for implementation, security testing and production acceptance as a planning objective, not a delivery guarantee.
 
 ### Mandatory availability and deployment requirements
 
