@@ -20,7 +20,7 @@ export function verifyInstallationBinding({organization,organizationId,configId,
 }
 export function verifyPilotIsolation(configVars,assistantVars,paths){
  check(configVars&&assistantVars&&paths instanceof Set,"Complete pilot preflight required");
- for(const v of [configVars,assistantVars])for(const name of ["AIO_PROVISIONING_ENABLED","AIO_WORKSPACE_SYNC_ENABLED","AIO_AUTOMATIC_UPDATES_ENABLED"])check(v[name]===undefined||v[name]==="false","Privileged automation or automatic updates are enabled: "+name);
+ for(const v of [configVars,assistantVars])for(const name of ["AIO_PROVISIONING_ENABLED","AIO_WORKSPACE_SYNC_ENABLED","AIO_AUTOMATIC_UPDATES_ENABLED","AIO_ACCESS_ENABLED"])check(v[name]===undefined||v[name]==="false","Privileged automation or automatic updates are enabled: "+name);
  check(!paths.has("registry/gateway-policy.json")&&!paths.has("registry/sync-policy.json"),"Existing or partial App activation; reconcile before owner pilot");
  return true;
 }

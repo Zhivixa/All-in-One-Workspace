@@ -33,6 +33,8 @@ async function main(){
   else check(!n.api("repos/"+target+"/git/matching-refs/tags/"+ownerPilotLock).some(x=>x.ref==="refs/tags/"+ownerPilotLock),"Unreconciled workspace operation lock");
  };
  guard();
+ const vars=Object.fromEntries(JSON.parse(n.gh(["variable","list","--repo",target,"--json","name,value"])).map(v=>[v.name,v.value]));
+ check(!apply||vars.AIO_ACCESS_ENABLED!=="true","Pause the access gateway before the local owner mutation");
  const ctx={registry,actorId,configId,configHead:head.sha},a=ownerAccessAdapter(guard),plan=planAccess(request,ctx,a);
  // Plan stays local; never commit email addresses or membership data to a repository.
  console.log(JSON.stringify(plan,null,2));

@@ -83,4 +83,4 @@ See [Administrator installation and user onboarding](administrator-installation.
 
 ## User, team and access administration
 
-Use the core System Administration module's [fixed owner access administration route](access-administration.md) for organization invitations, team lifecycle, membership, registered repository grants/revocation and effective permission audits. No extra ordinary-user credential or separate plugin. Automated chat execution is not yet live-verified; preserve the protected configuration and read-only Assistant boundaries.
+Use the core System Administration module's [fixed owner access administration route](access-administration.md) for organization invitations, team lifecycle, membership, registered repository grants/revocation and effective permission audits. No extra ordinary-user credential or separate plugin. A separate disabled-by-default native owner-approved Actions access gateway candidate is included; automated chat execution is not yet live-verified; preserve the protected configuration and read-only Assistant boundaries.
