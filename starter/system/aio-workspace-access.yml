@@ -1,0 +1,66 @@
+name: AIO Workspace Access Administration
+on:
+  issue_comment:
+    types: [created]
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+concurrency:
+  group: aio-workspace-access
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.event.issue.pull_request && github.event.comment.body == 'AIO ACCESS PREVIEW' && github.event.repository.private == true && github.event.repository.name == 'aio-workspace-config' && endsWith(github.repository_owner, '-Sandbox') && vars.AIO_ACCESS_ENABLED == 'true' && vars.AIO_RUNTIME_READY == 'true' && vars.AIO_SECURITY_MODE == 'standard'
+    runs-on: ${{ fromJSON(vars.AIO_AUTOMATION_RUNNER || '["ubuntu-latest"]') }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Preview exact access request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AIO_GUARD_TOKEN: ${{ github.token }}
+          AIO_ACCESS_ENABLED: ${{ vars.AIO_ACCESS_ENABLED }}
+          AIO_RUNTIME_READY: ${{ vars.AIO_RUNTIME_READY }}
+          AIO_SECURITY_MODE: ${{ vars.AIO_SECURITY_MODE }}
+          AIO_ACCESS_CLIENT_ID: ${{ vars.AIO_ACCESS_CLIENT_ID }}
+          AIO_ACCESS_APP_ID: ${{ vars.AIO_ACCESS_APP_ID }}
+          AIO_ACCESS_PRIVATE_KEY: ${{ secrets.AIO_ACCESS_PRIVATE_KEY }}
+        run: node core/tools/run-workspace-access-gateway.mjs preview
+  apply:
+    if: github.event.issue.pull_request && startsWith(github.event.comment.body, 'AIO ACCESS APPLY ') && github.event.repository.private == true && github.event.repository.name == 'aio-workspace-config' && endsWith(github.repository_owner, '-Sandbox') && vars.AIO_ACCESS_ENABLED == 'true' && vars.AIO_RUNTIME_READY == 'true' && vars.AIO_SECURITY_MODE == 'standard'
+    permissions:
+      contents: write
+      issues: read
+      pull-requests: read
+      actions: read
+    runs-on: ${{ fromJSON(vars.AIO_AUTOMATION_RUNNER || '["ubuntu-latest"]') }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Apply exact approved access request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AIO_GUARD_TOKEN: ${{ github.token }}
+          AIO_ACCESS_ENABLED: ${{ vars.AIO_ACCESS_ENABLED }}
+          AIO_RUNTIME_READY: ${{ vars.AIO_RUNTIME_READY }}
+          AIO_SECURITY_MODE: ${{ vars.AIO_SECURITY_MODE }}
+          AIO_ACCESS_CLIENT_ID: ${{ vars.AIO_ACCESS_CLIENT_ID }}
+          AIO_ACCESS_APP_ID: ${{ vars.AIO_ACCESS_APP_ID }}
+          AIO_ACCESS_PRIVATE_KEY: ${{ secrets.AIO_ACCESS_PRIVATE_KEY }}
+        run: node core/tools/run-workspace-access-gateway.mjs apply
+      - name: Preserve scoped access receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: aio-access-receipt
+          path: aio-access-receipt.jsonl
+          if-no-files-found: ignore
+          retention-days: 14

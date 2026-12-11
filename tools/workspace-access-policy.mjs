@@ -18,7 +18,8 @@ const permissionRank={none:0,read:1,pull:1,triage:2,write:3,push:3,maintain:4,ad
 const normalizeRole=x=>({pull:"read",push:"write"}[x]??x);
 export function parseAccessRequest(x,{remote=false}={}){
  check(plain(x)&&typeof x.operation==="string","Invalid access request");
- const op=x.operation,fields={
+ const op=x.operation;check(!remote||!["remove-user","delete-team"].includes(op),"Organization removal and team deletion require the local owner route");
+ const fields={
   audit:["operation"],"audit-user":["operation","username"],"invite-user":["operation"],
   "remove-user":["operation","username"],"create-team":["operation","name"],"update-team":["operation","team"],
   "delete-team":["operation","team"],"set-team-member":["operation","team","username","role"],
@@ -159,7 +160,7 @@ export function planAccess(request,ctx,a){
   }else if(before.direct)write(path,"DELETE",undefined,{kind:"user-repository-removed",user:u,repository:r});
   notice="Removing a direct grant does not remove inherited or team access; report remaining effective access.";
  }
- const plan={schemaVersion:1,organization:org,organizationId:oid,configId:ctx.configId,configHead:ctx.configHead,actorId:ctx.actorId,request:q,before,mutation,expect,notice};
+ const plan={schemaVersion:1,organization:org,organizationId:oid,configId:ctx.configId,configHead:ctx.configHead,actorId:ctx.actorId,...(ctx.requestBinding?{requestBinding:ctx.requestBinding}:{}),request:q,before,mutation,expect,notice};
  return {...plan,digest:accessDigest(plan)};
 }
 export function verifyAccessResult(plan,a,response){
