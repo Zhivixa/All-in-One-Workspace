@@ -14,6 +14,12 @@ const policy=assistantPolicy({organizationId:"123",repositoryId:"456",enabledMod
 const treePaths=new Set(["core/references/repository-manifest.json",...Object.values(manifest.paths),"custom/skills/coding-standards/SKILL.md",...readdirSync(new URL("../"+root+"skills/",import.meta.url)).map(x=>"core/skills/"+x+"/SKILL.md")]);
 const snapshot={repo,expected,commit:"b".repeat(40),receipt,manifest,catalog,index,policy,treePaths};
 const first=resolveAssistantRelease(snapshot);
+// GitHub returns the owner's canonical capitalization, even when the installer
+// stored a lower-case login. All numeric identities and privacy checks still apply.
+assert.equal(resolveAssistantRelease({...snapshot,repo:{...repo,full_name:"Example-Sandbox/aio-workspace-ai-assistant"}}).version,receipt.version);
+assert.throws(()=>resolveAssistantRelease({...snapshot,repo:{...repo,full_name:"Other-Sandbox/aio-workspace-ai-assistant"}}),/identity/);
+assert.throws(()=>resolveAssistantRelease({...snapshot,repo:{...repo,full_name:"Example-Sandbox/aio-workspace-ai-assistant",owner:{id:999}}}),/identity/);
+assert.throws(()=>resolveAssistantRelease({...snapshot,repo:{...repo,full_name:"Example-Sandbox/aio-workspace-ai-assistant",private:false}}),/identity/);
 assert.equal(selectAssistantSkill(first,"software-engineering","coding-standards").custom,"custom/skills/coding-standards/SKILL.md");
 assert.throws(()=>selectAssistantSkill(first,"hardware-engineering","hardware-engineering"),/Disabled/);
 assert.throws(()=>resolveAssistantRelease({...snapshot,repo:{...repo,id:789}}),/identity/);
