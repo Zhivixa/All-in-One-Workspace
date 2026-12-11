@@ -46,13 +46,13 @@ One authorized disposable environment: two private system repositories, one regi
 | Manual registered Issue lifecycle | Verified | Keep completed fixture |
 | Private Document Center and public Wiki | Verified structural/publication scope | Independent document discovery and Wiki edit restriction pending |
 | Access team creation, three read grants, corrected lock release | Verified live | Preserve team and grants |
-| Access invitation and membership | NEXT | Obtain intended independent GitHub username (prefer username over email). Use fixed owner invite-user request with existing reader team, verify pending invitation and accepted membership separately. If already active, use set-team-member instead. |
+| Access invitation sending | Waived by owner; not live verified | Do not repeat; actual membership/access is a prerequisite, not assumed. |
 | Effective permissions, revoke, team update/delete | Pending | Verify reader's actual allow/deny scope; test controlled revocation and separate empty-team lifecycle without disrupting reader tests. |
-| Independent Assistant and docs | Pending | Separate account, preferably ChatGPT Free where available; own GitHub connection, private loader creation from approved source, activation, enabled/disabled modules, permitted/denied reads, viewer-scoped docs, Wiki restrictions and web/mobile. |
+| Independent Assistant and docs | NEXT, subject to actual reader access | Separate account, preferably ChatGPT Free where available; own GitHub connection, private loader creation from approved source, activation, enabled/disabled modules, permitted/denied reads, viewer-scoped docs, Wiki restrictions and web/mobile. |
 | Managed access upgrade and automated gateway | Pending | Review exact non-destructive managed upgrade preserving local state; ready Automation runner, separate selected-repository Access App, explicit owner activation, native preview/apply and denial/replay tests. |
 | Release approval | Pending | Review residual limits, license, release signing/trust/rollback, approved stable promotion. |
 | Portal | Deferred Phase 2 | Detailed design only after Phase 1; no Portal prerequisite. |
 
-Immediate next input is the independent test account's GitHub username, or email supplied locally. Use [access administration](access-administration.md), `tools/run-workspace-access.mjs`, reviewed executable revision and typed local `invite-user` request. No invitation or permission change is authorized merely by this checkpoint.
+Next: independent account installation and permitted/denied access test. The owner may arrange the existing reader-team membership through native GitHub if needed; do not test invitation sending unless reopened. If the account cannot actually read the Assistant repository, stop at that prerequisite rather than claiming independent acceptance. No invitation or permission change is authorized by this checkpoint.
 
 Previous successful evidence is reusable within its stated scope; do not treat mock CI, partial recovery, cancelled runs or owner tests as equivalent to all production or independent-user acceptance. See [verification index](verification-index.md) for the exact limitations.
