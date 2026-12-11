@@ -14,6 +14,11 @@ Priority: deliver usable, independently installed workspaces as early as possibl
 - Verify standard connector coverage. Operations not supported directly (including native product provisioning, repository and Project creation) require a reviewed, least-privilege automation path with trustworthy actor identity, explicit authorization, target binding and verified results. Native administrator fallback remains available until those paths pass.
 - Validate role separation, negative access tests, real mobile journeys, reporting accuracy and lifecycle actions before declaring operational readiness. Phase 2 is not a prerequisite for Phase 1. Do not retire any existing system without acceptance and explicit migration approval.
 
+
+### Rollout sequencing (owner-approved, 2026-12-10)
+
+Finalize the reusable limited Master Template before onboarding real company organizations. Separate-account Sandbox acceptance is deferred; verify each company's actual ordinary-user access and Assistant installation during its own explicitly authorized rollout. Keep the organizations, their private Assistant repositories and permissions independent. No stable production claim or unverified privileged automation.
+
 ## Phase 2 — Custom Portal
 
 Deliver an optional, self-hosted graphical application that becomes the primary graphical interface after production acceptance. Native GitHub remains a fully independent fallback, and the AI Assistant continues to work without the Portal.
