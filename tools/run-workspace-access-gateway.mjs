@@ -50,7 +50,7 @@ async function main(){
   actorGuard();aiGuard();
   const binding={prNumber:b.prNumber,headSha:b.headSha,blobSha:b.blobSha,baseSha:b.baseSha,actorId:b.actorId};
   const ctx={registry,actorId,configId:b.configId,configHead:b.baseSha,remote:true,requestBinding:binding};
-  const readAdapter=Object.fromEntries(Object.entries(ownerAccessAdapter()).filter(([k])=>["get","list","optional"].includes(k)).map(([k,fn])=>[k,(...args)=>using(readToken,()=>fn(...args))]));
+  const readAdapter=Object.fromEntries(Object.entries(ownerAccessAdapter()).filter(([k])=>["get","list","optional","teamRepository"].includes(k)).map(([k,fn])=>[k,(...args)=>using(readToken,()=>fn(...args))]));
   const plan=planAccess(initial.request,ctx,readAdapter);
   if(mode==="preview"){console.log(JSON.stringify({status:"ACCESS_PREVIEW_VERIFIED",plan},null,2));return}
   check(plan.digest===b.approvedDigest,"Access approval digest no longer matches live plan");

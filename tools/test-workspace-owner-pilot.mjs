@@ -22,6 +22,7 @@ assert.throws(()=>verifyInstallationBinding({...x,registry:{...registry,organiza
 assert.equal(verifyPilotIsolation({}, {},new Set()),true);
 assert.throws(()=>verifyPilotIsolation({AIO_PROVISIONING_ENABLED:"true"},{},new Set()),/enabled/);
 assert.throws(()=>verifyPilotIsolation({}, {AIO_AUTOMATIC_UPDATES_ENABLED:"true"},new Set()),/enabled/);
+assert.throws(()=>verifyPilotIsolation({AIO_ACCESS_ENABLED:"true"}, {},new Set()),/enabled/);
 assert.throws(()=>verifyPilotIsolation({}, {},new Set(["registry/sync-policy.json"])),/partial/);
 for(const path of ["tools/workspace-owner-pilot.mjs","tools/run-workspace-acceptance.mjs","docs/production-acceptance.md"])assert.deepEqual(bundlePath(path),["config","core/"+path]);
 console.log("Explicit owner pilot: scope, version identity, local request, isolated automation and bundle mapping passed.");

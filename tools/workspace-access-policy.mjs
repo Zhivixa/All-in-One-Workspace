@@ -85,9 +85,9 @@ export function planAccess(request,ctx,a){
  };
  const direct=(r,u)=>list(repoPath(r)+"/collaborators?affiliation=direct").find(x=>String(x.id)===u.id);
  const teamPermission=(t,r)=>{
-  const v=list(teamBase+"/"+enc(t.slug)+"/repos").find(x=>String(x.id)===r.id);
+  const v=a.teamRepository(teamBase+"/"+enc(t.slug)+"/repos/"+enc(org)+"/"+enc(r.name));
   if(!v)return "none";
-  check(v.permissions&&typeof v.permissions==="object","Team repository permission unavailable");
+  check(String(v.id)===r.id&&v.node_id===r.nodeId&&v.permissions&&typeof v.permissions==="object","Team repository identity or permission unavailable");
   return ["admin","maintain","push","triage","pull"].find(k=>v.permissions[k]===true)??"none";
  };
  const tm=(t,u)=>{const m=maybe(teamBase+"/"+enc(t.slug)+"/memberships/"+enc(u.login));return m?{role:m.role,state:m.state}:null};
@@ -143,7 +143,7 @@ export function planAccess(request,ctx,a){
   if(op==="remove-team-member"&&before.membership)write(path,"DELETE",undefined,{kind:"team-member-absent",team:t,user:u});
   notice="Inherited membership may persist; the post-check must establish the requested result.";
  }else if(op==="grant-team-access"||op==="revoke-team-access"){
-  const t=team(q.team),r=target(q.repository);before.team=t;before.repository=r;before.permission=teamPermission(t,r);before.affectedTeams=allTeams().filter(x=>String(x.id)===t.id||String(x.parent?.id)===t.id).map(x=>({id:String(x.id),slug:x.slug}));
+  const t=team(q.team),r=target(q.repository);if(op==="grant-team-access")check(!r.readOnly||q.permission==="pull","Assistant repository may only be shared read-only");before.team=t;before.repository=r;before.permission=teamPermission(t,r);before.affectedTeams=allTeams().filter(x=>String(x.id)===t.id||String(x.parent?.id)===t.id).map(x=>({id:String(x.id),slug:x.slug}));
   const path=teamBase+"/"+enc(t.slug)+"/repos/"+enc(org)+"/"+enc(r.name);
   if(op==="grant-team-access"){
    check(!r.readOnly||q.permission==="pull","Assistant repository may only be shared read-only");
@@ -196,7 +196,8 @@ export function verifyAccessResult(plan,a,response){
  }
  case "team-repository":{
   checkTeam(v.team.slug,v.team.id);
-  const r=a.list(tb+"/"+enc(v.team.slug)+"/repos").find(x=>String(x.id)===v.repository.id);
+  const r=a.teamRepository(tb+"/"+enc(v.team.slug)+"/repos/"+enc(org)+"/"+enc(v.repository.name));
+  check(!r||String(r.id)===v.repository.id&&r.node_id===v.repository.nodeId,"Team repository readback identity mismatch");
   const p=r?["admin","maintain","push","triage","pull"].find(k=>r.permissions?.[k]===true):"none";
   check(p===v.permission,"Team repository permission readback mismatch; inherited access may remain");break;
  }
