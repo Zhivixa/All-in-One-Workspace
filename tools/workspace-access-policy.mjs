@@ -220,5 +220,6 @@ export function applyAccess(request,ctx,a,approvedDigest){
  if(!plan.mutation)return {status:"NO_CHANGE",digest:plan.digest,operation:request.operation};
  a.guard?.(plan);
  const response=a.mutate(plan.mutation.path,plan.mutation.method,plan.mutation.body);
+ a.onMutationReturned?.();
  return {...verifyAccessResult(plan,a,response),digest:plan.digest};
 }

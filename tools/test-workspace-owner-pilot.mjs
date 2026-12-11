@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import {spawnSync} from "node:child_process";
 import {fileURLToPath} from "node:url";
-import {parseOwnerProvisioningArgs,verifyInstallationBinding,verifyPilotIsolation,verifiedVariablePages} from "./workspace-owner-pilot.mjs";
+import {parseOwnerProvisioningArgs,verifyInstallationBinding,verifyPilotIsolation,verifiedVariablePages,releaseOwnerOperationLock,ownerPilotLock} from "./workspace-owner-pilot.mjs";
 import {bundlePath} from "../installer/configuration-bootstrap.mjs";
 const a=["example-company","123","456","request.json"];
 assert.equal(parseOwnerProvisioningArgs(a).apply,false);
@@ -40,3 +40,14 @@ assert.equal(cli.status,1);
 assert.match(cli.stderr,/^ACCEPTANCE STOPPED: Usage:/);
 assert.doesNotMatch(cli.stderr,/TypeError|\n\s+at /);
 console.log("Acceptance executable: controlled invalid-argument exit verified without GitHub calls.");
+
+// Exact endpoint regression: GET uses ref, DELETE uses refs; verify no lock remains.
+const lockCalls=[],target="example-sandbox/aio-workspace-config",lockSha="b".repeat(40),lockRef="refs/tags/"+ownerPilotLock;
+const root="repos/"+target+"/git/";
+let locked=true;
+const lockApi=(p,method="GET")=>{lockCalls.push([p,method]);if(p===root+"ref/tags/"+ownerPilotLock&&method==="GET")return {ref:lockRef,object:{sha:lockSha}};if(p===root+"refs/tags/"+ownerPilotLock&&method==="DELETE"){locked=false;return null}if(p===root+"matching-refs/tags/"+ownerPilotLock&&method==="GET")return locked?[{ref:lockRef}]:[];throw Error("Unexpected endpoint "+method+" "+p)};
+assert.throws(()=>releaseOwnerOperationLock(lockApi,target,"c".repeat(40)),/identity changed/);assert.equal(locked,true);assert.equal(lockCalls.length,1);
+lockCalls.length=0;assert.equal(releaseOwnerOperationLock(lockApi,target,lockSha),true);assert.equal(locked,false);
+assert.deepEqual(lockCalls,[[root+"ref/tags/"+ownerPilotLock,"GET"],[root+"refs/tags/"+ownerPilotLock,"DELETE"],[root+"matching-refs/tags/"+ownerPilotLock,"GET"]]);
+assert.throws(()=>releaseOwnerOperationLock(lockApi,"other/repo",lockSha),/scope/);
+console.log("Operation lock release: exact GET/DELETE endpoints, drift denial and absence readback verified.");

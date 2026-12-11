@@ -6,7 +6,7 @@ import {createInterface} from "node:readline/promises";
 import {stdin,stdout} from "node:process";
 import {randomUUID} from "node:crypto";
 import * as n from "./workspace-native.mjs";
-import {verifyInstallationBinding,ownerPilotLock} from "./workspace-owner-pilot.mjs";
+import {verifyInstallationBinding,ownerPilotLock,releaseOwnerOperationLock} from "./workspace-owner-pilot.mjs";
 import {ownerAccessAdapter} from "./workspace-access-native.mjs";
 import {parseAccessRequest,planAccess,applyAccess} from "./workspace-access-policy.mjs";
 const check=(v,m)=>{if(!v)throw Error(m)};
@@ -46,9 +46,9 @@ async function main(){
  const record=(event,data)=>appendFileSync(journal,JSON.stringify({event,data})+"\n");
  console.log("Private recovery journal: "+journal);
  guard();const l=n.api("repos/"+target+"/git/refs","POST",{ref:"refs/tags/"+ownerPilotLock,sha:head.sha});check(l.object.sha===head.sha&&l.ref==="refs/tags/"+ownerPilotLock,"Access lock not verified");locked=true;record("LOCK_ACQUIRED",{sha:head.sha});
- const result=applyAccess(request,ctx,a,plan.digest);record("ACCESS_RESULT",result);
+ const result=applyAccess(request,ctx,{...a,onMutationReturned:()=>record("NATIVE_MUTATION_RETURNED",{operation:request.operation})},plan.digest);record("ACCESS_RESULT",result);console.log("ACCESS NATIVE RESULT "+JSON.stringify(result));
  // Verify protected config remains owner-only and Assistant remains read-only for non-owners.
- guard();n.api(lock,"DELETE");record("LOCK_RELEASED",{sha:head.sha});
+ guard();releaseOwnerOperationLock(n.api,target,head.sha);record("LOCK_RELEASED",{sha:head.sha});
  console.log("ACCESS "+result.status+" "+JSON.stringify(result));
 }
 main().catch(e=>{console.error("ACCESS STOPPED: "+e.message+"; inspect native state and any private journal/lock before retrying");process.exitCode=1});

@@ -8,7 +8,7 @@ import {accessEventBinding,accessRequestFromBlob} from "./workspace-access-event
 import {createAccessBroker} from "./workspace-access-broker.mjs";
 import {verifyOwnerMembership} from "./workspace-gateway-policy.mjs";
 import {workflowExecutionGuard,requireWorkflowWrite} from "./workflow-execution-guard.mjs";
-import {ownerPilotLock} from "./workspace-owner-pilot.mjs";
+import {ownerPilotLock,releaseOwnerOperationLock} from "./workspace-owner-pilot.mjs";
 const check=(v,m)=>{if(!v)throw Error(m)},same=(a,b)=>typeof a==="string"&&typeof b==="string"&&a.toLowerCase()===b.toLowerCase();
 const using=(token,fn)=>{const old=process.env.GH_TOKEN;process.env.GH_TOKEN=token;try{return fn()}finally{if(old===undefined)delete process.env.GH_TOKEN;else process.env.GH_TOKEN=old}};
 const read=p=>JSON.parse(readFileSync(p,"utf8"));
@@ -76,8 +76,8 @@ async function main(){
   guard();await requireWorkflowWrite();
   using(trusted,()=>n.api("repos/"+target+"/git/refs","POST",{ref:attempt,sha:b.baseSha}));record("ATTEMPT_RESERVED",{attempt});
   const l=using(trusted,()=>n.api("repos/"+target+"/git/refs","POST",{ref:lockRef,sha:b.baseSha}));check(l.ref===lockRef&&l.object.sha===b.baseSha,"Access lock receipt mismatch");locked=true;record("LOCK_ACQUIRED",{sha:b.baseSha});
-  const result=applyAccess(initial.request,ctx,a,plan.digest);record("ACCESS_RESULT",result);
-  guard();using(trusted,()=>n.api(lockPath,"DELETE"));record("LOCK_RELEASED",{sha:b.baseSha});console.log("ACCESS "+result.status+" "+JSON.stringify(result));
+  const result=applyAccess(initial.request,ctx,{...a,onMutationReturned:()=>record("NATIVE_MUTATION_RETURNED",{operation:initial.request.operation})},plan.digest);record("ACCESS_RESULT",result);console.log("ACCESS NATIVE RESULT "+JSON.stringify(result));
+  guard();using(trusted,()=>releaseOwnerOperationLock(n.api,target,b.baseSha));record("LOCK_RELEASED",{sha:b.baseSha});console.log("ACCESS "+result.status+" "+JSON.stringify(result));
  }finally{await broker.close()}
 }
 main().catch(e=>{console.error("ACCESS GATEWAY STOPPED: "+String(e.message).replace(/[\r\n]/g," ")+"; inspect immutable request, attempt and lock before recovery");process.exitCode=1});

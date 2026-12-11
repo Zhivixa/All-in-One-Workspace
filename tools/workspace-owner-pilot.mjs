@@ -32,3 +32,16 @@ export function verifiedVariablePages(pages){
  check(rows.length===pages[0].total_count&&new Set(rows.map(x=>x.name)).size===rows.length&&rows.every(x=>typeof x.name==="string"&&typeof x.value==="string"),"Incomplete or duplicate repository variables");
  return Object.fromEntries(rows.map(v=>[v.name,v.value]));
 }
+
+// The GitHub GET and DELETE reference endpoints differ (ref versus refs).
+// Verify exact lock identity before deletion and absence afterwards.
+export function releaseOwnerOperationLock(api,target,expectedSha){
+ check(/^[a-z0-9-]+\/aio-workspace-config$/i.test(target)&&sha(expectedSha),"Invalid lock scope");
+ const ref="refs/tags/"+ownerPilotLock,root="repos/"+target+"/git/";
+ const lock=api(root+"ref/tags/"+ownerPilotLock);
+ check(lock.ref===ref&&lock.object?.sha===expectedSha,"Operation lock identity changed; preserve lock");
+ api(root+"refs/tags/"+ownerPilotLock,"DELETE");
+ const remaining=api(root+"matching-refs/tags/"+ownerPilotLock);
+ check(Array.isArray(remaining)&&!remaining.some(x=>x.ref===ref),"Lock release readback failed");
+ return true;
+}
