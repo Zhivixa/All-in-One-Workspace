@@ -16,6 +16,7 @@ async function main(){
  const mode=process.argv[2],trusted=process.env.GH_TOKEN,pem=process.env.AIO_ACCESS_PRIVATE_KEY,clientId=process.env.AIO_ACCESS_CLIENT_ID,appId=process.env.AIO_ACCESS_APP_ID;
  delete process.env.AIO_ACCESS_PRIVATE_KEY;delete process.env.AIO_ACCESS_CLIENT_ID;
  check(["preview","apply"].includes(mode)&&process.argv.length===3&&trusted&&process.env.GITHUB_EVENT_NAME==="issue_comment"&&process.env.AIO_ACCESS_ENABLED==="true"&&process.env.AIO_SECURITY_MODE==="standard"&&process.env.AIO_RUNTIME_READY==="true","Access gateway disabled or unsupported security/runtime mode");
+ check(["AIO_PROVISIONING_ENABLED","AIO_WORKSPACE_SYNC_ENABLED","AIO_AUTOMATIC_UPDATES_ENABLED"].every(k=>process.env[k]!=="true"),"Other privileged automation must be paused during access acceptance");
  const start=await workflowExecutionGuard();check(start.allowed,start.reason);process.env.AIO_EXECUTION_DEADLINE=String(start.deadline);
  const target=process.env.GITHUB_REPOSITORY,event=read(process.env.GITHUB_EVENT_PATH);
  check(/^[a-z0-9][a-z0-9-]*-sandbox\/aio-workspace-config$/i.test(target??""),"Sandbox configuration repository required");

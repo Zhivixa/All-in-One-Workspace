@@ -34,7 +34,7 @@ async function main(){
  };
  guard();
  const vars=Object.fromEntries(JSON.parse(n.gh(["variable","list","--repo",target,"--json","name,value"])).map(v=>[v.name,v.value]));
- check(!apply||vars.AIO_ACCESS_ENABLED!=="true","Pause the access gateway before the local owner mutation");
+ check(!apply||["AIO_ACCESS_ENABLED","AIO_PROVISIONING_ENABLED","AIO_WORKSPACE_SYNC_ENABLED","AIO_AUTOMATIC_UPDATES_ENABLED"].every(k=>vars[k]!=="true"),"Pause privileged automation before the local owner mutation");
  const ctx={registry,actorId,configId,configHead:head.sha},a=ownerAccessAdapter(guard),plan=planAccess(request,ctx,a);
  // Plan stays local; never commit email addresses or membership data to a repository.
  console.log(JSON.stringify(plan,null,2));

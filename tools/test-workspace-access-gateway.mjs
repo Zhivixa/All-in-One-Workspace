@@ -36,6 +36,6 @@ assert.throws(()=>verifyAccessApp({...app,permissions:{...accessAppPermissions,c
 assert.throws(()=>verifyAccessApp(app,[{...installation,repository_selection:"all"}],"100","99"),/selected/);
 assert.throws(()=>verifyAccessApp(app,[{...installation,account:{id:999}}],"100","99"),/exact organization/);
 assert.throws(()=>verifyAccessApp(app,[installation,installation],"100","99"),/one/);
-for(const p of ["tools/workspace-access-event.mjs","tools/workspace-access-broker.mjs","tools/run-workspace-access-gateway.mjs"])assert.deepEqual(bundlePath(p),["config","core/"+p]);
+for(const p of ["tools/workspace-access-event.mjs","tools/workspace-access-broker.mjs","tools/run-workspace-access-gateway.mjs","tools/run-workspace-access-activation.mjs"])assert.deepEqual(bundlePath(p),["config","core/"+p]);
 assert.deepEqual(bundlePath("starter/system/aio-workspace-access.yml"),["config",".github/workflows/aio-workspace-access.yml"]);
 console.log("Access gateway: native author/actor, immutable request, unedited approval, expiry, deny rules, exact App and selected repository policy verified.");

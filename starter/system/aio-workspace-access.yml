@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   preview:
-    if: github.event.issue.pull_request && github.event.comment.body == 'AIO ACCESS PREVIEW' && github.event.repository.private == true && github.event.repository.name == 'aio-workspace-config' && endsWith(github.repository_owner, '-Sandbox') && vars.AIO_ACCESS_ENABLED == 'true' && vars.AIO_RUNTIME_READY == 'true' && vars.AIO_SECURITY_MODE == 'standard'
+    if: github.event.issue.pull_request && github.event.comment.body == 'AIO ACCESS PREVIEW' && github.event.repository.private == true && github.event.repository.name == 'aio-workspace-config' && endsWith(github.repository_owner, '-Sandbox') && vars.AIO_ACCESS_ENABLED == 'true' && vars.AIO_RUNTIME_READY == 'true' && vars.AIO_SECURITY_MODE == 'standard' && vars.AIO_PROVISIONING_ENABLED != 'true' && vars.AIO_WORKSPACE_SYNC_ENABLED != 'true' && vars.AIO_AUTOMATIC_UPDATES_ENABLED != 'true'
     runs-on: ${{ fromJSON(vars.AIO_AUTOMATION_RUNNER || '["ubuntu-latest"]') }}
     timeout-minutes: 10
     steps:
@@ -25,6 +25,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           AIO_GUARD_TOKEN: ${{ github.token }}
           AIO_ACCESS_ENABLED: ${{ vars.AIO_ACCESS_ENABLED }}
+          AIO_PROVISIONING_ENABLED: ${{ vars.AIO_PROVISIONING_ENABLED }}
+          AIO_WORKSPACE_SYNC_ENABLED: ${{ vars.AIO_WORKSPACE_SYNC_ENABLED }}
+          AIO_AUTOMATIC_UPDATES_ENABLED: ${{ vars.AIO_AUTOMATIC_UPDATES_ENABLED }}
           AIO_RUNTIME_READY: ${{ vars.AIO_RUNTIME_READY }}
           AIO_SECURITY_MODE: ${{ vars.AIO_SECURITY_MODE }}
           AIO_ACCESS_CLIENT_ID: ${{ vars.AIO_ACCESS_CLIENT_ID }}
@@ -32,7 +35,7 @@ jobs:
           AIO_ACCESS_PRIVATE_KEY: ${{ secrets.AIO_ACCESS_PRIVATE_KEY }}
         run: node core/tools/run-workspace-access-gateway.mjs preview
   apply:
-    if: github.event.issue.pull_request && startsWith(github.event.comment.body, 'AIO ACCESS APPLY ') && github.event.repository.private == true && github.event.repository.name == 'aio-workspace-config' && endsWith(github.repository_owner, '-Sandbox') && vars.AIO_ACCESS_ENABLED == 'true' && vars.AIO_RUNTIME_READY == 'true' && vars.AIO_SECURITY_MODE == 'standard'
+    if: github.event.issue.pull_request && startsWith(github.event.comment.body, 'AIO ACCESS APPLY ') && github.event.repository.private == true && github.event.repository.name == 'aio-workspace-config' && endsWith(github.repository_owner, '-Sandbox') && vars.AIO_ACCESS_ENABLED == 'true' && vars.AIO_RUNTIME_READY == 'true' && vars.AIO_SECURITY_MODE == 'standard' && vars.AIO_PROVISIONING_ENABLED != 'true' && vars.AIO_WORKSPACE_SYNC_ENABLED != 'true' && vars.AIO_AUTOMATIC_UPDATES_ENABLED != 'true'
     permissions:
       contents: write
       issues: read
@@ -50,6 +53,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           AIO_GUARD_TOKEN: ${{ github.token }}
           AIO_ACCESS_ENABLED: ${{ vars.AIO_ACCESS_ENABLED }}
+          AIO_PROVISIONING_ENABLED: ${{ vars.AIO_PROVISIONING_ENABLED }}
+          AIO_WORKSPACE_SYNC_ENABLED: ${{ vars.AIO_WORKSPACE_SYNC_ENABLED }}
+          AIO_AUTOMATIC_UPDATES_ENABLED: ${{ vars.AIO_AUTOMATIC_UPDATES_ENABLED }}
           AIO_RUNTIME_READY: ${{ vars.AIO_RUNTIME_READY }}
           AIO_SECURITY_MODE: ${{ vars.AIO_SECURITY_MODE }}
           AIO_ACCESS_CLIENT_ID: ${{ vars.AIO_ACCESS_CLIENT_ID }}

@@ -73,6 +73,7 @@ jobs:
           node tools/test-workspace-access-gateway.mjs
           node --check tools/run-workspace-access.mjs
           node --check tools/run-workspace-access-gateway.mjs
+          node --check tools/run-workspace-access-activation.mjs
       - name: Generation 2 canonical routing
         run: node tools/test-workspace-sync-policy.mjs
       - name: Signed managed update tests
