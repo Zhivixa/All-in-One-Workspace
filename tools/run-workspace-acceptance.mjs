@@ -19,7 +19,7 @@ const ISSUE_QUERY='query($id:ID!){node(id:$id){... on Issue{id repository{id} pr
 function verifyIssue(org,registry,repoKey,number,master,blue,business){
  const r=registry.repositories[repoKey];check(r&&numeric(r.id),"Unregistered issue repository");
  const i=n.api("repos/"+org+"/"+r.name+"/issues/"+number);
- check(!i.pull_request&&i.number===Number(number)&&i.node_id&&i.repository_url?.endsWith("/repos/"+org+"/"+r.name),"Issue identity mismatch");
+ check(!i.pull_request&&i.number===Number(number)&&i.node_id&&i.repository_url?.toLowerCase()===("https://api.github.com/repos/"+org+"/"+r.name).toLowerCase(),"Issue identity mismatch");
  const labels=i.labels.map(l=>l.name),values=p=>labels.filter(l=>l.startsWith(p+":")).map(l=>l.slice(p.length+1)),routes=values("project");
  check(routes.length===1&&Object.hasOwn(registry.projects,routes[0]),"Exactly one registered project route required");
  const p=registry.projects[routes[0]],role=blue.repositoryRoles.find(x=>x.key===r.role),workflow=master.workflows.find(x=>x.key===p.workflow);
@@ -37,7 +37,7 @@ function verifyIssue(org,registry,repoKey,number,master,blue,business){
  if(p.productKey)field("Product",items[0].product,registry.products[p.productKey].name);
  pass("REGISTERED_ISSUE_CURRENT_STATE",{repositoryKey:repoKey,number:Number(number),projectKey:routes[0],stage,state:i.state,issueId:String(i.id),note:"Current labels, membership and field values only; actor history, automated transitions and completion evidence require separate live tests."});
 }
-function main(){
+async function main(){
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Use authenticated local GitHub CLI without token/debug overrides");
  const [mode,org,orgId,id,...args]=process.argv.slice(2);
  check(["owner","reader"].includes(mode)&&/^[a-z0-9][a-z0-9-]{0,38}$/i.test(org??"")&&org.toLowerCase()!=="zhivixa"&&numeric(orgId)&&orgId!=="362847975"&&numeric(id),"Usage: node core/tools/run-workspace-acceptance.mjs owner ORGANIZATION ORG_ID CONFIG_ID [--fresh | --issue REPO_KEY NUMBER] OR reader ORGANIZATION ORG_ID ASSISTANT_ID");

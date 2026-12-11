@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {spawnSync} from "node:child_process";
+import {fileURLToPath} from "node:url";
 import {parseOwnerProvisioningArgs,verifyInstallationBinding,verifyPilotIsolation,verifiedVariablePages} from "./workspace-owner-pilot.mjs";
 import {bundlePath} from "../installer/configuration-bootstrap.mjs";
 const a=["example-company","123","456","request.json"];
@@ -27,3 +29,13 @@ console.log("Explicit owner pilot: scope, version identity, local request, isola
 assert.deepEqual(verifiedVariablePages([{total_count:2,variables:[{name:"A",value:"1"}]},{total_count:2,variables:[{name:"B",value:"2"}]}]),{A:"1",B:"2"});
 assert.throws(()=>verifiedVariablePages([{total_count:2,variables:[{name:"A",value:"1"}]}]),/Incomplete/);
 assert.throws(()=>verifiedVariablePages([{total_count:2,variables:[{name:"A",value:"1"},{name:"A",value:"2"}]}]),/duplicate/);
+
+// Exercise the executable entry point, not merely its syntax. Invalid args fail
+// before any GitHub call and must return the controlled error, not a stack trace.
+const cleanEnv={...process.env};
+for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])delete cleanEnv[k];
+const cli=spawnSync(process.execPath,[fileURLToPath(new URL("./run-workspace-acceptance.mjs",import.meta.url))],{env:cleanEnv,encoding:"utf8",timeout:10000});
+assert.equal(cli.status,1);
+assert.match(cli.stderr,/^ACCEPTANCE STOPPED: Usage:/);
+assert.doesNotMatch(cli.stderr,/TypeError|\n\s+at /);
+console.log("Acceptance executable: controlled invalid-argument exit verified without GitHub calls.");
