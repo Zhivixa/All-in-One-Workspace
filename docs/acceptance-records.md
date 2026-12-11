@@ -1,5 +1,7 @@
 # Acceptance records
 
+> Current status: [2026-12-10 checkpoint](current-checkpoint.md) and [verification index](verification-index.md). Historical status statements below remain dated evidence; follow the latest verified continuation queue. See [continuity rules](maintenance-and-evidence.md).
+
 Use one record per test or test group. Include date, scope, source revision, environment classification, procedure, expected/actual results, evidence, limitations, and next action. Keep environment-specific IDs and private links in the private deployment registry or operator test log; do not publish them here.
 
 | ID | Date | Scope | Result | Evidence and limitations |

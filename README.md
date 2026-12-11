@@ -4,6 +4,10 @@ One modular, organization-owned AI Assistant for business, product/project manag
 
 | Start here | Purpose |
 | --- | --- |
+| [Current project checkpoint](docs/current-checkpoint.md) | Latest verified state, exact source pin and next acceptance step |
+| [Architecture decisions](docs/architecture-decisions.md) | Accepted design, rationale and implementation references |
+| [Verification index](docs/verification-index.md) | Test results, failures, fixes and remaining gates |
+| [Continuity and evidence maintenance](docs/maintenance-and-evidence.md) | Two-repository documentation and privacy rules |
 | [Quick start](docs/quick-start.md) | Hosted/manual setup without a dedicated VM |
 | [Installer](installer/README.md) | Two private system repositories, optional modules and runner settings |
 | [Modular Assistant](docs/modular-assistant.md) | 16 modules, 40 skills and language-aware engineering guidance |
@@ -19,4 +23,4 @@ Repository-driven distribution: see [protocol 1](docs/repository-driven-assistan
 [Production acceptance handoff](docs/production-acceptance.md): one focused live owner/reader sequence and read-only verification, no repeated successful source tests or unnecessary VM dependency.
 
 ## Business-first installation and documentation
-[Business-first setup and hybrid Document Center](docs/business-first-setup.md): optional product/project onboarding, automatic private repository naming, viewer-scoped document discovery and explicit owner-approved public Wiki help. Public source repositories are never created from private product content. Live acceptance pending.
+[Business-first setup and hybrid Document Center](docs/business-first-setup.md): optional product/project onboarding, automatic private repository naming, viewer-scoped document discovery and explicit owner-approved public Wiki help. Public source repositories are never created from private product content. Structural/publication acceptance verified; independent reader and Wiki editing checks remain pending.

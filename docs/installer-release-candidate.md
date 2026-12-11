@@ -1,5 +1,7 @@
 # Release candidate readiness — generation 2
 
+> Current status: [2026-12-10 checkpoint](current-checkpoint.md) and [verification index](verification-index.md). Historical status statements below remain dated evidence; follow the latest verified continuation queue. See [continuity rules](maintenance-and-evidence.md).
+
 **Template 0.3.0 / Assistant 0.3.0. Source finalization, not production certification.** The published main preview (0.2.0 / 0.1.3) remains unchanged. The previous pilot and its historical acceptance records are retained in Git history and [acceptance records](acceptance-records.md).
 
 | Scope | Evidence / disposition |

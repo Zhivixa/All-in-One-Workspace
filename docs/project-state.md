@@ -1,5 +1,7 @@
 # Current checkpoint — 0.3.0 release candidate
 
+> Current status: [2026-12-10 checkpoint](current-checkpoint.md) and [verification index](verification-index.md). Historical status statements below remain dated evidence; follow the latest verified continuation queue. See [continuity rules](maintenance-and-evidence.md).
+
 Source finalization: modular Assistant, independent optional runner preferences, Standard/Enhanced configuration, owner provisioning and signed-update candidate paths are implemented. Dedicated VMs, fresh Free-plan deployment, privileged gateway, current-generation schedule, independent roles/devices and stable signed release remain deferred. See [release readiness](installer-release-candidate.md) and [Quick start](quick-start.md). No sandbox cleanup, production migration or main-branch promotion was performed. Prior successful CI and historical pilot results are retained below; do not repeat unchanged legacy tests.
 
 ---

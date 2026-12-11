@@ -1,5 +1,7 @@
 # Current delivery priority — generation 2
 
+> Current status: [2026-12-10 checkpoint](current-checkpoint.md) and [verification index](verification-index.md). Historical status statements below remain dated evidence; follow the latest verified continuation queue. See [continuity rules](maintenance-and-evidence.md).
+
 Freeze the 0.3.0 source candidate and keep [release readiness](installer-release-candidate.md) as the current acceptance record. No dedicated VM is required for [Hosted/manual evaluation](quick-start.md). Defer optional execution, device distribution and Portal work; do not repeat prior successful legacy tests. Historical phase planning follows.
 
 ---
