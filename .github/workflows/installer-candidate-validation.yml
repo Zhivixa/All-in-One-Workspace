@@ -67,6 +67,10 @@ jobs:
         run: |
           node tools/test-workspace-owner-pilot.mjs
           node --check tools/run-workspace-acceptance.mjs
+      - name: User, team and access administration
+        run: |
+          node tools/test-workspace-access-policy.mjs
+          node --check tools/run-workspace-access.mjs
       - name: Generation 2 canonical routing
         run: node tools/test-workspace-sync-policy.mjs
       - name: Signed managed update tests

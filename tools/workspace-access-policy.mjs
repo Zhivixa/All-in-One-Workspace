@@ -1,7 +1,7 @@
 // Fixed identity-bound access operations. Never accept arbitrary endpoints or credentials.
 import {createHash} from "node:crypto";
 const check=(v,m)=>{if(!v)throw Error(m)};
-const numeric=x=>typeof x==="string"&&/^[1-9][0-9]*$/.test(x);
+const numeric=x=>typeof x==="string"&&/^[1-9][0-9]*$/.test(x)&&Number.isSafeInteger(Number(x));
 const same=(a,b)=>typeof a==="string"&&typeof b==="string"&&a.toLowerCase()===b.toLowerCase();
 const login=x=>typeof x==="string"&&/^[a-z0-9](?:[a-z0-9-]{0,38})$/i.test(x);
 const slug=x=>typeof x==="string"&&/^[a-z0-9][a-z0-9-]{0,79}$/.test(x);
@@ -135,14 +135,14 @@ export function planAccess(request,ctx,a){
   write(root,"DELETE",undefined,{kind:"team-absent",team:t});
   notice="Review any native Project/team references separately before deleting this empty team.";
  }else if(op==="set-team-member"||op==="remove-team-member"){
-  const t=team(q.team),u=user(q.username);activeMember(u);
+  const t=team(q.team),u=user(q.username);const m=membership(u);check(m?.state==="active"&&(m.role==="member"||m.role==="admin"),"Active organization member required");
   before.team=t;before.user=u;before.membership=tm(t,u);
   const path=teamBase+"/"+enc(t.slug)+"/memberships/"+enc(u.login);
   if(op==="set-team-member"&&!(before.membership?.role===q.role&&before.membership?.state==="active"))write(path,"PUT",{role:q.role},{kind:"team-member",team:t,user:u,role:q.role});
   if(op==="remove-team-member"&&before.membership)write(path,"DELETE",undefined,{kind:"team-member-absent",team:t,user:u});
   notice="Inherited membership may persist; the post-check must establish the requested result.";
  }else if(op==="grant-team-access"||op==="revoke-team-access"){
-  const t=team(q.team),r=target(q.repository);before.team=t;before.repository=r;before.permission=teamPermission(t,r);
+  const t=team(q.team),r=target(q.repository);before.team=t;before.repository=r;before.permission=teamPermission(t,r);before.affectedTeams=allTeams().filter(x=>String(x.id)===t.id||String(x.parent?.id)===t.id).map(x=>({id:String(x.id),slug:x.slug}));
   const path=teamBase+"/"+enc(t.slug)+"/repos/"+enc(org)+"/"+enc(r.name);
   if(op==="grant-team-access"){
    check(!r.readOnly||q.permission==="pull","Assistant repository may only be shared read-only");

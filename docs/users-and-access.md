@@ -80,3 +80,7 @@ A company-specific administrator-controlled private automation repository is the
 The direct connector uses the effective permissions of its actual connected identity. Actions using an App identity must independently verify trustworthy request provenance, caller authorization, allowed operation, target organization/resource IDs and current state. Organization membership alone is not authorization for elevated actions. If connector events cannot reliably identify the initiating user or no approved trigger exists, deny privileged execution and use administrator/native UI fallback. Ordinary users must not be asked to configure credentials as a workaround. Routine end-to-end chat-only operation is an acceptance requirement, not a currently proven capability.
 
 See [Administrator installation and user onboarding](administrator-installation.md).
+
+## User, team and access administration
+
+Use the core System Administration module's [fixed owner access administration route](access-administration.md) for organization invitations, team lifecycle, membership, registered repository grants/revocation and effective permission audits. No extra ordinary-user credential or separate plugin. Automated chat execution is not yet live-verified; preserve the protected configuration and read-only Assistant boundaries.
