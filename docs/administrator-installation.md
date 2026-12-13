@@ -16,9 +16,35 @@ Install an independent Workspace in your own GitHub organization. The installer 
 
 Choose **one** platform. Review the immutable launcher, engine and asset revision before running the command. The interactive launcher guides authentication, organization selection, settings, preview and explicit approval. Downloading the launcher does not itself approve organization changes.
 
-<!-- INSTALL_COMMANDS_BEGIN -->
-For the exact reviewed one-command downloads, use the [current Administrator Guide](https://github.com/Zhivixa/All-in-One-Workspace/blob/main/docs/administrator-installation.md#1-install-with-one-command). If you already have the reviewed launcher revision checked out locally, run `./installer/install.ps1` in PowerShell on Windows or `bash installer/install.sh` in a terminal on Linux/macOS.
-<!-- INSTALL_COMMANDS_END -->
+### Windows — PowerShell
+
+Windows PowerShell 5.1+ on Windows (or PowerShell 7 on Windows). Run this single command in an interactive terminal:
+
+```powershell
+$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/6551ba3190e45fcba75e7e114aa97ae6ada52b08/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p
+```
+
+### Linux / Ubuntu / macOS — Bash
+
+Run this single command in an interactive Bash terminal:
+
+```bash
+f="$(mktemp)" && curl -fsSL 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/6551ba3190e45fcba75e7e114aa97ae6ada52b08/installer/install.sh' -o "$f" && bash "$f"
+```
+
+The installer uses the same engine and managed asset revision on both platforms. [Review PowerShell launcher](https://github.com/Zhivixa/All-in-One-Workspace/blob/6551ba3190e45fcba75e7e114aa97ae6ada52b08/installer/install.ps1) · [Review Bash launcher](https://github.com/Zhivixa/All-in-One-Workspace/blob/6551ba3190e45fcba75e7e114aa97ae6ada52b08/installer/install.sh) · [Review engine](https://github.com/Zhivixa/All-in-One-Workspace/blob/feaa1f771f862090f2813d1e62f8a28bfe857032/installer/configuration-bootstrap.mjs) · [Review managed assets](https://github.com/Zhivixa/All-in-One-Workspace/tree/112de961e7ff2015da70ddf9205e7c87dfe58fe6). Delete the temporary downloaded launcher after use.
+
+**Optional read-only GitHub installation preview:** After the download and GitHub CLI authentication, run the same local launcher with the exact organization login and numeric ID, for example:
+
+```powershell
+& $p -Organization 'YOUR-ORG' -OrganizationId 'YOUR-ORG-ID'
+```
+
+```bash
+bash "$f" --organization 'YOUR-ORG' --organization-id 'YOUR-ORG-ID'
+```
+
+Replace both placeholders with verified values. Omit `-Apply` / `--apply` to preview only (prerequisite installation may still change the local computer after consent). For actual installation, use the interactive one-command route above, or add `-Apply` / `--apply` to the reviewed target-specific command and complete the confirmation prompts.
 
 ## 2. Choose your initial configuration
 
