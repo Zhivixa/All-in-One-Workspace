@@ -22,11 +22,17 @@
       "workflow-management",
       "management-reporting",
       "requirements-traceability",
-      "change-management"
+      "change-management",
+      "project-context-management",
+      "project-continuity-management",
+      "project-planning-reconciliation",
+      "project-decision-management"
     ],
     "documentation-management": [
       "documentation-management",
-      "requirements-traceability"
+      "requirements-traceability",
+      "project-context-management",
+      "project-decision-management"
     ],
     "system-administration": [
       "system-administration",

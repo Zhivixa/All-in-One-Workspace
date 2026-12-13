@@ -27,3 +27,6 @@ Follow-approved selects the current organization revision. Review-first asks for
 
 ## Acceptance boundary
 Source candidate. The current updater still limits native automatic apply and coordinated update/rollback to approved disposable Sandbox organizations. No stable signed release/trust key was published. Cross-repository updates are not atomic; owner publication and registry-bound writes require matching versions. The bootstrap is AI-interpreted guidance, not an independently enforced client-side executable validator. Pure validation tests and owner publication validate the source contract. Actual package deployment, ordinary-reader access, exact mobile/desktop/web behavior and live signed multi-organization chain remain unverified. No Marketplace or additional VM.
+
+## ORAX identity
+The user-facing display name is ORAX; the stable package identifier `master-company-assistant` and protocol 1 are unchanged. The four new continuity skills are organization-local guidance selected through the existing index. The name change requires a reviewed bootstrap-package update for existing installed plugins; repository source changes do not rename devices automatically. See [ORAX](orax.md).

@@ -1,4 +1,4 @@
-# All-in-One Workspace Assistant — organization-owned candidate
+# ORAX — All-in-One Workspace AI Assistant (organization-owned candidate)
 
 The installer copies this package to the customer's private aio-workspace-ai-assistant/core/. Runtime configuration is read from the customer's aio-workspace-config. This candidate plans products and projects without asking administrators to choose repositories. Native generic provisioning and automatic plugin/device distribution are not certified. Marketplace integration is deferred. Use the standard GitHub connector with the user's own account. Read references/operating-contract.md before operation.
 
@@ -10,3 +10,7 @@ The [skill index](references/skill-index.json) maps all 16 modules to primary an
 Software engineering includes seven specialist skills and conditional [language/framework profiles](references/software-profiles/index.md) for .NET, Python, JavaScript/TypeScript, Node.js, React/Next.js and other stacks. Profiles never mandate a language or install a toolchain.
 
 The user-facing package is `plugins/aio-workspace-loader` (organization copy `core/bootstrap-plugin/`), not this full skill source. Only one plugin is installed. Request-time guidance is not native skill hot-loading; no Marketplace access is required.
+
+## Project context and continuity
+
+ORAX stands for Orchestrate, Remember, Act, Extend. Four core project-management skills add project-scoped recovery, reconciliation, decisions and approved checkpoints for any project domain. See [continuity contract](references/project-continuity.md). Context is initialized only when explicitly authorized in an existing suitable private project repository. No custom MCP, database, service, runner or native tool registration. Existing domain gates, package identity and loader protocol remain unchanged.

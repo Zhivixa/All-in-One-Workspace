@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ORAX Project Context",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "organizationId": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "projectId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "projectKey": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+    },
+    "productId": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "homeRepositoryId": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$"
+    },
+    "homeRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "knowledgePath": {
+      "const": "CONTEXT.md"
+    },
+    "checkpointPath": {
+      "const": "CHECKPOINT.md"
+    },
+    "canonicalReferences": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "uniqueItems": true
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "organizationId",
+    "projectId",
+    "projectKey",
+    "productId",
+    "homeRepositoryId",
+    "homeRef",
+    "knowledgePath",
+    "checkpointPath",
+    "canonicalReferences"
+  ]
+}
