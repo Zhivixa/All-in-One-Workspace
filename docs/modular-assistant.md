@@ -1,4 +1,4 @@
-# Unified modular Assistant
+# ORAX — unified modular Assistant
 
 One organization-owned Assistant, one shared registry and independent domain skills. Core modules are always available; optional modules are selected during installation or with the owner runtime configuration command. CI/CD requires Software Engineering, as do Software Architecture and Code Review. Hardware, manufacturing, quality, IT, infrastructure, customer support and release management can be selected independently. No separate Assistant, extra operational repositories, or role grants are created.
 
@@ -28,6 +28,9 @@ Delivery order: finish core installation and sandbox acceptance first; progressi
 The Assistant includes primary skills for all 16 modules, existing routing/onboarding/reporting skills, and shared source-control, testing/verification, dependency-maintenance, change-management, incident-management and requirements-traceability skills. The bundled `references/skill-index.json` maps these to their relevant modules. Do not use shared skills to bypass optional-domain gates. See [Quick start](quick-start.md) for no-VM onboarding.
 
 ## Software engineering guidance
-The 16 modules now route to 40 skills. Seven specialist engineering skills cover language-aware coding, application configuration, database design, legacy .NET compatibility, logging/error handling, performance and application security. Architecture, review, Git and testing retain their existing skills with enriched rules. Stack profiles are conditional: modern .NET/C#, Python, JS/TS, Node.js, React/Next.js and other languages/platforms. Existing project conventions and explicitly approved stack choices take precedence; no global platform default or new installer module. See the Assistant package `references/software-profiles/index.md` and `references/skill-index.json`. No additional executable integration is implied.
+The 16 modules now route to 44 skills (including four ORAX continuity skills). Seven specialist engineering skills cover language-aware coding, application configuration, database design, legacy .NET compatibility, logging/error handling, performance and application security. Architecture, review, Git and testing retain their existing skills with enriched rules. Stack profiles are conditional: modern .NET/C#, Python, JS/TS, Node.js, React/Next.js and other languages/platforms. Existing project conventions and explicitly approved stack choices take precedence; no global platform default or new installer module. See the Assistant package `references/software-profiles/index.md` and `references/skill-index.json`. No additional executable integration is implied.
 
 Repository-driven distribution: see [protocol 1](repository-driven-assistant.md). Local approved Assistant policy and dynamic catalog are separate from native permissions. No Marketplace or automatic installed-package rewrite; package distribution and live mobile acceptance remain pending.
+
+## Project continuity
+See [ORAX identity and philosophy](orax.md) and the Assistant's `references/project-continuity.md`. Context is project-scoped, initialized on demand with authorization and maintained using existing GitHub records. No new module, installer change or custom MCP. Existing role and domain gates apply.

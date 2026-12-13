@@ -1,6 +1,10 @@
 # All-in-One Workspace — 0.3.0 release candidate
 
-One modular, organization-owned AI Assistant for business, product/project management, software and hardware engineering, manufacturing, quality, IT and infrastructure. GitHub remains the source of truth; native access and actual tools govern execution.
+**ORAX** is the modular, organization-owned AI Assistant for business, product/project management, software and hardware engineering, manufacturing, quality, IT and infrastructure. GitHub remains the source of truth; native access and actual tools govern execution.
+
+<p align="center"><img src="docs/assets/orax-philosophy.svg" alt="ORAX: Orchestrate, Remember, Act, Extend" width="920" /></p>
+
+[ORAX — identity, philosophy and project continuity](docs/orax.md)
 
 | Start here | Purpose |
 | --- | --- |
@@ -10,7 +14,7 @@ One modular, organization-owned AI Assistant for business, product/project manag
 | [Continuity and evidence maintenance](docs/maintenance-and-evidence.md) | Two-repository documentation and privacy rules |
 | [Quick start](docs/quick-start.md) | Hosted/manual setup without a dedicated VM |
 | [Installer](installer/README.md) | Two private system repositories, optional modules and runner settings |
-| [Modular Assistant](docs/modular-assistant.md) | 16 modules, 40 skills and language-aware engineering guidance |
+| [Modular Assistant](docs/modular-assistant.md) | 16 modules, 44 skills and language-aware engineering guidance |
 | [Generation 2 operations](docs/generation-2-operations.md) | Native owner CLI, Apps, task projection and updates |
 | [Release readiness](docs/installer-release-candidate.md) | Verified results and deferred live acceptance |
 

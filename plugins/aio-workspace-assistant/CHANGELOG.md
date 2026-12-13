@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — ORAX continuity extension (0.3.0 candidate)
+- Brand the Assistant and user-facing loader ORAX; preserve package identity and bootstrap protocol 1.
+- Add four project continuity skills, project-scoped data contracts, lazy authorized initialization, checkpoint recovery, reconciliation, decision tracking and acceptance scenarios.
+- No provisioning, runner, permission, module catalog or installer changes. Versioned release/signing and installed-package updates remain on the approved release path.
+
+
 ## 0.3.0 candidate
 - Shared source-control, testing/verification, dependency, change, incident and requirements-traceability skills with a module routing index.
 - Generation 2 guided onboarding; no VM required for core installation.

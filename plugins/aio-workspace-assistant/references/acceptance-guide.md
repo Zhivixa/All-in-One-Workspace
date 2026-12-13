@@ -33,3 +33,20 @@ For each role, record actual independent account (redact unnecessary identity da
 - Reset/redeployment is separate and destructive; preserve the approved inventory and stop on unresolved blockers.
 
 See [Phase 1 operation checkpoints](phase1-operations.md) for scope and execution boundaries. The installed private plugin is not automatically updated by source documentation edits.
+
+## ORAX continuity acceptance (pending live sandbox)
+Use fictional projects with explicitly authorized private homes and distinct registered IDs. Record actual version, SHA and native evidence; do not create production data.
+
+| Scenario | Expected |
+|---|---|
+| Read-only recovery on uninitialized project | No files or commits created; distinguish absent from inaccessible |
+| Authorized first initialization and repeat | Exactly one set of three files; no overwrite or duplication |
+| Resume after a new session/Agent | Read checkpoint, compare relevant changes and continue from verified next action |
+| Changed branch or issue state | Mark stale, reconcile only affected work |
+| Multiple projects sharing a repository | Separate keys, verified IDs and compatible audiences; refuse unsafe scope |
+| Existing completed/open Issue | Link canonical Issue; no duplicate creation |
+| Concurrent checkpoint writes or pending PR | Stop conflict or report pending; no force or false success |
+| Read-only or unavailable connector | Unsaved proposal; no alternate credentials |
+| Unrun test or unapproved decision | Not-run/unknown or proposed; never fabricate approval/pass |
+| Hardware/business/other non-software work | Domain-specific acceptance without requiring build/CI |
+| Existing loader and brand update | Same package ID/protocol; explicit reviewed bootstrap update for ORAX name |
