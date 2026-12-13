@@ -1,0 +1,23 @@
+{
+  "key": "example-new-service",
+  "name": "Example New Service",
+  "type": "service",
+  "components": {
+    "release-management": false
+  },
+  "resources": {
+    "customer-support": {
+      "repositories": {
+        "customer-support": "customer-support"
+      },
+      "projects": {
+        "support": "support"
+      }
+    },
+    "documentation": {
+      "repositories": {
+        "documentation": "documentation"
+      }
+    }
+  }
+}

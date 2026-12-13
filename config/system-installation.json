@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 2,
+  "version": "0.3.0",
+  "status": "candidate",
+  "repositories": {
+    "config": "aio-workspace-config",
+    "assistant": "aio-workspace-ai-assistant"
+  },
+  "installation": {
+    "createOperationalResources": false,
+    "createTeams": false,
+    "createSampleData": false,
+    "adoptExistingByName": false,
+    "requirePrivate": true,
+    "requireOrganizationBasePermission": "none",
+    "optionalBusinessSetup": {
+      "enabled": true,
+      "default": false,
+      "phase": "after-core-and-before-app-activation",
+      "privateDocumentCenterDefault": true,
+      "publicHelpDefault": false,
+      "confirmation": "individual-owner-digest"
+    }
+  },
+  "updates": {
+    "sourceRepository": "Zhivixa/All-in-One-Workspace",
+    "sourceRepositoryId": "1487068031",
+    "channel": "stable",
+    "schedule": "daily",
+    "mode": "automatic-compatible",
+    "automaticClasses": [
+      "security-fix",
+      "bug-fix",
+      "skills",
+      "documentation"
+    ],
+    "reviewClasses": [
+      "feature",
+      "breaking",
+      "schema-migration"
+    ],
+    "managedRoot": "core/",
+    "preserveRoots": [
+      "custom/",
+      "catalog/",
+      "registry/"
+    ],
+    "marketplaceSynchronization": false,
+    "executionStatus": "signed-managed-candidate-apply-and-owner-rollback-implemented-live-verification-pending",
+    "trustKeyPath": "custom/update-signing-public.pem",
+    "automaticEnableVariable": "AIO_AUTOMATIC_UPDATES_ENABLED",
+    "automaticApplyRequiresOwnerOptIn": true
+  },
+  "assistant": {
+    "distribution": "repository-driven-loader",
+    "marketplaceSynchronization": false,
+    "deviceUpdate": "deferred",
+    "ordinaryUsersRequireExtraCredentials": false,
+    "moduleCatalog": "core/config/workspace-modules.json",
+    "moduleSettings": "custom/runtime-settings.json",
+    "optionalModulesDefault": "disabled",
+    "loaderProtocol": 1,
+    "consumerManifest": "core/references/repository-manifest.json",
+    "consumerPolicy": "custom/assistant-policy.json",
+    "readerAccess": "explicit-read-only-assistant-repository; no config access implied"
+  },
+  "runtime": {
+    "minimumGitHubPlan": "free",
+    "settingsPath": "custom/runtime-settings.json",
+    "securityModes": [
+      "standard",
+      "enhanced"
+    ],
+    "defaultSecurityMode": "standard",
+    "runnerModes": [
+      "hosted",
+      "self-hosted"
+    ],
+    "defaultRunnerMode": "hosted",
+    "automationAndCicdSeparate": true,
+    "automationRunnerVariable": "AIO_AUTOMATION_RUNNER",
+    "cicdRunnerVariable": "AIO_CICD_RUNNER",
+    "readyVariable": "AIO_RUNTIME_READY",
+    "hostReferencePurpose": "inventory-only",
+    "automaticRunnerRegistration": false,
+    "schemaVersion": 2,
+    "cicdRequiresModule": "cicd-management"
+  }
+}

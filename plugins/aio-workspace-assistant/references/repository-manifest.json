@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "loaderProtocol": 1,
+  "paths": {
+    "catalog": "core/config/workspace-modules.json",
+    "index": "core/references/skill-index.json",
+    "contract": "core/references/operating-contract.md",
+    "policy": "custom/assistant-policy.json",
+    "receipt": "installed-version.json"
+  }
+}

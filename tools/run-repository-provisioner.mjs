@@ -1,4 +1,5 @@
 import {readFileSync} from "node:fs";
+import {requireWorkflowWrite} from "./workflow-execution-guard.mjs";
 import {createHash,sign} from "node:crypto";
 import {validateManifest,verifyRepository,provision,check} from "./repository-provisioner.mjs";
 import {validateExecution,validateInstallation} from "./provisioning-context.mjs";
@@ -50,6 +51,7 @@ async function main(){
  }
  let token;
  try{
+  await requireWorkflowWrite();
   const appJwt=jwt();mask(appJwt);
   const install=(await api(appJwt,"GET","/orgs/"+org+"/installation",undefined,[200])).data;
   validateInstallation(install,manifest,env.COMPANY_PROVISION_APP_ID);
@@ -58,7 +60,7 @@ async function main(){
   token=created.token;mask(token);
   check(created.permissions?.metadata==="read"&&Object.entries(created.permissions).every(([k,v])=>permissions[k]===v),"Unexpected token permissions");
   if(mode==="apply")check(created.permissions.administration==="write","Missing administration write permission");
-  const request=(method,path,body,accepted)=>api(token,method,path,body,accepted);
+  const request=async(method,path,body,accepted)=>{if(method!=="GET")await requireWorkflowWrite();return api(token,method,path,body,accepted)};
   const boot=(await request("GET","/repos/"+org+"/company-config",undefined,[200])).data;
   check(String(boot.id)===manifest.executionRepository.id&&String(boot.owner?.id)===manifest.organization.id&&boot.private===true,"Bootstrap readback mismatch");
   const decisions=await inspect(request);

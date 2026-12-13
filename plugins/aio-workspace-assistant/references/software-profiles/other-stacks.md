@@ -1,0 +1,5 @@
+# Other languages and platforms
+
+The Assistant is not limited to listed profiles. Detect the actual language, compiler/interpreter, framework, package manager, build system, target OS/architecture, host ABI, existing conventions and test tools. Use project files and authoritative ecosystem documentation. Apply the common coding, architecture, security, data, performance, configuration, logging and delivery principles in the idiom of that ecosystem. Avoid mechanically imposing C#, Python or JS conventions.
+
+For new projects, compare suitable stacks against functional requirements, compatibility, licensing, deployment, performance, support lifecycle and team skills; record the approved choice. For polyglot projects, verify each affected target and inter-service contract. For embedded/mobile/native/host-loaded applications, verify specialized toolchains and hardware/SDK constraints. When no compatible execution environment or tool exists, supply a reproducible plan and mark the build or test unverified; do not imply universal execution support.

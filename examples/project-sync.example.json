@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "enabled": false,
+  "apply": false,
+  "organization": "example-sandbox",
+  "organizationId": "123",
+  "bootstrapId": "456",
+  "sourceCommit": "0000000000000000000000000000000000000000",
+  "grants": []
+}
