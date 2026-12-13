@@ -19,37 +19,20 @@ The user-facing plugin is ORAX; stable internal identity is master-company-assis
 
 ## Using ORAX in ChatGPT
 
-- **First use:** Install and activate your organization's approved ORAX plugin and connect your own GitHub account.
-- **Start a chat:** Select ORAX in the plugin picker or use `@ORAX` where supported. Identify the project or organization you want to work with.
-- **Speak naturally:** Type or dictate requests in your preferred language. No special command syntax is required.
-- **Continue the same chat:** You normally do not need to repeat ORAX, the project name or previously established details when continuing the same work.
-- **Invoke ORAX again when needed:** In a new chat, after changing topics or plugins, or if ORAX is no longer being used, explicitly select it again. Confirm the target when switching projects.
-- **Before important actions:** Review the proposed changes and give any required approval. Explicitly authorize checkpoint saves; ask ORAX to verify results.
+| Step | English | Español | <span lang="fa" dir="rtl">فارسی</span> |
+| :--- | :--- | :--- | ---: |
+| **1. First use** | Install and activate your organization's approved ORAX plugin and connect your own GitHub account. | Instala y activa el plugin ORAX aprobado por tu organización y conecta tu propia cuenta de GitHub. | <span lang="fa" dir="rtl">افزونه اوراکس تأییدشده سازمان خود را نصب و فعال کنید و حساب شخصی <span dir="ltr">GitHub</span> خود را متصل کنید.</span> |
+| **2. Start a chat** | Select ORAX from the plugin picker or use `@ORAX` where supported. Identify your organization or project. | Selecciona ORAX en el selector de plugins o usa `@ORAX` si está disponible. Indica tu organización o proyecto. | <span lang="fa" dir="rtl">اوراکس را از فهرست افزونه‌ها انتخاب کنید یا در صورت پشتیبانی از <span dir="ltr">@ORAX</span> استفاده کنید. سازمان یا پروژه خود را مشخص کنید.</span> |
+| **3. Speak naturally** | Type or dictate in your preferred language. No special commands are required. | Escribe o dicta en el idioma que prefieras. No necesitas comandos especiales. | <span lang="fa" dir="rtl">درخواست خود را به زبان دلخواه، تایپی یا صوتی بیان کنید. نیازی به دستور خاصی نیست.</span> |
+| **4. Continue the same chat** | When continuing the same work, you normally do not need to repeat ORAX, the project name or earlier details. | Al continuar el mismo trabajo, normalmente no necesitas repetir ORAX, el nombre del proyecto ni los detalles anteriores. | <span lang="fa" dir="rtl">در ادامه همان کار، معمولاً نیازی به تکرار نام اوراکس، نام پروژه یا اطلاعات قبلی نیست.</span> |
+| **5. Invoke ORAX again** | Select ORAX again in a new chat, after changing topics or plugins, or if it is no longer being used. Confirm the target when switching projects. | Vuelve a seleccionar ORAX en un nuevo chat, al cambiar de tema o de plugin, o si ya no se está utilizando. Confirma el proyecto cuando cambies de contexto. | <span lang="fa" dir="rtl">در چت جدید، پس از تغییر موضوع یا افزونه، یا اگر اوراکس دیگر مورد استفاده نیست، آن را دوباره انتخاب کنید. هنگام تغییر پروژه، پروژه مقصد را مشخص کنید.</span> |
+| **6. Approve important actions** | Review proposed changes and give any required approval. Explicitly authorize checkpoint saves and ask ORAX to verify results. | Revisa los cambios propuestos y concede las aprobaciones necesarias. Autoriza expresamente el guardado de puntos de control y pide a ORAX que verifique los resultados. | <span lang="fa" dir="rtl">تغییرات پیشنهادی را بررسی کنید و تأییدهای لازم را بدهید. برای ذخیره چک‌پوینت صریحاً اجازه دهید و از اوراکس بخواهید نتیجه را بررسی کند.</span> |
 
-ChatGPT controls plugin selection; naming ORAX alone does not guarantee activation or uninterrupted use. ORAX must verify current access, relevant skills and permissions before acting.
+ChatGPT controls plugin selection; mentioning ORAX alone does not guarantee activation or uninterrupted use. ORAX must verify current access, relevant skills and permissions before acting.
 
-## Prompt library — English, Español, فارسی
+## Prompt examples
 
-- Replace example names and issue numbers with your own authorized references.
-- Optional capabilities require their modules to be enabled. If access or tools are unavailable, ORAX should explain the blocker or offer a draft instead of claiming execution.
-- These examples illustrate intended usage, not completed live acceptance tests.
-
-**Español**
-
-- Selecciona ORAX al iniciar un chat y conecta tu propia cuenta de GitHub.
-- Escribe o dicta tus solicitudes. En el mismo chat y proyecto, normalmente no necesitas repetir el nombre de ORAX.
-- Vuelve a seleccionarlo al iniciar otro chat, cambiar de tema o si ya no está activo. Confirma el proyecto al cambiar de contexto.
-- Revisa los cambios, autoriza expresamente el guardado de puntos de control y concede las aprobaciones necesarias. Usa solo recursos autorizados.
-
-<p lang="fa" dir="rtl" align="right"><strong>فارسی</strong></p>
-<ul lang="fa" dir="rtl" align="right">
-<li>در ابتدای چت، اوراکس را انتخاب کنید و حساب مجاز <span dir="ltr">GitHub</span> خود را متصل کنید.</li>
-<li>درخواست‌ها را به زبان دلخواه تایپ یا صوتی بیان کنید. در ادامه همان چت و همان پروژه معمولاً نیازی به تکرار نام اوراکس یا اطلاعات قبلی نیست.</li>
-<li>در چت جدید، هنگام تغییر موضوع یا اگر اوراکس دیگر فعال نیست، آن را دوباره انتخاب کنید. هنگام تغییر پروژه، پروژه مقصد را مشخص کنید.</li>
-<li>تغییرات مهم را بررسی و تأیید کنید؛ ذخیره چک‌پوینت نیازمند اجازه صریح شماست. فقط از منابع مجاز استفاده کنید.</li>
-</ul>
-
-85 examples in three languages, grouped by activity. Each row expresses the same request in English, Spanish and Persian.
+85 examples in three languages, grouped by activity. Replace sample names and issue numbers with your authorized references. Optional capabilities require enabled modules and available tools; these examples illustrate intended usage, not completed live acceptance tests.
 
 ### Getting started and everyday use
 
