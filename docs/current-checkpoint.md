@@ -2,6 +2,10 @@
 
 **Template 0.3.0 / Assistant 0.3.0 release candidate. Phase 1 finalization; not production certified.** This document is the current project handoff. Older checkpoints and historical status tables are retained as dated evidence, not instructions to repeat completed work.
 
+## Current consolidation checkpoint — 2026-12-13
+
+The owner approved source consolidation into the single active branch `main`. ORAX PR [#2](https://github.com/Zhivixa/All-in-One-Workspace/pull/2) merged into installer-finalization at `d28395e1ac18aca5b112978bb345ab832a4560e2`; installer-finalization PR [#1](https://github.com/Zhivixa/All-in-One-Workspace/pull/1) merged into main at `b920d52dc1a2945c323ff10a42c79edec05e2176`. Main readback verified the original workspace diagram with ORAX in the assistant block, 16 modules/44 skills and retained package identity. The earlier branch-specific records below are historical evidence, not instructions to switch away from main. The validation push filter is moved to main; no test steps, permissions or execution logic change. [Candidate CI run 49132377408](https://github.com/Zhivixa/All-in-One-Workspace/actions/runs/49132377408) was in progress at consolidation; do not claim a pass until the terminal result is verified. Next: verify current CI, ORAX live continuity and independent-role/mobile acceptance, then follow the existing explicitly approved release route. Preview release metadata, signed release state, installed organization resources and plugin activation are unchanged. Historical branches are retained, not active development targets.
+
 ## Resume in this order
 
 1. Read this checkpoint, [verification index](verification-index.md), [architecture decisions](architecture-decisions.md) and [evidence maintenance](maintenance-and-evidence.md).
