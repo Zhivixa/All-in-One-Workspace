@@ -22,16 +22,13 @@ The goal is a simpler experience for staff, technicians, engineers, managers and
 
 ORAX connects staff, technicians, engineers and managers to the company management layer and GitHub shared foundation. It coordinates work, recovers authorized project context and checkpoints, helps advance approved actions and extends through reusable skills. The continuity capability is designed for software, hardware, business and other projects; no custom MCP or separate agent runtime is required. Actual execution remains governed by native permissions and available tools.
 
-- [Learn about ORAX and its philosophy](docs/orax.md)
-- [Assistant modules](docs/modular-assistant.md)
-
-## Explore
+## Guides
 
 | Start here | Discover |
 | --- | --- |
-| 🧩 [Fundamentals](docs/fundamentals.md) | Understand products, Projects, repositories, workflows and views. |
-| ⚙️ [Administrator guideline](docs/administrator-installation.md) | Install independently with PowerShell or Bash, or follow the manual guide. |
-| 💬 [User guideline](docs/user-guideline.md) | Learn the system and start working through ChatGPT. |
+| 🧩 [Fundamentals](docs/fundamentals.md) | Understand the company structure; useful for everyone, especially managers and administrators. |
+| ⚙️ [Administrator Guide](docs/administrator-installation.md) | Install and configure your own organization with one PowerShell or Bash command; prepare ORAX and user access. |
+| 💬 [User Guide — ORAX](docs/orax.md) | Learn to work with ORAX in ChatGPT; usage steps and 85 examples in English, Spanish and Persian. |
 
 Already using ORAX? Ask: **“Show me how this system works for my role. Guide me one step at a time.”**
 

@@ -1,4 +1,4 @@
-# ORAX — All-in-One Workspace AI Assistant
+# ORAX — All-in-One Workspace User Guide
 
 ![ORAX philosophy](assets/orax-philosophy.svg)
 
@@ -18,6 +18,8 @@ ORAX was chosen as a concise, four-letter name for a globally usable, voice-frie
 The user-facing plugin is ORAX; stable internal identity is master-company-assistant. Existing installations need the approved package-update route for the display-name change. The original [company workspace overview](assets/company-overview.svg) places ORAX between the four user roles and the existing company management and GitHub layers. The separate philosophy graphic is supplementary, not a replacement for that overview. See [modular Assistant](modular-assistant.md) and [repository-driven distribution](repository-driven-assistant.md). This source candidate does not imply deployed or live-certified behavior.
 
 ## Using ORAX in ChatGPT
+
+ORAX is the primary workspace interface for staff, technicians, engineers and managers. Ask your administrator for organization-specific access and installation details. For initial setup, follow the [ORAX plugin installation guide](../plugins/aio-workspace-loader/README.md). You may review the [Fundamentals](fundamentals.md) for the company structure; you do not need to learn all native GitHub operations to work through ORAX.
 
 | Step | English | Español | <span lang="fa" dir="rtl">فارسی</span> |
 | :--- | :--- | :--- | ---: |
@@ -186,4 +188,4 @@ ChatGPT controls plugin selection; mentioning ORAX alone does not guarantee acti
 
 ## Continue a real project in three steps
 
-Use a recovery prompt first, discuss and approve the next action, then explicitly authorize a checkpoint save when the results are verified. This keeps native work records authoritative and avoids redoing completed work. See [Assistant modules](modular-assistant.md), [user guideline](user-guideline.md) and [project continuity contract](../plugins/aio-workspace-assistant/references/project-continuity.md).
+Use a recovery prompt first, discuss and approve the next action, then explicitly authorize a checkpoint save when the results are verified. This keeps native work records authoritative and avoids redoing completed work. See [Assistant modules](modular-assistant.md), [administrator guide](administrator-installation.md) and [project continuity contract](../plugins/aio-workspace-assistant/references/project-continuity.md).
