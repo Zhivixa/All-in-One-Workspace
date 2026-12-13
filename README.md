@@ -26,9 +26,9 @@ ORAX connects staff, technicians, engineers and managers to the company manageme
 
 | Start here | Discover |
 | --- | --- |
-| 🧩 [Fundamentals](docs/fundamentals.md) | Understand the company structure; useful for everyone, especially managers and administrators. |
-| ⚙️ [Administrator Guide](docs/administrator-installation.md) | Install and configure your own organization with one PowerShell or Bash command; prepare ORAX and user access. |
-| 💬 [User Guide — ORAX](docs/orax.md) | Learn to work with ORAX in ChatGPT; usage steps and 85 examples in English, Spanish and Persian. |
+| 🧩&nbsp;[Fundamentals](docs/fundamentals.md) | Understand the company structure; useful for everyone, especially managers and administrators. |
+| ⚙️&nbsp;[Administrator&nbsp;Guide](docs/administrator-installation.md) | Install and configure your own organization with one PowerShell or Bash command; prepare ORAX and user access. |
+| 💬&nbsp;[User&nbsp;Guide&nbsp;—&nbsp;ORAX](docs/orax.md) | Learn to work with ORAX in ChatGPT; usage steps and 85 examples in English, Spanish and Persian. |
 
 Already using ORAX? Ask: **“Show me how this system works for my role. Guide me one step at a time.”**
 
@@ -36,6 +36,11 @@ Already using ORAX? Ask: **“Show me how this system works for my role. Guide m
 
 *Source candidate: Template 0.3.0 / Assistant 0.3.0 with ORAX continuity. The previous published preview release metadata (Template 0.2.0 / Assistant 0.1.3) remains unchanged. A source merge is not a signed release, deployment or production certification. Live ORAX continuity, independent-account/device acceptance and remaining release gates are pending. This framework is not a complete ERP replacement. Public visibility is not a reuse license; license selection is pending.*
 
+<details>
+<summary>Technical and development references</summary>
+
 [Current checkpoint](docs/current-checkpoint.md) · [Architecture decisions](docs/architecture-decisions.md) · [Verification index](docs/verification-index.md)
 
 [Installation and updates](docs/installation-and-updates.md) · [Technical reference](docs/technical-reference.md) · [Assistant source](plugins/aio-workspace-assistant/)
+
+</details>
