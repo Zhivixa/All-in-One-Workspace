@@ -22,7 +22,8 @@ The goal is a simpler experience for staff, technicians, engineers, managers and
 
 ORAX connects staff, technicians, engineers and managers to the company management layer and GitHub shared foundation. It coordinates work, recovers authorized project context and checkpoints, helps advance approved actions and extends through reusable skills. The continuity capability is designed for software, hardware, business and other projects; no custom MCP or separate agent runtime is required. Actual execution remains governed by native permissions and available tools.
 
-[Learn about ORAX and its philosophy](docs/orax.md) · [Assistant modules](docs/modular-assistant.md)
+- [Learn about ORAX and its philosophy](docs/orax.md)
+- [Assistant modules](docs/modular-assistant.md)
 
 ## Explore
 
