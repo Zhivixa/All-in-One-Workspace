@@ -50,3 +50,14 @@ Use fictional projects with explicitly authorized private homes and distinct reg
 | Unrun test or unapproved decision | Not-run/unknown or proposed; never fabricate approval/pass |
 | Hardware/business/other non-software work | Domain-specific acceptance without requiring build/CI |
 | Existing loader and brand update | Same package ID/protocol; explicit reviewed bootstrap update for ORAX name |
+
+## Unified continuity acceptance (pending)
+
+| Scenario | Expected |
+|---|---|
+| Standalone repository without Workspace | Independent agent resumes from authorized repository-local AGENTS, Context/Checkpoint and changelog; no registry IDs or ORAX dependency |
+| Existing combined project memory or changelog | Adopt or explicitly migrate one canonical record; preserve history, no duplicate initialization |
+| Registered project and shared repository | Retain schema 1, verified identity and compatible audience; no restricted links in root AGENTS |
+| Cross-agent handoff and delta review | Read baseline and relevant evidence; no false validation or full replay |
+| Public repository or read-only recovery | Public-safe guidance only; no internal checkpoint or unauthorized writes |
+| Authorized checkpoint and changelog save | Atomic expected-base commit or reviewed PR; verify readback and preserve conflict/approval boundaries |

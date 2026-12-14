@@ -14,3 +14,5 @@ The user-facing package is `plugins/aio-workspace-loader` (organization copy `co
 ## Project context and continuity
 
 ORAX stands for Orchestrate, Remember, Act, Extend. Four core project-management skills add project-scoped recovery, reconciliation, decisions and approved checkpoints for any project domain. See [continuity contract](references/project-continuity.md). Context is initialized only when explicitly authorized in an existing suitable private project repository. No custom MCP, database, service, runner or native tool registration. Existing domain gates, package identity and loader protocol remain unchanged.
+
+Unified repository-owned continuity supports independent standalone projects without ORAX or Workspace. AGENTS.md is the common entry point, the existing changelog records meaningful changes, and Context/Checkpoint remain in one authorized project home. Registered operations retain schema 1 and existing permission gates.

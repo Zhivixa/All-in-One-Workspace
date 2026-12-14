@@ -1,5 +1,8 @@
 # Changelog
 
+## Unified Project Context & Continuity Standard — source candidate
+- Extend existing ORAX continuity skills with a portable standalone repository profile, common AGENTS entry point and canonical changelog. Registered schema 1 and authorization remain unchanged; no new module, runtime, installer or release. Cross-agent acceptance pending.
+
 ## 0.3.0 release candidate (source)
 - Explicit non-Sandbox local owner pilot with installed identity checks, durable provisioning lock and disabled privileged automation; read-only live acceptance verifier and focused handoff.
 - Approved engineering skill parity: seven specialists, four enhanced existing skills and conditional multi-language profiles; 40 skills total, 16 modules unchanged.

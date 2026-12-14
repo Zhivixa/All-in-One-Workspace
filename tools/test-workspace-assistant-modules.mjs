@@ -56,3 +56,10 @@ for(const file of ["project-context.schema.json","project-checkpoint.schema.json
 const corePlugin=JSON.parse(read("plugin.json")),loaderPlugin=JSON.parse(readFileSync(new URL("../plugins/aio-workspace-loader/plugin.json",import.meta.url),"utf8"));
 for(const manifest of [corePlugin,loaderPlugin]){assert.equal(manifest.name,"master-company-assistant");assert.equal(manifest.extensions["com.openai"].interface.displayName,"ORAX");assert.ok(!manifest.mcpServers);}
 console.log("ORAX continuity routing, schema assets and stable package identity verified.");
+
+// Portable continuity retains the existing registered schema and permission gates.
+const continuity=read("references/project-continuity.md");
+for(const term of ["AGENTS.md","CHANGELOG.md",".ai/CONTEXT.md",".ai/CHECKPOINT.md","PROJECT_MEMORY.md",".ai/projects/<registered-project-key>/","no second canonical record"])assert.ok(continuity.includes(term),term);
+assert.ok(read("skills/project-context-management/SKILL.md").includes("standalone bypass"));
+assert.ok(read("references/acceptance-guide.md").includes("Standalone repository without Workspace"));
+console.log("Unified continuity guidance and compatibility boundaries verified.");

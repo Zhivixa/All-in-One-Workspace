@@ -1,5 +1,8 @@
 # Changelog
 
+## Unified Project Context & Continuity Standard — source candidate
+- Extend existing ORAX continuity skills with a portable standalone repository profile, common AGENTS entry point and canonical changelog. Registered schema 1 and authorization remain unchanged; no new module, runtime, installer or release. Cross-agent acceptance pending.
+
 ## Unreleased — ORAX continuity extension (0.3.0 candidate)
 - Brand the Assistant and user-facing loader ORAX; preserve package identity and bootstrap protocol 1.
 - Add four project continuity skills, project-scoped data contracts, lazy authorized initialization, checkpoint recovery, reconciliation, decision tracking and acceptance scenarios.

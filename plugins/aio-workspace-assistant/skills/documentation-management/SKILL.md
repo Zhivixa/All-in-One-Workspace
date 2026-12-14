@@ -19,3 +19,5 @@ Public help is a separate opt-in publication route, not a private repository vis
 
 ## ORAX project knowledge and decisions
 Use the indexed project-context-management and project-decision-management skills and pinned continuity contract. Keep canonical documents in their existing authorized location; link rather than duplicate. Initialization and checkpoint writes require explicit authorization and native permission.
+
+Apply the unified profile in the pinned continuity contract: preserve existing AGENTS.md and canonical changelog, keep internal memory in the authorized private project home and link rather than duplicate. Standalone compatibility does not grant ORAX permission outside registered scope.

@@ -4,6 +4,10 @@
 
 
 
+## Unified Project Context & Continuity Standard — 2026-12-14
+
+Owner approved an agent-independent repository-owned continuity standard with standalone and registered profiles. ORAX remains optional; registered schema 1 and existing modules and authorization gates are unchanged. Source guidance and acceptance coverage updated; no signed release, installer pin, installed organization or device activation change. Next: verify source CI and explicitly scoped cross-agent, registered-project and mobile acceptance before promotion. See the [continuity contract](../plugins/aio-workspace-assistant/references/project-continuity.md).
+
 ## Owner-approved conversational guide standard — 2026-12-13
 
 The owner approved Administrator Guide revision `c2ae3c31197659705c2d6914a5c15282b982c160` as the reference for reusable multilingual conversational examples. Record the [documentation standard](conversational-example-standard.md) and apply it to the ORAX User Guide: 85 examples in 13 ordered stages, retaining domain coverage, fictional company continuity, English/Spanish/Persian column order, Persian RTL and embedded Latin LTR. No formal prompt engineering required. Current active source is main; prior branch and pin history below is historical. Current pinned installer CI [49136923078](https://github.com/Zhivixa/All-in-One-Workspace/actions/runs/49136923078) completed successfully on Windows, Ubuntu and macOS; no new live installation, deployment, release or privilege changes. Documentation-only change; installer and skills unchanged. Next: scoped owner-pilot and independent-user acceptance when explicitly authorized.

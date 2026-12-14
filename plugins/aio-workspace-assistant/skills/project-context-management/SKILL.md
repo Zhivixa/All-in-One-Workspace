@@ -11,3 +11,5 @@ Read the pinned [operating contract](../../references/operating-contract.md), [c
 2. Read the expected project-scoped context.json, CONTEXT.md and CHECKPOINT.md at one pinned home commit. Verify schema, identity, links and native repository permissions. Distinguish inaccessible from absent and invalid from stale.
 3. Recover concise canonical knowledge and relevant documents, issue and decision references. Avoid unrelated history and inaccessible material. Read-only requests never initialize.
 4. Initialize only with explicit authorization and verified absence, no overwrite or fabricated history. Use approved native writes, read back exact committed files and report the commit. If safe writes are unavailable, return an unsaved proposal.
+
+5. Apply the unified profile in the pinned contract; registered projects keep schema 1 and one verified home. Locate existing AGENTS.md, changelog and legacy memory before proposing adoption. No duplicate records, invented IDs, standalone bypass or unauthorized migration.
