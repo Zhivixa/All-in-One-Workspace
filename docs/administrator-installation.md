@@ -9,13 +9,13 @@ Use an organization owner account and an interactive terminal. Before starting, 
 ### Windows — PowerShell
 
 ```powershell
-$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/58ecf56f114810ecf8432b8fb53d29f18588bb19/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p
+$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/762b92917726214bdbf4070ab0f23b28322df5f2/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p
 ```
 
 ### Linux / Ubuntu / macOS — Bash
 
 ```bash
-f="$(mktemp)" && curl -fsSL 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/58ecf56f114810ecf8432b8fb53d29f18588bb19/installer/install.sh' -o "$f" && bash "$f"
+f="$(mktemp)" && curl -fsSL 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/762b92917726214bdbf4070ab0f23b28322df5f2/installer/install.sh' -o "$f" && bash "$f"
 ```
 
 The launcher checks Node.js 20+ and GitHub CLI 2.65+ and offers to install or update missing prerequisites after your approval. Git itself is not required for this installer. Bash requires curl for the initial download; if a package manager cannot provide a supported prerequisite version, install it from its official source before retrying.
