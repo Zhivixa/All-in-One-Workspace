@@ -8,8 +8,7 @@ on:
       - 'examples/**'
       - 'starter/**'
       - 'tools/**'
-      - 'plugins/aio-workspace-assistant/**'
-      - 'plugins/aio-workspace-loader/**'
+      - 'policy/**'
       - 'release.json'
       - '.github/workflows/installer-candidate-validation.yml'
   workflow_dispatch:
@@ -31,13 +30,6 @@ jobs:
       - name: Checkout candidate
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2 (Node.js 24)
         with:
-          persist-credentials: false
-      - name: Checkout pinned ORAX organization guidance
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
-        with:
-          repository: Zhivixa/ChatGPT
-          ref: cc7eb893c7f9a02e4060a7660fbd9560e736f082
-          path: orax-guidance
           persist-credentials: false
       - name: Check Node version and syntax
         run: node --check installer/bootstrap.mjs

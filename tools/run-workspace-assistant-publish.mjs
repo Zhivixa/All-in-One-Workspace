@@ -16,12 +16,13 @@ export function inspectPublication(org,orgId,configId,expectedActor){
  const ah=n.branchCommit(r.full_name,r),read=p=>n.readBoundJson(r.full_name,p,ah.sha),av=read("installed-version.json");
  check(av.repositoryId===String(r.id)&&av.organizationId===orgId&&av.repositoryKind==="assistant"&&av.version===cv.version&&av.sourceCommit===cv.sourceCommit,"System versions diverge; reconcile before publication");
  const catalog=validateModuleCatalog(get("core/config/workspace-modules.json")),ac=read("core/config/workspace-modules.json");check(JSON.stringify(ac)===JSON.stringify(catalog),"Module catalog skew");
- validateAssistantManifest(read("core/references/repository-manifest.json"));const index=validateSkillIndex(read("core/references/skill-index.json"),catalog);
+ const manifest=validateAssistantManifest(read("core/references/repository-manifest.json"));const index=manifest.schemaVersion===2?null:validateSkillIndex(read("core/references/skill-index.json"),catalog);
  const runtime=runtimeSettings(get("custom/runtime-settings.json"),catalog),current=read("custom/assistant-policy.json");
  check(current.schemaVersion===1&&current.organizationId===orgId&&current.repositoryId===String(r.id),"Publication identity mismatch");
  const next=assistantPolicy({...current,enabled:true,enabledModules:runtime.modules},catalog,index);
  const tree=n.treeMap(r.full_name,ah.tree.sha);
- for(const skill of new Set(Object.values(index.modules).flat()))check(tree.has("core/skills/"+skill+"/SKILL.md"),"Missing managed skill "+skill);
+ if(index===null)check(![...tree.keys()].some(p=>p==="core/plugin.json"||p.startsWith("core/bootstrap-plugin/")||p.startsWith("core/skills/")||p==="core/references/skill-index.json"),"Unexpected client assets in policy repository");
+ else for(const skill of new Set(Object.values(index.modules).flat()))check(tree.has("core/skills/"+skill+"/SKILL.md"),"Missing managed skill "+skill);
  for(const p of Object.values(next.customSkills))check(tree.has(p),"Missing approved customization "+p);
  return {actorId,target,config,parent,assistant:r,head:ah,catalog,index,current,next,runtime};
 }

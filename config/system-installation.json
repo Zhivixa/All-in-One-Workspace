@@ -31,7 +31,6 @@
     "automaticClasses": [
       "security-fix",
       "bug-fix",
-      "skills",
       "documentation"
     ],
     "reviewClasses": [
@@ -52,17 +51,15 @@
     "automaticApplyRequiresOwnerOptIn": true
   },
   "assistant": {
-    "distribution": "repository-driven-loader",
-    "marketplaceSynchronization": false,
-    "deviceUpdate": "deferred",
+    "distribution": "organization-policy-only",
     "ordinaryUsersRequireExtraCredentials": false,
     "moduleCatalog": "core/config/workspace-modules.json",
     "moduleSettings": "custom/runtime-settings.json",
     "optionalModulesDefault": "disabled",
-    "loaderProtocol": 1,
+    "loaderProtocol": 2,
     "consumerManifest": "core/references/repository-manifest.json",
     "consumerPolicy": "custom/assistant-policy.json",
-    "readerAccess": "explicit-read-only-assistant-repository; no config access implied"
+    "readerAccess": "explicit-read-only-policy-repository; no config access implied"
   },
   "runtime": {
     "minimumGitHubPlan": "free",

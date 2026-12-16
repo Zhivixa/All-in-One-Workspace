@@ -7,7 +7,7 @@ export function planSystemUpdate(installed,candidate,policy){
  if(cmp(candidate.version,installed.version)<=0)return {decision:"UP_TO_DATE",canApply:false};
  const compatible=semver(candidate.minimumInstalledVersion)&&cmp(installed.version,candidate.minimumInstalledVersion)>=0&&candidate.version.split(".")[0]===installed.version.split(".")[0]&&candidate.schemaMigration!==true;
  // A module catalog, bootstrap or protocol change always requires owner review, even if mislabeled compatible.
- const pluginAsset=Object.values(candidate.assets??{}).some(list=>Array.isArray(list)&&list.some(f=>f?.path==="core/plugin.json"||f?.path?.startsWith("core/bootstrap-plugin/")||f?.sourcePath?.startsWith("plugins/")));
+ const pluginAsset=Object.values(candidate.assets??{}).some(list=>Array.isArray(list)&&list.some(f=>f?.path==="core/plugin.json"||f?.path?.startsWith("core/bootstrap-plugin/")||f?.path?.startsWith("core/skills/")||f?.path==="core/references/skill-index.json"||f?.sourcePath?.startsWith("plugins/")));
  if(pluginAsset)return {decision:"APPROVAL_REQUIRED",canApply:false,reason:"Plugin assets are outside Workspace updates"};
  const governanceChange=Object.values(candidate.assets??{}).some(list=>Array.isArray(list)&&list.some(f=>f?.path==="core/config/workspace-modules.json"||f?.path==="core/references/repository-manifest.json"||f?.path?.startsWith("core/bootstrap-plugin/")));
  const allowed=compatible&&!governanceChange&&policy.automaticClasses.includes(candidate.changeClass);

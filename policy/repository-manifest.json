@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 2,
+  "policyProtocol": 2,
+  "paths": {
+    "catalog": "core/config/workspace-modules.json",
+    "contract": "core/references/operating-contract.md",
+    "policy": "custom/assistant-policy.json",
+    "receipt": "installed-version.json"
+  }
+}

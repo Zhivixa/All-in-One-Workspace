@@ -12,7 +12,8 @@ function pass(test,detail){results.push({test,result:"VERIFIED",detail});console
 function getSnapshot(org,orgId,assistantId){
  const target=org+"/aio-workspace-ai-assistant",r=n.api("repos/"+target),head=n.branchCommit(target,r);
  const get=p=>n.readBoundJson(target,p,head.sha),tree=n.treeMap(target,head.tree.sha),receipt=get("installed-version.json"),catalog=get("core/config/workspace-modules.json");
- const resolved=resolveAssistantRelease({repo:r,expected:{organization:org,organizationId:orgId,repositoryId:assistantId},commit:head.sha,receipt,manifest:get("core/references/repository-manifest.json"),catalog,index:get("core/references/skill-index.json"),policy:get("custom/assistant-policy.json"),treePaths:new Set(tree.keys())});
+ const manifest=get("core/references/repository-manifest.json");
+ const resolved=resolveAssistantRelease({repo:r,expected:{organization:org,organizationId:orgId,repositoryId:assistantId},commit:head.sha,receipt,manifest,catalog,index:manifest.schemaVersion===2?null:get("core/references/skill-index.json"),policy:get("custom/assistant-policy.json"),treePaths:new Set(tree.keys())});
  return {r,head,receipt,catalog,resolved};
 }
 const ISSUE_QUERY='query($id:ID!){node(id:$id){... on Issue{id repository{id} projectItems(first:100,includeArchived:true){nodes{id isArchived project{id} content{... on Issue{id}} status:fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{optionId field{... on ProjectV2SingleSelectField{id}}}} product:fieldValueByName(name:"Product"){... on ProjectV2ItemFieldSingleSelectValue{optionId field{... on ProjectV2SingleSelectField{id}}}}} pageInfo{hasNextPage}}}}}';

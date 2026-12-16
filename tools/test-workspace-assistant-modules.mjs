@@ -1,57 +1,14 @@
 import assert from "node:assert/strict";
-import {readFileSync,readdirSync} from "node:fs";
-import {validateModuleCatalog,runtimeSettings as runtimeRaw,moduleEnabled as enabledRaw} from "./workspace-runtime-settings.mjs";
-import {bundlePath,guidancePath} from "../installer/configuration-bootstrap.mjs";
-const moduleCatalog=validateModuleCatalog(JSON.parse(readFileSync(new URL("../config/workspace-modules.json",import.meta.url),"utf8"))),runtimeSettings=x=>runtimeRaw(x,moduleCatalog),moduleEnabled=(x,id)=>enabledRaw(x,id,moduleCatalog);
-const root="../orax-guidance/plugins/orax/workspace-integration/organization-guidance/",read=p=>readFileSync(new URL(root+p,import.meta.url),"utf8");
-const sourcePrefix="plugins/orax/workspace-integration/organization-guidance/";
-const all=[...moduleCatalog.core,...moduleCatalog.optional];
-assert.equal(all.length,16);assert.equal(new Set(all.map(m=>m.id)).size,16);
-for(const m of all){
- const path="skills/"+m.id+"/SKILL.md",content=read(path);
- assert.ok(content.includes("name: "+m.id)&&content.includes("module gate for `"+m.id+"`")&&content.includes("native permissions"),m.id);
- assert.equal(guidancePath(sourcePrefix+path),"core/"+path);
-}
-for(const path of ["skills/operation-routing/SKILL.md","skills/engineering-delivery/SKILL.md","references/operating-contract.md"])assert.ok(/module/i.test(read(path)));
-for(const m of moduleCatalog.optional)assert.equal(moduleEnabled(runtimeSettings(),m.id),false);
-assert.equal(moduleEnabled(runtimeSettings({modules:["hardware-engineering","it-management","infrastructure-management"]}),"hardware-engineering"),true);
+import {readFileSync} from "node:fs";
+import {validateModuleCatalog,runtimeSettings,moduleEnabled} from "./workspace-runtime-settings.mjs";
+import {bundlePath} from "../installer/configuration-bootstrap.mjs";
+const catalog=validateModuleCatalog(JSON.parse(readFileSync(new URL("../config/workspace-modules.json",import.meta.url),"utf8")));
+assert.equal(catalog.core.length,5);assert.equal(catalog.optional.length,11);
+for(const m of catalog.optional)assert.equal(moduleEnabled(runtimeSettings({},catalog),m.id,catalog),false);
+assert.equal(moduleEnabled(runtimeSettings({modules:["software-engineering","cicd-management"]},catalog),"cicd-management",catalog),true);
+assert.throws(()=>runtimeSettings({modules:["cicd-management"]},catalog),/dependency/);
 assert.deepEqual(bundlePath("config/workspace-modules.json"),["both","core/config/workspace-modules.json"]);
-assert.deepEqual(bundlePath("docs/modular-assistant.md"),["config","core/docs/modular-assistant.md"]);
-console.log("All 16 module skills, bundle mappings, opt-in and permission boundaries verified.");
-
-const index=JSON.parse(read("references/skill-index.json"));
-assert.deepEqual(Object.keys(index.modules).sort(),all.map(m=>m.id).sort());
-const assigned=new Set();
-for(const m of all){const skills=index.modules[m.id];assert.ok(skills.includes(m.id));for(const id of skills){assigned.add(id);assert.ok(read("skills/"+id+"/SKILL.md").includes("name: "+id));}}
-for(const id of index.compatibilityRouters)assigned.add(id);
-for(const dir of readdirSync(new URL(root+"skills/",import.meta.url),{withFileTypes:true}))if(dir.isDirectory())assert.ok(assigned.has(dir.name),"Unrouted skill "+dir.name);
-for(const id of ["source-control","testing-verification","dependency-maintenance","change-management","incident-management","requirements-traceability"]){const s=read("skills/"+id+"/SKILL.md");assert.ok(s.includes("native permissions")&&s.includes("domain gate")||s.includes("domain execution")&&s.includes("native permissions"),id);}
-console.log("Complete module-to-skill index verified; no unrouted skill directories.");
-
-for(const name of ["quick-start.md","administrator-installation.md","user-guideline.md","installer-release-candidate.md"])assert.deepEqual(bundlePath("docs/"+name),["config","core/docs/"+name]);
-
-const stackProfiles=["index.md","dotnet.md","python.md","javascript-typescript.md","nodejs.md","react-nextjs.md","other-stacks.md"];
-for(const file of stackProfiles){
- const rel="references/software-profiles/"+file;
- const content=read(rel);
- assert.ok(content.trim().length>200,"Empty stack profile "+file);
- assert.equal(guidancePath(sourcePrefix+rel),"core/"+rel);
-}
-assert.equal(assigned.size,44,"Expected exactly 44 routed skill files");
-assert.ok(read("references/software-profiles/index.md").includes("not a global language default"));
-for(const id of ["coding-standards","configuration-environment-management","database-design-guidelines","legacy-dotnet-framework-maintenance","logging-error-handling","performance-scalability","application-security"]){
- assert.ok(index.modules["software-engineering"].includes(id),"Unmapped specialist "+id);
- const content=read("skills/"+id+"/SKILL.md");
- assert.ok(content.includes("native permissions")&&content.includes("enabled domain"),"Missing specialist gate "+id);
-}
-console.log("Stack-neutral engineering skills, profile bundle paths, and authorization guidance verified.");
-
-assert.equal(bundlePath("plugins/aio-workspace-loader/skills/repository-loader/SKILL.md"),null);
-assert.deepEqual(bundlePath("tools/workspace-assistant-distribution.mjs"),["both","core/tools/workspace-assistant-distribution.mjs"]);
-assert.deepEqual(bundlePath("tools/run-workspace-assistant-publish.mjs"),["config","core/tools/run-workspace-assistant-publish.mjs"]);
-
-// ORAX additive extension: no new module or loader identity.
-for(const id of ["project-context-management","project-continuity-management","project-planning-reconciliation","project-decision-management"]){assert.ok(index.modules["project-management"].includes(id));assert.ok(read("skills/"+id+"/SKILL.md").includes("native permissions"));}
-for(const file of ["project-context.schema.json","project-checkpoint.schema.json"]){const s=JSON.parse(read("references/"+file));assert.equal(s.properties.schemaVersion.const,1);assert.equal(s.additionalProperties,false);assert.ok(s.required.includes("projectId"));assert.equal(guidancePath(sourcePrefix+"references/"+file),"core/references/"+file);}
-assert.equal(bundlePath("plugins/aio-workspace-assistant/plugin.json"),null);
-console.log("Continuity routing, schema assets and independent plugin boundary verified.");
+for(const p of ["plugins/aio-workspace-assistant/plugin.json","plugins/aio-workspace-loader/plugin.json","plugins/aio-workspace-assistant/skills/project-management/SKILL.md"])assert.equal(bundlePath(p),null);
+const boot=readFileSync(new URL("../installer/configuration-bootstrap.mjs",import.meta.url),"utf8");
+assert.ok(!/GUIDANCE_SOURCE|GUIDANCE_PIN|Zhivixa\/ChatGPT|loadGuidance/.test(boot));
+console.log("Native modules and no external publisher dependency verified.");

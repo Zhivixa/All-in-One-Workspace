@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {parseConfigurationArgs,systemInventoryPlan,bundlePath,guidancePath} from "./configuration-bootstrap.mjs";
+import {parseConfigurationArgs,systemInventoryPlan,bundlePath} from "./configuration-bootstrap.mjs";
 const args=["--organization","example-sandbox","--organization-id","123"];
 assert.equal(parseConfigurationArgs(args).apply,false);assert.equal(parseConfigurationArgs([...args,"--apply"]).apply,true);
 for(const flag of ["--deploy","--setup-sync","--reset","--redeploy"])assert.throws(()=>parseConfigurationArgs([...args,flag]),/Unsupported/);
@@ -8,8 +8,6 @@ assert.equal(systemInventoryPlan([{name:"unrelated"}]).length,2);
 for(const n of ["company-config","aio-workspace-config","aio-workspace-ai-assistant"])assert.throws(()=>systemInventoryPlan([{name:n}]),/No adoption/);
 assert.equal(bundlePath("plugins/aio-workspace-assistant/skills/workflow-management/SKILL.md"),null);
 assert.equal(bundlePath("plugins/aio-workspace-loader/plugin.json"),null);
-assert.equal(guidancePath("plugins/orax/workspace-integration/organization-guidance/skills/workflow-management/SKILL.md"),"core/skills/workflow-management/SKILL.md");
-for(const p of ["plugin.json","references/../plugin.json","skills/x/executable.js"])assert.equal(guidancePath("plugins/orax/workspace-integration/organization-guidance/"+p),null);
 assert.equal(bundlePath("examples/company.example.json"),null);
 assert.equal(bundlePath(".agents/plugins/marketplace.json"),null);
 assert.equal(bundlePath("tools/activate-sandbox-project-sync.mjs"),null);
@@ -28,3 +26,7 @@ console.log("Configuration bootstrap policy tests passed: two private repositori
 
 assert.deepEqual(bundlePath("tools/workspace-runtime-settings.mjs"),["both","core/tools/workspace-runtime-settings.mjs"]);
 assert.deepEqual(bundlePath("config/workspace-modules.json"),["both","core/config/workspace-modules.json"]);
+
+assert.deepEqual(bundlePath("policy/repository-manifest.json"),["assistant","core/references/repository-manifest.json"]);
+assert.deepEqual(bundlePath("policy/operating-contract.md"),["assistant","core/references/operating-contract.md"]);
+assert.equal(bundlePath("policy/skills/example/SKILL.md"),null);
