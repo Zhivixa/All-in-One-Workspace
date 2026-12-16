@@ -1,6 +1,6 @@
 # Fundamentals — how your company fits together
 
-A short overview for every organization member, with deeper reference for managers and administrators. You do not need to learn every GitHub operation: ORAX is the primary user interface. Think of a company as a home for its products, projects and information.
+A short overview for every organization member, with deeper reference for managers and administrators. Think of a company as a home for its products, projects and information.
 
 ![Organization, product, Project and repository relationships](assets/company-relationships.svg)
 
@@ -27,7 +27,7 @@ A company can have many products; each can have many Projects and repositories. 
 | Work management | Tasks, bugs, tickets, epics, releases and documents | Issues, forms, PRs, files, checklists |
 | Monitoring | Planning, status, workloads and reports | Projects, views, authorized reports |
 
-ORAX in ChatGPT sits above these layers as the primary guided user interface. The standard GitHub plugin performs supported operations under the user's actual access. Reviewed native Actions may perform fixed operations only after authorization is verified.
+Members work through native GitHub interfaces and authorized tools. Reviewed native Actions may perform fixed operations only after authorization is verified.
 
 ## 3. Workflows
 
@@ -62,8 +62,8 @@ A type describes work, a stage describes progress, a field adds context, a view 
 
 Start with four shared roles: company configuration, documentation, customer support and business operations. Add infrastructure, website, marketing, product planning, software, hardware and manufacturing when needed. These are eleven defined roles, not eleven mandatory repositories per company.
 
-## 6. How the Assistant helps
+## 6. Working in your role
 
-A support user can ask to record a ticket. An engineer can ask to review an assigned bug. A manager can request a progress report. An administrator can ask for the next setup step. The Assistant resolves company and work item, follows rules, checks permissions and reports a verified result or explicit limitation.
+Support users record tickets, engineers review assigned issues, managers review authorized reports, and administrators manage approved setup and access. Use the canonical repository, workflow and native permission boundaries.
 
-**Explore next:** [User Guide — ORAX](orax.md) · [Administrator Guide](administrator-installation.md). The [technical domain model](company-domain-model.md) retains exact relationships and identity rules.
+**Explore next:** [User Guide](user-guideline.md) · [Administrator Guide](administrator-installation.md). The [technical domain model](company-domain-model.md) retains exact relationships and identity rules.

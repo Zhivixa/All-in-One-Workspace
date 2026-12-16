@@ -1,9 +1,11 @@
-# User Guide — ORAX
+# User Guide
 
-**[Open the ORAX User Guide](https://github.com/Zhivixa/All-in-One-Workspace/blob/main/docs/orax.md)**
+Use your organization's authorized GitHub account and assigned repositories and Projects.
 
-ORAX is the primary interface for staff, technicians, engineers and managers. The single user guide includes setup, conversation continuity, permission boundaries and 85 multilingual prompt examples. You do not need to learn every GitHub management operation to use ORAX for supported work.
+1. Ask your administrator which organization, repositories and Projects you should use, and verify access.
+2. Find your assigned issues and follow the approved workflow and status rules.
+3. Keep documents in their owning repositories and use canonical issue or pull-request links rather than duplicate records.
+4. Review and obtain approval for sensitive changes. Verify actual results and report blockers.
+5. Use authorized Project views and reports to review progress and plan the next work.
 
-For general company structure, see [Fundamentals](https://github.com/Zhivixa/All-in-One-Workspace/blob/main/docs/fundamentals.md). For account access and installation, ask your administrator or see the [Administrator Guide](https://github.com/Zhivixa/All-in-One-Workspace/blob/main/docs/administrator-installation.md).
-
-This page remains as a compatibility entry point for existing links; the ORAX page is the authoritative user guide.
+See [Fundamentals](fundamentals.md), [Quick start](quick-start.md) and [Administrator Guide](administrator-installation.md).
