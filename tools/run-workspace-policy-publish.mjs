@@ -29,8 +29,8 @@ export function publishPolicy(state,next){
  n.verifyOwner(state.config.owner.login,String(state.config.owner.id),state.actorId);n.ownerOnlyRepository(state.target,state.actorId);n.policyReadOnlyAudience(state.policy.full_name,state.actorId);
  check(n.branchCommit(state.target,state.config).sha===state.parent.sha&&n.branchCommit(state.policy.full_name,state.policy).sha===state.head.sha,"Publication source changed");
  const content=pretty(next);if(JSON.stringify(next)===JSON.stringify(state.current))return state.head.sha;
- const c=n.commitFiles(state.policy.full_name,state.policy,state.head,new Map([["custom/organization-policy.json",content]]),"Publish organization Policy policy");
- check(JSON.stringify(n.readBoundJson(state.policy.full_name,"custom/organization-policy.json",c))===JSON.stringify(next),"Policy policy readback failed");return c;
+ const c=n.commitFiles(state.policy.full_name,state.policy,state.head,new Map([["custom/organization-policy.json",content]]),"Publish organization policy");
+ check(JSON.stringify(n.readBoundJson(state.policy.full_name,"custom/organization-policy.json",c))===JSON.stringify(next),"Policy readback failed");return c;
 }
 async function main(){
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Use authenticated owner CLI");
@@ -42,7 +42,7 @@ async function main(){
  const next=organizationPolicy(candidate,state.catalog);
  console.log(pretty(next));if(!apply)return;
  check(stdin.isTTY,"Interactive owner confirmation required");const r=createInterface({input:stdin,output:stdout});try{check((await r.question("Type PUBLISH "+org+"/"+orgId+": ")).trim()==="PUBLISH "+org+"/"+orgId,"Confirmation mismatch")}finally{r.close()}
- console.log("POLICY POLICY VERIFIED "+publishPolicy(state,next));
+ console.log("POLICY VERIFIED "+publishPolicy(state,next));
 }
 import {pathToFileURL} from "node:url";
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error("STOPPED: "+e.message);process.exitCode=1});

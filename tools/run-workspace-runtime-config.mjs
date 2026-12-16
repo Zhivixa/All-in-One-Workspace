@@ -44,7 +44,7 @@ async function main(){
  guard();
  const publication=inspectPublication(org,orgId,configId,actorId);
  check(publication.parent.sha===parent.sha,"Configuration changed before publication");
- // Pause the consumer projection before changing selection. Failure leaves it paused.
+ // Pause the published policy projection before changing selection. Failure leaves it paused.
  publishPolicy(publication,{...publication.current,enabled:false});
  const set=(name,value)=>n.gh(["variable","set",name,"--repo",target,"--body",value]);
  set("AIO_RUNTIME_READY","false");guard();
@@ -59,6 +59,6 @@ async function main(){
  publishPolicy(published,published.next);
  set("AIO_RUNTIME_READY","true");
  check(JSON.parse(n.gh(["variable","list","--repo",target,"--json","name,value"])).some(v=>v.name==="AIO_RUNTIME_READY"&&v.value==="true"),"Readiness readback failed");
- console.log("RUNTIME SETTINGS AND POLICY POLICY VERIFIED. Existing build repositories are not changed or disabled automatically. Apply CI/CD preference separately if enabled; no runner registration or remote host change was performed.");
+ console.log("RUNTIME SETTINGS AND POLICY VERIFIED. Existing build repositories are not changed or disabled automatically. Apply CI/CD preference separately if enabled; no runner registration or remote host change was performed.");
 }
 main().catch(e=>{console.error("STOPPED: "+e.message+"; inspect settings and readiness before retrying");process.exitCode=1});

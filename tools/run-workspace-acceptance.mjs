@@ -41,7 +41,7 @@ function verifyIssue(org,registry,repoKey,number,master,blue,business){
 async function main(){
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Use authenticated local GitHub CLI without token/debug overrides");
  const [mode,org,orgId,id,...args]=process.argv.slice(2);
- check(["owner","reader"].includes(mode)&&/^[a-z0-9][a-z0-9-]{0,38}$/i.test(org??"")&&org.toLowerCase()!=="zhivixa"&&numeric(orgId)&&orgId!=="362847975"&&numeric(id),"Usage: node core/tools/run-workspace-acceptance.mjs owner ORGANIZATION ORG_ID CONFIG_ID [--fresh | --issue REPO_KEY NUMBER] OR reader ORGANIZATION ORG_ID ASSISTANT_ID");
+ check(["owner","reader"].includes(mode)&&/^[a-z0-9][a-z0-9-]{0,38}$/i.test(org??"")&&org.toLowerCase()!=="zhivixa"&&numeric(orgId)&&orgId!=="362847975"&&numeric(id),"Usage: node core/tools/run-workspace-acceptance.mjs owner ORGANIZATION ORG_ID CONFIG_ID [--fresh | --issue REPO_KEY NUMBER] OR reader ORGANIZATION ORG_ID POLICY_ID");
  if(mode==="reader"){
   check(!args.length,"Reader verification takes only Policy identity");
   const actor=n.api("user"),s=getSnapshot(org,orgId,id),p=s.r.permissions;

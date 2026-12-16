@@ -41,7 +41,7 @@ async function main(){
  verifyInstallationBinding({organization,organizationId,configId,config:boot,policy,registry,installed,av});
  const pilotGuard=()=>{if(!ownerPilot&&!recovery)return;native.policyReadOnlyAudience(policy.full_name,actorId);check(native.branchCommit(policy.full_name,policy).sha===policyHead.sha,"Policy changed during owner pilot");const vars=r=>verifiedVariablePages(JSON.parse(native.gh(["api","--hostname","github.com","--method","GET","--paginate","--slurp","repos/"+r+"/actions/variables?per_page=100"])));verifyPilotIsolation(vars(target),vars(policy.full_name),new Set(native.treeMap(target,parent.tree.sha).keys()));};
  pilotGuard();
- const conf=p=>get("core/config/"+p),defs=conf("project-templates.json"),blue=conf("company-blueprint.json"),master=conf("workspace-template.json"),policy=conf("business-rules.json"),productTemplate=conf("product-template.json");
+ const conf=p=>get("core/config/"+p),defs=conf("project-templates.json"),blue=conf("company-blueprint.json"),master=conf("workspace-template.json"),businessRules=conf("business-rules.json"),productTemplate=conf("product-template.json");
  const prRef=!recovery&&requestPath.match(/^pr:([1-9][0-9]*)@([a-f0-9]{40})$/);
  const queued=!recovery&&requestPath.match(/^(requests\/[a-z0-9-]+\.json)@([a-f0-9]{40})$/);
  let preview;
@@ -122,7 +122,7 @@ async function main(){
   const assets=new Map([...docAssets(x.project),["AIO-ROLE.md",getText("starter/repository-roles/"+role.key+"/README.md")],["AIO-CHECKLISTS.md",getText("starter/checklists.md")]]);
   for(const f of role.forms)assets.set(".github/ISSUE_TEMPLATE/"+f+".yml",getText("starter/issue-forms/"+f+".yml"));
   guard();native.installFiles(r.full_name,r,assets);
-  const labels=labelsFor(master,{products},role,bound.key,policy);
+  const labels=labelsFor(master,{products},role,bound.key,businessRules);
   labels.push({name:"project:"+x.project.key,color:"7057FF",description:"Canonical Project route: "+x.project.key});
   guard();native.configureLabels(r.full_name,labels);
  },
