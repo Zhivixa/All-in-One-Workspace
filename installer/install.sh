@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # All-in-One Workspace — one-command Unix installer.
 set -euo pipefail
-engine_url='https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/feaa1f771f862090f2813d1e62f8a28bfe857032/installer/configuration-bootstrap.mjs'
+engine_url='https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/0ebf324cd116d380088854bfc60d9f20a60b608e/installer/configuration-bootstrap.mjs'
 for name in GH_TOKEN GITHUB_TOKEN GH_ENTERPRISE_TOKEN GHE_TOKEN GH_DEBUG; do
   if [[ -n "${!name:-}" ]]; then echo "Remove $name from this session before installation." >&2; exit 1; fi
 done
