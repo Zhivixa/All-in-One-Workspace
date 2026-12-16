@@ -40,13 +40,13 @@ async function main(){
    verifyOwnerMembership(m,actorId,registry.organizationId);
    const o=using(readToken,()=>n.api("orgs/"+org));check(String(o.id)===registry.organizationId&&same(o.login,org)&&o.default_repository_permission==="none","Organization access policy changed");
   };
-  const ai=registry.systemRepositories.assistant,aiName=org+"/"+ai.name;
-  // The Access App intentionally has no Contents permission. The matching Assistant
+  const policyRepo=registry.systemRepositories.policy,policyName=org+"/"+policyRepo.name;
+  // The Access App intentionally has no Contents permission. The matching policy
   // receipt cannot be read with this token; do not request broad Contents privileges.
   // Verify its exact identity/audience using metadata and administration read instead.
   const aiGuard=()=>using(readToken,()=>{
-   const r=n.api("repos/"+aiName);check(String(r.id)===ai.id&&r.node_id===ai.nodeId&&String(r.owner?.id)===registry.organizationId&&r.private===true&&r.visibility==="private"&&!r.archived&&!r.fork,"Assistant identity mismatch");
-   n.assistantReadOnlyAudience(aiName,actorId);
+   const r=n.api("repos/"+policyName);check(String(r.id)===policyRepo.id&&r.node_id===policyRepo.nodeId&&String(r.owner?.id)===registry.organizationId&&r.private===true&&r.visibility==="private"&&!r.archived&&!r.fork,"policy identity mismatch");
+   n.policyReadOnlyAudience(policyName,actorId);
   });
   actorGuard();aiGuard();
   const binding={prNumber:b.prNumber,headSha:b.headSha,blobSha:b.blobSha,baseSha:b.baseSha,actorId:b.actorId};

@@ -20,7 +20,7 @@ export function suggestedModules(requests,defs,product,catalog){
 export async function askBusinessSetup(ask,defs,product,log=console.log){
  const products=[],requests=[],used=new Set();
  const addProduct=async()=>{const name=await ask("Product name (e.g. Sample Product). Press Enter without typing to finish adding products: ");if(!name)return false;const key=businessKey(name);check(!used.has(key)&&!["general","shared","constructor","prototype"].includes(key),"Duplicate or reserved product name");used.add(key);products.push({name,key});return true};
- log("Initial organization setup is optional. You can add Products and Projects later with the Administrator Assistant. Repository names and allocation are automatic.");
+ log("Initial organization setup is optional. You can add Products and Projects later through approved native operations. Repository names and allocation are automatic.");
  while(products.length<20&&await addProduct()){}
  const extra=async(productIdentity)=>{
   const templates=defs.projectTemplates.filter(t=>!productIdentity||t.key!=="shared-component");

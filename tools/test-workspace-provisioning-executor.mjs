@@ -4,7 +4,7 @@ import {emptyRegistry,planProject,planNewProduct} from "./workspace-provisioning
 import {readFileSync} from "node:fs";
 const read=p=>JSON.parse(readFileSync(new URL("../config/"+p,import.meta.url),"utf8"));
 const defs=read("project-templates.json"),blue=read("company-blueprint.json"),master=read("workspace-template.json"),prod=read("product-template.json");
-const registry=emptyRegistry("example-sandbox","123",{config:{id:"456",name:"aio-workspace-config"},assistant:{id:"789",name:"aio-workspace-ai-assistant"}});
+const registry=emptyRegistry("example-sandbox","123",{config:{id:"456",name:"aio-workspace-config"},policy:{id:"789",name:"aio-workspace-policy"}});
 const make=(r,fail=false)=>{
  let count=100,creates=0,projects=0,persisted=false;const entries=[],bound=new Map();
  const adapter={guard:()=>{},receipt:(event,data)=>entries.push({event,data}),verifyRepository:(b,s)=>assert.equal(b.name,s.name),createRepository:s=>{creates++;const id=String(++count),x={id,nodeId:"R_"+id,name:s.name};bound.set(s.key,x);return x},configureRepository:()=>{},createProject:s=>{projects++;return {id:"P_"+(++count),title:s.title,number:count}},configureProject:(p,s,next)=>{if(fail)throw Error("mock failure");return {...p,fields:[],repositoryNodeIds:s.repositoryKeys.map(k=>next.repositories[k].nodeId)}},persist:()=>{persisted=true;return "a".repeat(40)}};

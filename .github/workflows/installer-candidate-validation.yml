@@ -34,7 +34,7 @@ jobs:
       - name: Source separation audit (diagnostic)
         shell: bash
         run: |
-          git grep -inE 'ORAX|ChatGPT|OpenAI|ai-assistant|assistant|skill-index|customSkills|bootstrap-plugin|marketplace|\bMCP\b|\bAI\b|plugins/' -- ':!.github/workflows/installer-candidate-validation.yml' || true
+          git grep -inE 'ORAX|ChatGPT|OpenAI|ai-assistant|assistant|skill-index|customSkills|bootstrap-plugin|marketplace|(^|[^[:alnum:]_])MCP([^[:alnum:]_]|$)|(^|[^[:alnum:]_])AI([^[:alnum:]_]|$)|plugins/' -- ':!.github/workflows/installer-candidate-validation.yml' || true
       - name: Check Node version and syntax
         run: node --check installer/bootstrap.mjs
       - name: Configuration-only bootstrap policy

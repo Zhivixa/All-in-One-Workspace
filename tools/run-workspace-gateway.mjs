@@ -36,8 +36,8 @@ async function main(){
  writeFileSync("aio-gateway-receipt.jsonl",JSON.stringify({event:"APPROVAL",binding:preview.binding,reviewDigest:preview.reviewDigest})+"\n",{flag:"wx"});
  const broker=await createProvisioningBroker({clientId,pem,organizationId:orgId,appId:gateway.appId});
  try{
-  const sys=registry.systemRepositories,cfg=sys.config,assistant=sys.assistant;
-  const control=await broker.mint({contents:"read",administration:"read",members:"read",pull_requests:"read",organization_projects:"write"},[cfg,assistant]);
+  const sys=registry.systemRepositories,cfg=sys.config,policy=sys.policy;
+  const control=await broker.mint({contents:"read",administration:"read",members:"read",pull_requests:"read",organization_projects:"write"},[cfg,policy]);
   const cfgWrite=await broker.mint({contents:"write"},[cfg]);
   const inventory=await broker.mint({},undefined);
   const live=(endpoint,token=control)=>get(endpoint,token);
@@ -54,11 +54,11 @@ async function main(){
    const environment=live("repos/"+target+"/environments/aio-provisioning",trusted),branches=live("repos/"+target+"/environments/aio-provisioning/deployment-branch-policies?per_page=100",trusted);
    check(branches.total_count===1,"Incomplete or broad environment branch policy");verifyProtectedEnvironment(environment,branches.branch_policies,initial.repository.default_branch);
   }
-  const owner=verifyOwner(),boot=live("repos/"+target),ai=live("repos/"+org+"/"+assistant.name);
-  checkRepository(boot,cfg);checkRepository(ai,assistant);ownerOnly(boot,control);ownerOnly(ai,control);
+  const owner=verifyOwner(),boot=live("repos/"+target),policyRepo=live("repos/"+org+"/"+policy.name);
+  checkRepository(boot,cfg);checkRepository(policyRepo,policy);ownerOnly(boot,control);ownerOnly(policyRepo,control);
   const parent=using(control,()=>n.branchCommit(target,boot));check(parent.sha===base,"Configuration revision changed");
-  const av=using(control,()=>n.readBoundJson(ai.full_name,"installed-version.json",n.branchCommit(ai.full_name,ai).sha));
-  check(av.version===installedVersion.version&&av.sourceCommit===installedVersion.sourceCommit&&av.organizationId===orgId&&av.repositoryId===assistant.id,"System repositories are on different versions");
+  const av=using(control,()=>n.readBoundJson(policyRepo.full_name,"installed-version.json",n.branchCommit(policyRepo.full_name,policyRepo).sha));
+  check(av.version===installedVersion.version&&av.sourceCommit===installedVersion.sourceCommit&&av.organizationId===orgId&&av.repositoryId===policy.id,"System repositories are on different versions");
   const plan=preview.plan,projectList=plan.projects??[{project:plan.project,repository:plan.repository}];
   check(projectList.length>0&&projectList.length<=8,"Invalid business resource batch");
   const liveRepos=()=>using(inventory,()=>n.inventory(org)),liveProjects=()=>using(control,()=>n.orgProjects(org));

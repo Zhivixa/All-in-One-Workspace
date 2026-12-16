@@ -11,7 +11,7 @@ const check=(v,m)=>{if(!v)throw Error(m)};
 const gh=a=>{const r=spawnSync("gh",a,{encoding:"utf8",timeout:90000,maxBuffer:8*1024*1024});check(!r.error&&r.status===0,"Release lookup failed");return r.stdout};
 const api=p=>JSON.parse(gh(["api","--hostname","github.com",p]));
 export function readApprovedRelease(installed,policy){
- check(policy.sourceRepository===source&&policy.sourceRepositoryId===id&&policy.marketplaceSynchronization===false,"Unexpected release source policy");
+ check(policy.sourceRepository===source&&policy.sourceRepositoryId===id,"Unexpected release source policy");
  if(policy.mode==="manual"&&process.env.GITHUB_EVENT_NAME==="schedule")return {decision:{decision:"MANUAL_MODE"}};
  if(!existsSync("custom/update-signing-public.pem"))return {decision:{decision:"TRUST_KEY_REQUIRED"}};
  const upstream=api("repos/"+source);check(String(upstream.id)===id&&upstream.full_name===source&&!upstream.private,"Publisher identity mismatch");

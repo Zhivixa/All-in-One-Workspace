@@ -45,7 +45,7 @@ async function main(){
  const appId=await ask("Provisioning App numeric App ID from GitHub App settings (required; no default): "),clientId=await ask("Provisioning App Client ID from GitHub App settings (required; no default): "),pem=readFileSync((await ask("Local file path to the provisioning App private-key PEM (required; do not paste the key itself): ")).replace(/^"(.*)"$/,"$1"),"utf8");
  check(/^[1-9][0-9]*$/.test(appId),"Invalid App ID");
  const broker=await createProvisioningBroker({clientId,pem,organizationId:orgId,appId});
- try{const token=await broker.mint({contents:"read",administration:"read",members:"read",pull_requests:"read",organization_projects:"write"},[registry.systemRepositories.config,registry.systemRepositories.assistant]);await broker.revoke(token)}finally{await broker.close()}
+ try{const token=await broker.mint({contents:"read",administration:"read",members:"read",pull_requests:"read",organization_projects:"write"},[registry.systemRepositories.config,registry.systemRepositories.policy]);await broker.revoke(token)}finally{await broker.close()}
  const guard=()=>{n.verifyOwner(org,orgId,actorId);n.ownerOnlyRepository(target,actorId);check(n.branchCommit(target,boot).sha===parent.sha,"Configuration changed")};
  guard();
  if(enhanced){

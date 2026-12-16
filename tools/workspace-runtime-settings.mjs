@@ -31,7 +31,7 @@ export async function askModules(ask,current=[],catalog){
  const previous=new Set(moduleSelection(current,catalog)),selected=[],core=new Set(catalog.core.map(x=>x.id));
  for(const m of catalog.optional){
   if(!m.requires.every(x=>core.has(x)||selected.includes(x)))continue;
-  const answer=(await ask("Enable "+m.name+" guidance?\n  Y = Enable this Assistant capability; N = Leave it disabled. No permissions or repositories are created.\n  Press Enter for "+(previous.has(m.id)?"Yes (default)":"No (default)")+".\n  Your choice: ")).toLowerCase();
+  const answer=(await ask("Enable "+m.name+" management module?\n  Y = Enable this management module; N = Leave it disabled. No permissions or repositories are created.\n  Press Enter for "+(previous.has(m.id)?"Yes (default)":"No (default)")+".\n  Your choice: ")).toLowerCase();
   check(["","y","yes","n","no"].includes(answer),"Choose yes or no");
   if(answer?["y","yes"].includes(answer):previous.has(m.id))selected.push(m.id);
  }

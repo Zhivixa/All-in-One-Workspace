@@ -1,6 +1,6 @@
 # Template as Code — v0.2.0
 
-Status: offline planning package, not a deployed company template. No external service, custom MCP, credentials, or automatic apply.
+Status: offline planning package, not a deployed company template. No external service, credentials, or automatic apply.
 
 | Artifact | Responsibility |
 |---|---|
