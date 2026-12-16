@@ -12,15 +12,15 @@ export function parseOwnerProvisioningArgs(argv){
  if(ownerPilot)check(!/^(pr:|requests\/)/.test(requestPath),"Owner pilot accepts a reviewed local request file only");
  return {organization,organizationId,configId,requestPath,apply,ownerPilot,sandbox};
 }
-export function verifyInstallationBinding({organization,organizationId,configId,config,assistant,registry,installed,av}){
- check(registry?.schemaVersion===2&&registry.organization===organization&&registry.organizationId===organizationId&&registry.systemRepositories?.config?.id===configId&&registry.systemRepositories.config.nodeId===config.node_id&&registry.systemRepositories?.assistant?.id===String(assistant.id)&&registry.systemRepositories.assistant.nodeId===assistant.node_id,"Installation registry identity mismatch");
- check(config.name==="aio-workspace-config"&&assistant.name==="aio-workspace-ai-assistant"&&String(config.id)===configId&&String(config.owner?.id)===organizationId&&String(assistant.owner?.id)===organizationId&&config.private===true&&assistant.private===true&&!config.archived&&!assistant.archived&&!config.fork&&!assistant.fork,"System repository scope mismatch");
- check(installed?.schemaVersion===2&&av?.schemaVersion===2&&installed.repositoryKind==="config"&&av.repositoryKind==="assistant"&&installed.organizationId===organizationId&&av.organizationId===organizationId&&installed.repositoryId===configId&&av.repositoryId===String(assistant.id)&&typeof installed.version==="string"&&/^\d+\.\d+\.\d+$/.test(installed.version)&&sha(installed.sourceCommit)&&av.version===installed.version&&av.sourceCommit===installed.sourceCommit,"System version/receipt mismatch");
+export function verifyInstallationBinding({organization,organizationId,configId,config,policy,registry,installed,av}){
+ check(registry?.schemaVersion===2&&registry.organization===organization&&registry.organizationId===organizationId&&registry.systemRepositories?.config?.id===configId&&registry.systemRepositories.config.nodeId===config.node_id&&registry.systemRepositories?.policy?.id===String(policy.id)&&registry.systemRepositories.policy.nodeId===policy.node_id,"Installation registry identity mismatch");
+ check(config.name==="aio-workspace-config"&&policy.name==="aio-workspace-policy"&&String(config.id)===configId&&String(config.owner?.id)===organizationId&&String(policy.owner?.id)===organizationId&&config.private===true&&policy.private===true&&!config.archived&&!policy.archived&&!config.fork&&!policy.fork,"System repository scope mismatch");
+ check(installed?.schemaVersion===2&&av?.schemaVersion===2&&installed.repositoryKind==="config"&&av.repositoryKind==="policy"&&installed.organizationId===organizationId&&av.organizationId===organizationId&&installed.repositoryId===configId&&av.repositoryId===String(policy.id)&&typeof installed.version==="string"&&/^\d+\.\d+\.\d+$/.test(installed.version)&&sha(installed.sourceCommit)&&av.version===installed.version&&av.sourceCommit===installed.sourceCommit,"System version/receipt mismatch");
  return true;
 }
-export function verifyPilotIsolation(configVars,assistantVars,paths){
- check(configVars&&assistantVars&&paths instanceof Set,"Complete pilot preflight required");
- for(const v of [configVars,assistantVars])for(const name of ["AIO_PROVISIONING_ENABLED","AIO_WORKSPACE_SYNC_ENABLED","AIO_AUTOMATIC_UPDATES_ENABLED","AIO_ACCESS_ENABLED"])check(v[name]===undefined||v[name]==="false","Privileged automation or automatic updates are enabled: "+name);
+export function verifyPilotIsolation(configVars,policyVars,paths){
+ check(configVars&&policyVars&&paths instanceof Set,"Complete pilot preflight required");
+ for(const v of [configVars,policyVars])for(const name of ["AIO_PROVISIONING_ENABLED","AIO_WORKSPACE_SYNC_ENABLED","AIO_AUTOMATIC_UPDATES_ENABLED","AIO_ACCESS_ENABLED"])check(v[name]===undefined||v[name]==="false","Privileged automation or automatic updates are enabled: "+name);
  check(!paths.has("registry/gateway-policy.json")&&!paths.has("registry/sync-policy.json"),"Existing or partial App activation; reconcile before owner pilot");
  return true;
 }

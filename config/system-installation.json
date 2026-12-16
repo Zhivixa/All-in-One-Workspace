@@ -1,10 +1,10 @@
 {
   "schemaVersion": 2,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "status": "candidate",
   "repositories": {
     "config": "aio-workspace-config",
-    "assistant": "aio-workspace-ai-assistant"
+    "policy": "aio-workspace-policy"
   },
   "installation": {
     "createOperationalResources": false,
@@ -44,21 +44,18 @@
       "catalog/",
       "registry/"
     ],
-    "marketplaceSynchronization": false,
     "executionStatus": "signed-managed-candidate-apply-and-owner-rollback-implemented-live-verification-pending",
     "trustKeyPath": "custom/update-signing-public.pem",
     "automaticEnableVariable": "AIO_AUTOMATIC_UPDATES_ENABLED",
     "automaticApplyRequiresOwnerOptIn": true
   },
-  "assistant": {
-    "distribution": "organization-policy-only",
-    "ordinaryUsersRequireExtraCredentials": false,
+  "policy": {
     "moduleCatalog": "core/config/workspace-modules.json",
     "moduleSettings": "custom/runtime-settings.json",
     "optionalModulesDefault": "disabled",
-    "loaderProtocol": 2,
-    "consumerManifest": "core/references/repository-manifest.json",
-    "consumerPolicy": "custom/assistant-policy.json",
+    "policyProtocol": 2,
+    "manifest": "core/references/repository-manifest.json",
+    "publishedSettings": "custom/organization-policy.json",
     "readerAccess": "explicit-read-only-policy-repository; no config access implied"
   },
   "runtime": {

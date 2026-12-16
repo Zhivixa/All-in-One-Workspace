@@ -35,11 +35,11 @@ async function main(){
  const parent=native.branchCommit(target,boot),get=p=>native.readBoundJson(target,p,parent.sha);
  const registry=get("registry/resources.json"),installed=get("installed-version.json");
  check(registry.schemaVersion===2&&registry.organization===organization&&registry.organizationId===organizationId&&registry.systemRepositories.config.id===configId&&registry.systemRepositories.config.nodeId===boot.node_id&&installed.organizationId===organizationId&&installed.repositoryId===configId,"Installation receipt mismatch");
- const assistant=native.api("repos/"+organization+"/aio-workspace-ai-assistant");native.verifyPrivateRepo(assistant,scope,"aio-workspace-ai-assistant",registry.systemRepositories.assistant);
- check(assistant.node_id===registry.systemRepositories.assistant.nodeId,"Assistant receipt mismatch");
- const assistantHead=native.branchCommit(assistant.full_name,assistant),av=native.readBoundJson(assistant.full_name,"installed-version.json",assistantHead.sha);
- verifyInstallationBinding({organization,organizationId,configId,config:boot,assistant,registry,installed,av});
- const pilotGuard=()=>{if(!ownerPilot&&!recovery)return;native.assistantReadOnlyAudience(assistant.full_name,actorId);check(native.branchCommit(assistant.full_name,assistant).sha===assistantHead.sha,"Assistant changed during owner pilot");const vars=r=>verifiedVariablePages(JSON.parse(native.gh(["api","--hostname","github.com","--method","GET","--paginate","--slurp","repos/"+r+"/actions/variables?per_page=100"])));verifyPilotIsolation(vars(target),vars(assistant.full_name),new Set(native.treeMap(target,parent.tree.sha).keys()));};
+ const policy=native.api("repos/"+organization+"/aio-workspace-policy");native.verifyPrivateRepo(policy,scope,"aio-workspace-policy",registry.systemRepositories.policy);
+ check(policy.node_id===registry.systemRepositories.policy.nodeId,"Policy receipt mismatch");
+ const policyHead=native.branchCommit(policy.full_name,policy),av=native.readBoundJson(policy.full_name,"installed-version.json",policyHead.sha);
+ verifyInstallationBinding({organization,organizationId,configId,config:boot,policy,registry,installed,av});
+ const pilotGuard=()=>{if(!ownerPilot&&!recovery)return;native.policyReadOnlyAudience(policy.full_name,actorId);check(native.branchCommit(policy.full_name,policy).sha===policyHead.sha,"Policy changed during owner pilot");const vars=r=>verifiedVariablePages(JSON.parse(native.gh(["api","--hostname","github.com","--method","GET","--paginate","--slurp","repos/"+r+"/actions/variables?per_page=100"])));verifyPilotIsolation(vars(target),vars(policy.full_name),new Set(native.treeMap(target,parent.tree.sha).keys()));};
  pilotGuard();
  const conf=p=>get("core/config/"+p),defs=conf("project-templates.json"),blue=conf("company-blueprint.json"),master=conf("workspace-template.json"),policy=conf("business-rules.json"),productTemplate=conf("product-template.json");
  const prRef=!recovery&&requestPath.match(/^pr:([1-9][0-9]*)@([a-f0-9]{40})$/);
@@ -72,7 +72,7 @@ async function main(){
   check(recoveredRepos.every((r,i)=>r.name===projectList[i].repository.name&&/^[1-9][0-9]*$/.test(r.id)&&typeof r.nodeId==="string")&&new Set(recoveredRepos.map(r=>r.id)).size===2,"Repository receipts mismatch");
   const first=projectList[0].project,created=events[1].data;
   check(completedProject.id===created.id&&completedProject.number===created.number&&completedProject.title===created.title&&Object.keys(first).every(k=>JSON.stringify(first[k])===JSON.stringify(completedProject[k])),"Verified Project receipt differs from original plan");
-  check(repos.length===4&&repos.every(r=>[configId,String(assistant.id),...recoveredRepos.map(b=>b.id)].includes(String(r.id)))&&projects.all.length===1&&projects.all[0].id===completedProject.id&&projects.all[0].title===first.title&&projects.all[0].number===completedProject.number&&projects.all[0].public===false&&!projects.all[0].closed&&native.listRest("orgs/"+organization+"/teams").length===0,"Unexpected native inventory; stop without adoption");
+  check(repos.length===4&&repos.every(r=>[configId,String(policy.id),...recoveredRepos.map(b=>b.id)].includes(String(r.id)))&&projects.all.length===1&&projects.all[0].id===completedProject.id&&projects.all[0].title===first.title&&projects.all[0].number===completedProject.number&&projects.all[0].public===false&&!projects.all[0].closed&&native.listRest("orgs/"+organization+"/teams").length===0,"Unexpected native inventory; stop without adoption");
   check(native.api("repos/"+target+"/git/matching-refs/tags/"+ownerPilotLock).every(x=>x.ref!=="refs/tags/"+ownerPilotLock),"Recovery lock exists; reconcile before retry");
   // Verify every already-installed asset before the owner approves any write.
   const readStarter=p=>{const f=native.api("repos/"+target+"/contents/core/"+p+"?ref="+parent.sha);check(f.encoding==="base64"&&f.type==="file","Missing installed starter");const v=Buffer.from(f.content,"base64").toString("utf8");check(native.blobSha(v)===f.sha,"Starter hash mismatch");return v};

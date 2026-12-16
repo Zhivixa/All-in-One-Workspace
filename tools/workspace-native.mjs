@@ -192,7 +192,7 @@ export function readBoundJson(target,path,ref){const f=api("repos/"+target+"/con
 export function commitFiles(target,repo,parent,changes,message,documentNavigation=false){
  const old=treeMap(target,parent.tree.sha);
  assert(branchCommit(target,repo).sha===parent.sha,"Concurrent change");
- for(const p of changes.keys())assert((documentNavigation&&(/^(document-center|public-help|[a-z0-9-]+-help)$/.test(repo.name))&&["README.md","company/README.md","policies/README.md","procedures/README.md","knowledge-base/README.md"].includes(p))||p==="custom/runtime-settings.json"||p==="custom/assistant-policy.json"||p==="registry/resources.json"||p==="installed-version.json"||p.startsWith("core/")||p.startsWith("catalog/")||p.startsWith("registry/")||p.startsWith(".github/workflows/"),"Unexpected managed path");
+ for(const p of changes.keys())assert((documentNavigation&&(/^(document-center|public-help|[a-z0-9-]+-help)$/.test(repo.name))&&["README.md","company/README.md","policies/README.md","procedures/README.md","knowledge-base/README.md"].includes(p))||p==="custom/runtime-settings.json"||p==="custom/organization-policy.json"||p==="registry/resources.json"||p==="installed-version.json"||p.startsWith("core/")||p.startsWith("catalog/")||p.startsWith("registry/")||p.startsWith(".github/workflows/"),"Unexpected managed path");
  const entries=[...changes].map(([path,content])=>({path,mode:"100644",type:"blob",...(content===null?{sha:null}:{content})}));
  if(!entries.length)return parent.sha;
  const t=api("repos/"+target+"/git/trees","POST",{base_tree:parent.tree.sha,tree:entries}),after=treeMap(target,t.sha);
@@ -204,9 +204,9 @@ export function commitFiles(target,repo,parent,changes,message,documentNavigatio
  assert(branchCommit(target,repo).sha===c.sha,"Commit readback failed");return c.sha;
 }
 
-export function assistantReadOnlyAudience(target,actorId){
+export function policyReadOnlyAudience(target,actorId){
  const collaborators=listRest("repos/"+target+"/collaborators?affiliation=all"),teams=listRest("repos/"+target+"/teams");
  const readOnly=p=>p?.pull===true&&!p.push&&!p.admin&&!p.maintain&&!p.triage;
- assert(collaborators.some(x=>String(x.id)===actorId&&x.permissions?.admin===true)&&collaborators.every(x=>String(x.id)===actorId||readOnly(x.permissions))&&teams.every(x=>readOnly(x.permissions)),"Assistant repository has non-owner writers or unverifiable audience; deny publication");
+ assert(collaborators.some(x=>String(x.id)===actorId&&x.permissions?.admin===true)&&collaborators.every(x=>String(x.id)===actorId||readOnly(x.permissions))&&teams.every(x=>readOnly(x.permissions)),"Policy repository has non-owner writers or unverifiable audience; deny publication");
  return true;
 }

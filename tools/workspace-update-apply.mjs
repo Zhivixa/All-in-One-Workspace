@@ -12,13 +12,13 @@ export function verifyReleaseManifest(bytes,signature,keyPem){
  return r;
 }
 export function buildManagedUpdate(kind,installed,release,current,contents){
- check(["config","assistant"].includes(kind)&&installed.repositoryKind===kind&&installed.schemaVersion===2&&release.schemaMigration!==true,"Unsupported repository/schema migration");
+ check(["config","policy"].includes(kind)&&installed.repositoryKind===kind&&installed.schemaVersion===2&&release.schemaMigration!==true,"Unsupported repository/schema migration");
  check(release.previousVersion===installed.version&&release.previousSourceCommit===installed.sourceCommit,"Release is not an exact successor of the installed revision");
  const files=release.assets[kind];check(Array.isArray(files)&&files.length<=200,"Invalid release asset list");
  const seen=new Set(),changes=[];
  for(const f of files){
   check(validPath(f.path)&&!seen.has(f.path)&&typeof f.sourcePath==="string"&&/^(config|tools|starter|policy|docs)\/[a-zA-Z0-9_.\/-]+$/.test(f.sourcePath)&&!f.sourcePath.split("/").some(x=>!x||x==="."||x===".."),"Invalid or duplicate managed path");
-  check(!f.path.startsWith("core/bootstrap-plugin/")&&f.path!=="core/plugin.json"&&!f.path.startsWith("core/skills/")&&f.path!=="core/references/skill-index.json"&&!f.sourcePath.startsWith("plugins/"),"Plugin distribution is outside Workspace updates");
+  check(/^(core\/(config|tools|starter|docs)\/|core\/references\/(repository-manifest\.json|operating-contract\.md)$)/.test(f.path),"Outside native managed asset scope");
   seen.add(f.path);
   // Only explicit exact baseline writes; deletions and workflow changes require a separate migration.
   check((f.previousBlob===null||/^[a-f0-9]{40}$/.test(f.previousBlob))&&/^[a-f0-9]{40}$/.test(f.nextBlob)&&/^[a-f0-9]{64}$/.test(f.sha256),"Invalid release hashes");

@@ -10,7 +10,7 @@ import {tmpdir} from "node:os";
 import {join,dirname} from "node:path";
 const SOURCE="Zhivixa/All-in-One-Workspace",SOURCE_ID="1487068031";
 const PIN="466bb219b1a499cce0251bfc9de447c249ead0f0";
-const NAMES={config:"aio-workspace-config",assistant:"aio-workspace-ai-assistant"};
+const NAMES={config:"aio-workspace-config",policy:"aio-workspace-policy"};
 const check=(v,m)=>{if(!v)throw Error(m)};
 const id=x=>/^[1-9][0-9]*$/.test(String(x??""));
 const same=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
@@ -29,7 +29,7 @@ export function parseConfigurationArgs(args){
 }
 export function systemInventoryPlan(repos){
  check(Array.isArray(repos),"Incomplete inventory");
- check(!repos.some(r=>["company-config",...Object.values(NAMES)].some(n=>same(n,r.name))),"Existing legacy or system repository found. No adoption, duplicate install, automatic rename or overwrite; use a reviewed migration/recovery.");
+ check(!repos.some(r=>same("company-config",r.name)||/^aio-workspace-/i.test(r.name)),"Existing legacy or system repository found. No adoption, duplicate install, automatic rename or overwrite; use a reviewed migration/recovery.");
  return Object.entries(NAMES).map(([key,name])=>({key,name,private:true,auto_init:true,has_issues:false,has_wiki:false}));
 }
 function gh(args,input){
@@ -72,9 +72,8 @@ function install(r,files){
  return c.sha;
 }
 export function bundlePath(path){
- if(path.startsWith("plugins/"))return null;
- if(path==="policy/repository-manifest.json"||path==="policy/operating-contract.md")return ["assistant","core/references/"+path.slice("policy/".length)];
- if(path==="config/workspace-modules.json"||path==="tools/workspace-runtime-settings.mjs"||path==="tools/workspace-assistant-distribution.mjs")return ["both","core/"+path];
+ if(path==="policy/repository-manifest.json"||path==="policy/operating-contract.md")return ["policy","core/references/"+path.slice("policy/".length)];
+ if(path==="config/workspace-modules.json"||path==="tools/workspace-runtime-settings.mjs"||path==="tools/workspace-policy.mjs")return ["both","core/"+path];
  if(["tools/run-system-update-check.mjs","tools/run-system-update-automatic.mjs","tools/workspace-release-reader.mjs","tools/workspace-update-plan.mjs","tools/workspace-update-apply.mjs","tools/workflow-execution-guard.mjs","tools/run-workflow-execution-guard.mjs"].includes(path))return ["both","core/"+path];
  if(path==="starter/system/aio-system-update-check.yml")return ["both",".github/workflows/aio-system-update-check.yml"];
  if(["tools/workspace-business-setup.mjs","tools/workspace-document-policy.mjs","tools/run-workspace-document-center.mjs","tools/run-workspace-document-index.mjs","docs/business-first-setup.md"].includes(path))return ["config","core/"+path];
@@ -83,24 +82,24 @@ export function bundlePath(path){
  if(path==="starter/system/aio-workspace-access.yml")return ["config",".github/workflows/aio-workspace-access.yml"];
  if(["tools/workspace-access-event.mjs","tools/workspace-access-broker.mjs","tools/run-workspace-access-gateway.mjs","tools/run-workspace-access-activation.mjs","tools/workspace-access-policy.mjs","tools/workspace-access-native.mjs","tools/run-workspace-access.mjs","docs/access-administration.md"].includes(path))return ["config","core/"+path];
  if(path==="starter/system/aio-workspace-provisioning.yml")return ["config",".github/workflows/aio-workspace-provisioning.yml"];
- if(/^config\/[^/]+\.json$/.test(path)||/^starter\/(issue-forms|repository-roles)\//.test(path)||["starter/checklists.md","docs/adr-002-configuration-only-installation.md","docs/generation-2-operations.md","docs/provisioning-gateway.md","tools/issue-policy.mjs","tools/canonical-policy.mjs","tools/workspace-provisioning-plan.mjs","tools/workspace-provisioning-executor.mjs","tools/workspace-request-intake.mjs","tools/run-workspace-request-preview.mjs","tools/workspace-gateway-policy.mjs","tools/workspace-gateway-broker.mjs","tools/workspace-gateway-event.mjs","tools/run-workspace-gateway.mjs","tools/run-workspace-gateway-activation.mjs","tools/workspace-runtime-settings.mjs","tools/run-workspace-runtime-config.mjs","tools/run-workspace-assistant-publish.mjs","docs/independent-policy.md","starter/ci/dotnet-ci.yml","docs/runtime-configuration.md","docs/quick-start.md","docs/administrator-installation.md","docs/user-guideline.md","docs/installer-release-candidate.md","tools/workspace-native.mjs","tools/run-workspace-provisioning.mjs","tools/workspace-owner-pilot.mjs","tools/run-workspace-acceptance.mjs","docs/production-acceptance.md","tools/workspace-sync-policy.mjs","tools/run-workspace-sync-scope.mjs","tools/run-workspace-sync.mjs","tools/project-projection-executor.mjs","tools/github-app-manifest.mjs","tools/workspace-app-scope.mjs","tools/run-workspace-app-activation.mjs","tools/run-workspace-update-apply.mjs"].includes(path))return ["config","core/"+path];
+ if(/^config\/[^/]+\.json$/.test(path)||/^starter\/(issue-forms|repository-roles)\//.test(path)||["starter/checklists.md","docs/adr-002-configuration-only-installation.md","docs/generation-2-operations.md","docs/provisioning-gateway.md","tools/issue-policy.mjs","tools/canonical-policy.mjs","tools/workspace-provisioning-plan.mjs","tools/workspace-provisioning-executor.mjs","tools/workspace-request-intake.mjs","tools/run-workspace-request-preview.mjs","tools/workspace-gateway-policy.mjs","tools/workspace-gateway-broker.mjs","tools/workspace-gateway-event.mjs","tools/run-workspace-gateway.mjs","tools/run-workspace-gateway-activation.mjs","tools/workspace-runtime-settings.mjs","tools/run-workspace-runtime-config.mjs","tools/run-workspace-policy-publish.mjs","docs/independent-policy.md","starter/ci/dotnet-ci.yml","docs/runtime-configuration.md","docs/quick-start.md","docs/administrator-installation.md","docs/user-guideline.md","docs/installer-release-candidate.md","tools/workspace-native.mjs","tools/run-workspace-provisioning.mjs","tools/workspace-owner-pilot.mjs","tools/run-workspace-acceptance.mjs","docs/production-acceptance.md","tools/workspace-sync-policy.mjs","tools/run-workspace-sync-scope.mjs","tools/run-workspace-sync.mjs","tools/project-projection-executor.mjs","tools/github-app-manifest.mjs","tools/workspace-app-scope.mjs","tools/run-workspace-app-activation.mjs","tools/run-workspace-update-apply.mjs"].includes(path))return ["config","core/"+path];
  return null;
 }
 function bundles(){
  const source=api("repos/"+SOURCE);check(String(source.id)===SOURCE_ID&&source.full_name===SOURCE&&!source.private,"Publisher identity mismatch");
  const c=api("repos/"+SOURCE+"/git/commits/"+PIN);check(c.sha===PIN,"Source pin mismatch");
  const t=api("repos/"+SOURCE+"/git/trees/"+c.tree.sha+"?recursive=1");check(!t.truncated,"Incomplete publisher tree");
- const result={config:new Map(),assistant:new Map()};
+ const result={config:new Map(),policy:new Map()};
  for(const e of t.tree){
   if(e.type==="tree")continue;const dest=bundlePath(e.path);if(!dest)continue;
   check(e.type==="blob"&&e.mode==="100644"&&e.size<=1000000,"Unsupported source asset: "+e.path);
   const b=api("repos/"+SOURCE+"/git/blobs/"+e.sha);check(b.encoding==="base64","Unsupported source encoding");
   const s=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(Buffer.from(b.content,"base64"));check(sha(s)===e.sha,"Source blob hash mismatch");
-  if(dest[0]==="both")for(const k of ["config","assistant"])result[k].set(dest[1],s);
+  if(dest[0]==="both")for(const k of ["config","policy"])result[k].set(dest[1],s);
   else result[dest[0]].set(dest[1],s);
  }
  for(const p of ["core/config/system-installation.json","core/config/project-templates.json","core/config/workspace-template.json","core/config/product-template.json","core/tools/workspace-provisioning-plan.mjs","core/tools/workspace-business-setup.mjs","core/tools/workspace-document-policy.mjs","core/tools/run-workspace-document-center.mjs","core/tools/run-workspace-access.mjs","core/tools/workspace-access-policy.mjs","core/tools/workspace-access-native.mjs","core/docs/access-administration.md","core/tools/run-workspace-access-gateway.mjs","core/tools/run-workspace-access-activation.mjs","core/tools/workspace-access-event.mjs","core/tools/workspace-access-broker.mjs",".github/workflows/aio-workspace-access.yml"])check(result.config.has(p),"Missing required configuration: "+p);
- check(!result.assistant.has("core/bootstrap-plugin/plugin.json")&&!result.assistant.has("core/plugin.json")&&result.assistant.has("core/references/repository-manifest.json")&&result.assistant.has("core/references/operating-contract.md")&&result.assistant.has("core/config/workspace-modules.json")&&result.config.has("core/tools/run-workspace-assistant-publish.mjs")&&result.config.has("core/tools/run-workspace-provisioning.mjs")&&result.config.has("core/tools/workspace-owner-pilot.mjs")&&result.config.has("core/tools/run-workspace-acceptance.mjs")&&result.config.has("core/docs/production-acceptance.md")&&result.config.has(".github/workflows/aio-workspace-sync.yml")&&result.config.has(".github/workflows/aio-workspace-request-preview.yml")&&result.config.has(".github/workflows/aio-workspace-provisioning.yml")&&result.config.has("core/tools/run-workspace-gateway-activation.mjs")&&result.config.has("core/tools/workspace-runtime-settings.mjs")&&result.config.has("core/tools/run-workspace-runtime-config.mjs")&&result.config.has("core/tools/workspace-request-intake.mjs")&&["config","assistant"].every(k=>result[k].has(".github/workflows/aio-system-update-check.yml")&&result[k].has("core/tools/run-system-update-automatic.mjs")),"Incomplete generation 2 package");
+ check(result.policy.has("core/references/repository-manifest.json")&&result.policy.has("core/references/operating-contract.md")&&result.policy.has("core/config/workspace-modules.json")&&result.config.has("core/tools/run-workspace-policy-publish.mjs")&&result.config.has("core/tools/run-workspace-provisioning.mjs")&&result.config.has("core/tools/workspace-owner-pilot.mjs")&&result.config.has("core/tools/run-workspace-acceptance.mjs")&&result.config.has("core/docs/production-acceptance.md")&&result.config.has(".github/workflows/aio-workspace-sync.yml")&&result.config.has(".github/workflows/aio-workspace-request-preview.yml")&&result.config.has(".github/workflows/aio-workspace-provisioning.yml")&&result.config.has("core/tools/run-workspace-gateway-activation.mjs")&&result.config.has("core/tools/workspace-runtime-settings.mjs")&&result.config.has("core/tools/run-workspace-runtime-config.mjs")&&result.config.has("core/tools/workspace-request-intake.mjs")&&["config","policy"].every(k=>result[k].has(".github/workflows/aio-system-update-check.yml")&&result[k].has("core/tools/run-system-update-automatic.mjs")),"Incomplete generation 2 package");
  return result;
 }
 async function ask(prompt){const r=createInterface({input:stdin,output:stdout});try{return (await r.question(prompt)).trim()}finally{r.close()}}
@@ -125,14 +124,14 @@ async function main(){
  }
  const o=parseConfigurationArgs(args),actor=owner(o);const plan=systemInventoryPlan(inventory(o.organization)),files=bundles();
  const policy=JSON.parse(files.config.get("core/config/system-installation.json"));
- check(policy.repositories.config===NAMES.config&&policy.repositories.assistant===NAMES.assistant&&policy.installation.createOperationalResources===false,"Unexpected system policy");
+ check(policy.repositories.config===NAMES.config&&policy.repositories.policy===NAMES.policy&&policy.installation.createOperationalResources===false,"Unexpected system policy");
  console.log("CONFIGURATION-ONLY PREVIEW | "+o.organization+" ("+o.organizationId+")\n"+plan.map(p=>p.name+" — private").join("\n")+"\nOperational resources: 0; no projects, teams, tasks or products. Source: "+PIN);
  if(!o.apply){console.log("PLAN ONLY: no writes");return}
  check(stdin.isTTY,"Interactive confirmation required");
  const runtimeModule=await import("data:text/javascript;base64,"+Buffer.from(files.config.get("core/tools/workspace-runtime-settings.mjs")).toString("base64"));
  const {runtimeSettings,askRunner,askModules,runnerVariable,verifyRegisteredRunner,validateModuleCatalog}=runtimeModule;
  const catalog=validateModuleCatalog(JSON.parse(files.config.get("core/config/workspace-modules.json")));
- check(files.config.get("core/config/workspace-modules.json")===files.assistant.get("core/config/workspace-modules.json"),"Module catalog mismatch");
+ check(files.config.get("core/config/workspace-modules.json")===files.policy.get("core/config/workspace-modules.json"),"Module catalog mismatch");
  const planName=api("orgs/"+o.organization).plan?.name??"unknown";
  console.log("Organization plan: "+planName+" (Free supports Standard; Enhanced requires private environment support).");
  const security=(await ask("Security mode — how should optional automation credentials be protected?\n  S = Standard: repository secrets; works on GitHub Free and paid plans.\n  E = Enhanced: environment secrets; requires private environment support on your plan.\n  Press Enter for S (Standard, default).\n  Your choice (S/E): ")).toLowerCase()||"s";
@@ -169,18 +168,18 @@ async function main(){
   console.log("SYSTEM REPOSITORY CREATED: "+p.name+" ID "+created.id+"; preserve this receipt");
   const r=verifiedRepo(o,p.name,created.id);receipts[key]={id:String(r.id),nodeId:r.node_id,name:r.name,commit:null};
  }
- const cfg=receipts.config,assistant=receipts.assistant;
- const registry={schemaVersion:2,organization:o.organization,organizationId:o.organizationId,systemRepositories:{config:{id:cfg.id,nodeId:cfg.nodeId,name:cfg.name},assistant:{id:assistant.id,nodeId:assistant.nodeId,name:assistant.name}},repositories:{},projects:{},products:{},teams:{}};
- for(const k of ["config","assistant"]){
+ const cfg=receipts.config,policyRepo=receipts.policy;
+ const registry={schemaVersion:2,organization:o.organization,organizationId:o.organizationId,systemRepositories:{config:{id:cfg.id,nodeId:cfg.nodeId,name:cfg.name},policy:{id:policyRepo.id,nodeId:policyRepo.nodeId,name:policyRepo.name}},repositories:{},projects:{},products:{},teams:{}};
+ for(const k of ["config","policy"]){
   const f=files[k];f.set("installed-version.json",json({schemaVersion:2,version:policy.version,sourceCommit:PIN,repositoryKind:k,organizationId:o.organizationId,repositoryId:receipts[k].id,distribution:"candidate"}));
   f.set("update-policy.json",json(policy.updates));
   f.set("custom/README.md","# Organization-owned customizations\nPreserved by future managed updates.\n");
-  f.set("README.md","# "+receipts[k].name+"\nPrivate All-in-One Workspace system repository. Managed files are under core/. Do not store credentials here.\n"+(k==="assistant"?"\nOrganization-owned policy and guidance only. Use authorized native interfaces. No client software or plugin is distributed here.\n":""));
+  f.set("README.md","# "+receipts[k].name+"\nPrivate All-in-One Workspace system repository. Managed files are under core/. Do not store credentials here.\n"+(k==="policy"?"\nOrganization-owned operational policy. Use authorized native interfaces. Published operational rules and management settings.\n":""));
  }
  files.config.set("custom/runtime-settings.json",json(runtime));files.config.set("registry/resources.json",json(registry));files.config.set("registry/request-policy.json",json({schemaVersion:1,enabled:true,organizationId:o.organizationId,configRepositoryId:cfg.id,submitterIds:[String(actor.id)],mode:"preview-only"}));files.config.set("catalog/README.md","# Organization catalog\nEmpty on installation. Provision only on approved request.\n");
- files.assistant.set("custom/assistant-policy.json",json({schemaVersion:1,organizationId:o.organizationId,repositoryId:assistant.id,enabled:true,enabledModules:runtime.modules,updatePreference:"follow-approved",customSkills:{}}));
- files.assistant.set("custom/README.md","# Organization-owned Assistant customizations\nPreserved during updates. Do not modify managed core files. Use custom/assistant-policy.json for approved, user-readable settings; no secrets or private operational data. Organization policy does not grant additional access. No plugin package is distributed.\n");
- for(const k of ["assistant","config"]){owner(o);const r=verifiedRepo(o,receipts[k].name,receipts[k].id);receipts[k].commit=install(r,files[k]);console.log("SYSTEM REPOSITORY VERIFIED: "+r.full_name+" "+receipts[k].commit)}
+ files.policy.set("custom/organization-policy.json",json({schemaVersion:2,organizationId:o.organizationId,repositoryId:policyRepo.id,enabled:true,enabledModules:runtime.modules}));
+ files.policy.set("custom/README.md","# Organization-owned policy settings\nPreserved during updates. Do not modify managed core files. Use custom/organization-policy.json for approved, user-readable settings; no secrets or private operational data. Organization policy does not grant additional access.\n");
+ for(const k of ["policy","config"]){owner(o);const r=verifiedRepo(o,receipts[k].name,receipts[k].id);receipts[k].commit=install(r,files[k]);console.log("SYSTEM REPOSITORY VERIFIED: "+r.full_name+" "+receipts[k].commit)}
  const target=o.organization+"/"+cfg.name;
  const set=(name,value)=>gh(["variable","set",name,"--repo",target,"--body",value]);
  owner(o);
@@ -201,8 +200,8 @@ async function main(){
  if(ready)set("AIO_RUNTIME_READY","true");
  const vars=Object.fromEntries(JSON.parse(gh(["variable","list","--repo",target,"--json","name,value"])).map(v=>[v.name,v.value]));
  check(vars.AIO_RUNTIME_READY===String(ready)&&vars.AIO_SECURITY_MODE===runtime.securityMode&&vars.AIO_AUTOMATION_RUNNER===runnerVariable(runtime.automation)&&vars.AIO_CICD_RUNNER===runnerVariable(runtime.cicd),"Runtime variable readback failed; inspect installation before retry");
- console.log("ORGANIZATION POLICY: "+o.organization+"/"+assistant.name+"; organization ID "+o.organizationId+"; repository ID "+assistant.id+". Use authorized native interfaces. No client software is installed.");
- console.log("CONFIGURATION-ONLY INSTALL VERIFIED: two private system repositories, empty operational registry. Runtime "+(ready?"READY":"PENDING RUNNER")+". No Marketplace integration.");
+ console.log("ORGANIZATION POLICY: "+o.organization+"/"+policyRepo.name+"; organization ID "+o.organizationId+"; repository ID "+policyRepo.id+". Use authorized native interfaces.");
+ console.log("CONFIGURATION-ONLY INSTALL VERIFIED: two private system repositories, empty operational registry. Runtime "+(ready?"READY":"PENDING RUNNER")+". ");
  if(!ready)console.log("Activate Apps after runner verification. If CI/CD is enabled, its preference is saved; register a separate build runner when a software repository is available.");
  if(createCenter||requests.length){
   console.log("Starting the separately approved business setup. Each native write requires its own displayed digest. No public content or permissions are created.");

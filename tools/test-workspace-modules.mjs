@@ -8,7 +8,4 @@ for(const m of catalog.optional)assert.equal(moduleEnabled(runtimeSettings({},ca
 assert.equal(moduleEnabled(runtimeSettings({modules:["software-engineering","cicd-management"]},catalog),"cicd-management",catalog),true);
 assert.throws(()=>runtimeSettings({modules:["cicd-management"]},catalog),/dependency/);
 assert.deepEqual(bundlePath("config/workspace-modules.json"),["both","core/config/workspace-modules.json"]);
-for(const p of ["plugins/aio-workspace-assistant/plugin.json","plugins/aio-workspace-loader/plugin.json","plugins/aio-workspace-assistant/skills/project-management/SKILL.md"])assert.equal(bundlePath(p),null);
-const boot=readFileSync(new URL("../installer/configuration-bootstrap.mjs",import.meta.url),"utf8");
-assert.ok(!/GUIDANCE_SOURCE|GUIDANCE_PIN|Zhivixa\/ChatGPT|loadGuidance/.test(boot));
-console.log("Native modules and no external publisher dependency verified.");
+console.log("Native management modules verified.");

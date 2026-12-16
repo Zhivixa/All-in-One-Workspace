@@ -8,7 +8,7 @@ Freeze the 0.3.0 source candidate and keep [release readiness](installer-release
 
 # Delivery plan and acceptance
 
-The owner-approved [two-phase product roadmap](product-roadmap.md) takes precedence for release scope. Phase 1 is native GitHub plus the AI Assistant, including independent company deployment and mobile operation acceptance. Phase 2 is the optional custom Portal with horizontal scaling and multi-datacenter availability. Portal development is not on the Phase 1 critical path.
+The owner-approved [two-phase product roadmap](product-roadmap.md) takes precedence for release scope. Phase 1 is independent native GitHub company deployment and operation acceptance. Phase 2 is the optional custom Portal with horizontal scaling and multi-datacenter availability. Portal development is not on the Phase 1 critical path.
 
 ## Phase 1 internal workstreams
 
@@ -19,7 +19,6 @@ The owner-approved [two-phase product roadmap](product-roadmap.md) takes precede
 | 3 | Repository/Project definitions, role permissions and product catalog | v0.2.0 preview; initial Windows native deployment verified |
 | 4 | Direct connector lifecycle and reporting POC | Pending |
 | 5 | Native event trigger and least-privilege Project projection POC | Pending |
-| 6 | Skills-only All-in-One Workspace Assistant and adapted command library | Pending |
 | 7 | Independent deployment, Free-plan/role/device validation | Pending |
 | 8 | Optional migration and ClickUp retirement | Pending approval after acceptance |
 
@@ -47,13 +46,12 @@ The [offline planner](template-as-code.md) and role starters are implemented. Tw
 
 Starter files are not deployed native Projects, Actions or repositories. No repository creation or Project management tools are currently exposed in the standard connector. An administrator may need to create a disposable repo and Projects through GitHub UI, then import the approved files. Do not imply the connector can automate unavailable operations. No credentials or running privileged workflow until the authorization tests pass.
 
-## Assistant preview
 
-The 13-skill Assistant 0.1.3 source and acceptance guide are included. The guided-tour skill teaches role-specific concepts and administrator/user onboarding from the public documentation; actual guided behavior remains unverified. Live testing, actual role/device validation, and write Actions remain pending. A manual offline validation Action starter is included.
+Live testing, actual role/device validation, and write Actions remain pending. A manual offline validation Action starter is included.
 
 ## Administrator-only credentials acceptance requirement
 
-The owner approved [administrator installation and user onboarding](administrator-installation.md). All ordinary user groups must use their own ChatGPT and standard GitHub sign-in without additional token configuration. Company-owned protected credentials and trustworthy actor checks are mandatory for elevated Actions. Verify separate users, private plugin distribution and both desktop/mobile. No live pass claimed yet.
+The owner approved [administrator installation and user onboarding](administrator-installation.md). Company-owned protected credentials and trustworthy actor checks are mandatory for elevated Actions. No live pass claimed yet.
 
 ## Repository provisioning starter
 

@@ -3,7 +3,7 @@
 import {createInterface} from "node:readline/promises";
 import {stdin,stdout} from "node:process";
 import * as n from "./workspace-native.mjs";
-import {inspectPublication,publishPolicy} from "./run-workspace-assistant-publish.mjs";
+import {inspectPublication,publishPolicy} from "./run-workspace-policy-publish.mjs";
 import {runtimeSettings,askRunner,askModules,moduleEnabled,runnerVariable,verifyRegisteredRunner} from "./workspace-runtime-settings.mjs";
 const check=(v,m)=>{if(!v)throw Error(m)},pretty=x=>JSON.stringify(x,null,2)+"\n";
 async function ask(p){const r=createInterface({input:stdin,output:stdout});try{return (await r.question(p)).trim()}finally{r.close()}}
@@ -24,7 +24,7 @@ async function main(){
   check(moduleEnabled(previous,"cicd-management",catalog),"CI/CD module disabled; enable it first");
   check(Object.hasOwn(registry.repositories,buildKey),"Build repository must already be registered");const bound=registry.repositories[buildKey],r=n.api("repos/"+org+"/"+bound.name);
   n.verifyPrivateRepo(r,{organization:org,organizationId:orgId},bound.name,bound);check(r.node_id===bound.nodeId,"Build repository identity mismatch");
-  check(![registry.systemRepositories.config.id,registry.systemRepositories.assistant.id].includes(String(r.id)),"System repository cannot receive build-runner configuration");
+  check(![registry.systemRepositories.config.id,registry.systemRepositories.policy.id].includes(String(r.id)),"System repository cannot receive build-runner configuration");
   console.log("Build repository: "+r.full_name+"; "+runnerVariable(previous.cicd));if(!apply)return;
   check(stdin.isTTY&&await ask("Type BUILD "+r.full_name+" to apply CI/CD runner preference: ")==="BUILD "+r.full_name,"Confirmation mismatch");
   if(previous.cicd.mode==="self-hosted")verifyRegisteredRunner(runners(r.full_name),previous.cicd);
@@ -59,6 +59,6 @@ async function main(){
  publishPolicy(published,published.next);
  set("AIO_RUNTIME_READY","true");
  check(JSON.parse(n.gh(["variable","list","--repo",target,"--json","name,value"])).some(v=>v.name==="AIO_RUNTIME_READY"&&v.value==="true"),"Readiness readback failed");
- console.log("RUNTIME SETTINGS AND ASSISTANT POLICY VERIFIED. Existing build repositories are not changed or disabled automatically. Apply CI/CD preference separately if enabled; no runner registration or remote host change was performed.");
+ console.log("RUNTIME SETTINGS AND POLICY POLICY VERIFIED. Existing build repositories are not changed or disabled automatically. Apply CI/CD preference separately if enabled; no runner registration or remote host change was performed.");
 }
 main().catch(e=>{console.error("STOPPED: "+e.message+"; inspect settings and readiness before retrying");process.exitCode=1});

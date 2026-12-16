@@ -4,7 +4,7 @@
   "paths": {
     "catalog": "core/config/workspace-modules.json",
     "contract": "core/references/operating-contract.md",
-    "policy": "custom/assistant-policy.json",
+    "policy": "custom/organization-policy.json",
     "receipt": "installed-version.json"
   }
 }

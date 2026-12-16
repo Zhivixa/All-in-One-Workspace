@@ -11,12 +11,12 @@ assert.equal(parseOwnerProvisioningArgs(["example-sandbox",...a.slice(1),"--appl
 assert.throws(()=>parseOwnerProvisioningArgs(["Zhivixa",...a.slice(1)]),/non-publisher/);
 assert.throws(()=>parseOwnerProvisioningArgs(["example-company","123","456","pr:1@"+"a".repeat(40),"--owner-pilot","--apply"]),/local request/);
 assert.throws(()=>parseOwnerProvisioningArgs([...a,"--apply","--owner-pilot"]),/Usage/);
-const config={id:456,name:"aio-workspace-config",node_id:"C",owner:{id:123},private:true},assistant={id:789,name:"aio-workspace-ai-assistant",node_id:"A",owner:{id:123},private:true};
-const registry={schemaVersion:2,organization:"example-company",organizationId:"123",systemRepositories:{config:{id:"456",nodeId:"C"},assistant:{id:"789",nodeId:"A"}}};
-const installed={schemaVersion:2,repositoryKind:"config",repositoryId:"456",organizationId:"123",version:"0.3.0",sourceCommit:"a".repeat(40)},av={...installed,repositoryKind:"assistant",repositoryId:"789"};
-const x={organization:"example-company",organizationId:"123",configId:"456",config,assistant,registry,installed,av};
+const config={id:456,name:"aio-workspace-config",node_id:"C",owner:{id:123},private:true},policy={id:789,name:"aio-workspace-policy",node_id:"A",owner:{id:123},private:true};
+const registry={schemaVersion:2,organization:"example-company",organizationId:"123",systemRepositories:{config:{id:"456",nodeId:"C"},policy:{id:"789",nodeId:"A"}}};
+const installed={schemaVersion:2,repositoryKind:"config",repositoryId:"456",organizationId:"123",version:"0.3.0",sourceCommit:"a".repeat(40)},av={...installed,repositoryKind:"policy",repositoryId:"789"};
+const x={organization:"example-company",organizationId:"123",configId:"456",config,policy,registry,installed,av};
 assert.equal(verifyInstallationBinding(x),true);
-assert.throws(()=>verifyInstallationBinding({...x,assistant:{...assistant,owner:{id:999}}}),/scope/);
+assert.throws(()=>verifyInstallationBinding({...x,policy:{...policy,owner:{id:999}}}),/scope/);
 assert.throws(()=>verifyInstallationBinding({...x,av:{...av,sourceCommit:"b".repeat(40)}}),/receipt/);
 assert.throws(()=>verifyInstallationBinding({...x,registry:{...registry,organization:"other"}}),/identity/);
 assert.equal(verifyPilotIsolation({}, {},new Set()),true);

@@ -18,9 +18,9 @@ function loadSystem(org,orgId,id){
  const parent=n.branchCommit(target,config),registry=n.readBoundJson(target,"registry/resources.json",parent.sha);
  check(registry.schemaVersion===2&&registry.organization===org&&registry.organizationId===orgId&&registry.systemRepositories.config.id===id&&registry.systemRepositories.config.nodeId===config.node_id,"Registry identity mismatch");
  const systems={};
- for(const kind of ["config","assistant"]){
+ for(const kind of ["config","policy"]){
   const b=registry.systemRepositories[kind],r=n.api("repos/"+org+"/"+b.name);
-  n.verifyPrivateRepo(r,{organization:org,organizationId:orgId},kind==="config"?"aio-workspace-config":"aio-workspace-ai-assistant",b);check(r.node_id===b.nodeId,"System repository drift");(kind==="assistant"?n.assistantReadOnlyAudience:n.ownerOnlyRepository)(r.full_name,actorId);
+  n.verifyPrivateRepo(r,{organization:org,organizationId:orgId},kind==="config"?"aio-workspace-config":"aio-workspace-policy",b);check(r.node_id===b.nodeId,"System repository drift");(kind==="policy"?n.policyReadOnlyAudience:n.ownerOnlyRepository)(r.full_name,actorId);
   const head=n.branchCommit(r.full_name,r),version=n.readBoundJson(r.full_name,"installed-version.json",head.sha);
   check(version.repositoryId===String(r.id)&&version.organizationId===orgId&&version.repositoryKind===kind,"Installed version identity mismatch");
   systems[kind]={repo:r,head,version,tree:n.treeMap(r.full_name,head.tree.sha)};
@@ -34,13 +34,13 @@ async function main(){
  const [mode,org,orgId,id,path]=args;
  check(/^[a-z0-9][a-z0-9-]*-sandbox$/i.test(org)&&[orgId,id].every(x=>/^[1-9][0-9]*$/.test(x)),"Disposable candidate scope required");
  const {actorId,systems}=loadSystem(org,orgId,id);
- const guard=()=>{n.verifyOwner(org,orgId,actorId);for(const [kind,s] of Object.entries(systems)){(kind==="assistant"?n.assistantReadOnlyAudience:n.ownerOnlyRepository)(s.repo.full_name,actorId);check(n.branchCommit(s.repo.full_name,s.repo).sha===s.head.sha,"System repository changed; stop")}};
+ const guard=()=>{n.verifyOwner(org,orgId,actorId);for(const [kind,s] of Object.entries(systems)){(kind==="policy"?n.policyReadOnlyAudience:n.ownerOnlyRepository)(s.repo.full_name,actorId);check(n.branchCommit(s.repo.full_name,s.repo).sha===s.head.sha,"System repository changed; stop")}};
  if(mode==="rollback"){
   const receipt=JSON.parse(readFileSync(path,"utf8"));
   check(receipt.schemaVersion===1&&receipt.organizationId===orgId&&receipt.configId===id&&["VERIFIED","IN_PROGRESS"].includes(receipt.status)&&receipt.systems,"Verified exact update receipt required");
   // Rollback is a forward commit restoring only recorded managed files, not a reset or force-push.
   const work={};
-  for(const k of ["config","assistant"]){
+  for(const k of ["config","policy"]){
    const s=systems[k],b=receipt.systems[k];
    check(b.repositoryId===String(s.repo.id)&&/^[a-f0-9]{40}$/.test(b.before),"Rollback receipt identity mismatch");
    if(!b.after){check(s.head.sha===b.before,"Ambiguous unrecorded commit; reconcile manually");continue}
@@ -52,10 +52,10 @@ async function main(){
   }
   console.log("ROLLBACK PREVIEW: "+JSON.stringify(Object.fromEntries(Object.entries(work).map(([k,v])=>[k,[...v.keys()]]))));
   if(!apply)return;await confirm("ROLLBACK "+org+"/"+orgId);guard();
-  for(const k of ["assistant","config"]){if(!work[k])continue;const s=systems[k];const c=n.commitFiles(s.repo.full_name,s.repo,s.head,work[k],"Restore previously verified managed release");console.log("ROLLBACK VERIFIED "+k+" "+c)}
+  for(const k of ["policy","config"]){if(!work[k])continue;const s=systems[k];const c=n.commitFiles(s.repo.full_name,s.repo,s.head,work[k],"Restore previously verified managed release");console.log("ROLLBACK VERIFIED "+k+" "+c)}
   return;
  }
- const local=systems.config,other=systems.assistant;
+ const local=systems.config,other=systems.policy;
  check(local.version.version===other.version.version&&local.version.sourceCommit===other.version.sourceCommit,"System versions diverge; reconcile before update");
  const envelope=JSON.parse(readFileSync(path,"utf8"));check(typeof envelope.manifestBase64==="string"&&typeof envelope.signature==="string","Signed release envelope required");
  const trusted=textAt(local.repo.full_name,"custom/update-signing-public.pem",local.head.sha);
@@ -65,7 +65,7 @@ async function main(){
  const policy=n.readBoundJson(local.repo.full_name,"update-policy.json",local.head.sha);
  const decision=planSystemUpdate(local.version,release,policy);check(["AUTOMATIC_CANDIDATE","APPROVAL_REQUIRED","MANUAL_UPDATE"].includes(decision.decision),"Release not applicable");
  const plans={};
- for(const k of ["config","assistant"]){
+ for(const k of ["config","policy"]){
   const assets=release.assets[k];check(Array.isArray(assets)&&assets.length<=200,"Invalid signed assets");
   const contents=new Map(assets.map(f=>{check(typeof f.sourcePath==="string"&&/^(config|tools|starter|policy|docs)\/[a-zA-Z0-9_.\/-]+$/.test(f.sourcePath)&&!f.sourcePath.split("/").some(x=>!x||x==="."||x===".."),"Invalid signed source path");return [f.sourcePath,textAt(SOURCE,f.sourcePath,release.sourceCommit)]}));
   plans[k]=buildManagedUpdate(k,systems[k].version,release,systems[k].tree,contents);
@@ -74,10 +74,10 @@ async function main(){
  const digest=createHash("sha256").update(pretty(preview)).digest("hex");console.log(pretty(preview));if(!apply)return;
  await confirm("UPDATE "+digest);guard();
  const dir=join(homedir(),"aio-workspace-receipts");mkdirSync(dir,{recursive:true,mode:0o700});const journal=join(dir,"update-"+randomUUID()+".json");
- const receipt={schemaVersion:1,organizationId:orgId,configId:id,status:"IN_PROGRESS",systems:{config:{repositoryId:String(local.repo.id),before:local.head.sha},assistant:{repositoryId:String(other.repo.id),before:other.head.sha}}};
+ const receipt={schemaVersion:1,organizationId:orgId,configId:id,status:"IN_PROGRESS",systems:{config:{repositoryId:String(local.repo.id),before:local.head.sha},policy:{repositoryId:String(other.repo.id),before:other.head.sha}}};
  writeFileSync(journal,pretty(receipt),{flag:"wx",mode:0o600});console.log("Recovery receipt: "+journal);
- for(const k of ["assistant","config"]){
-  const s=systems[k],p=plans[k];n.verifyOwner(org,orgId,actorId);(k==="assistant"?n.assistantReadOnlyAudience:n.ownerOnlyRepository)(s.repo.full_name,actorId);
+ for(const k of ["policy","config"]){
+  const s=systems[k],p=plans[k];n.verifyOwner(org,orgId,actorId);(k==="policy"?n.policyReadOnlyAudience:n.ownerOnlyRepository)(s.repo.full_name,actorId);
   const changes=new Map(p.changes.map(x=>[x.path,x.content]));changes.set("installed-version.json",pretty({...s.version,version:release.version,sourceCommit:release.sourceCommit}));
   const commit=n.commitFiles(s.repo.full_name,s.repo,s.head,changes,"Install signed AIO managed release "+release.version);
   const after=n.treeMap(s.repo.full_name,n.branchCommit(s.repo.full_name,s.repo).tree.sha);verifyProtectedTree(s.tree,after,p.changes);receipt.systems[k].after=commit;writeFileSync(journal,pretty(receipt));

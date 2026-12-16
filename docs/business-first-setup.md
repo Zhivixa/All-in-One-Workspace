@@ -1,6 +1,6 @@
 # Business-first onboarding and hybrid Document Center
 
-The installer first asks whether to configure products and projects. Enter business names, choose product presets and project categories, customize project names, and optionally add company-wide projects. Repository naming and allocation are derived automatically. Skip the business stage for a minimal installation. Suggested optional Assistant capabilities follow selected work; an advanced prompt allows manual selection. Change capabilities later via the owner runtime configuration. Enabling a capability never creates a repository or grants permission.
+The installer first asks whether to configure products and projects. Enter business names, choose product presets and project categories, customize project names, and optionally add company-wide projects. Repository naming and allocation are derived automatically. Skip the business stage for a minimal installation. Suggested optional management modules follow selected work; an advanced prompt allows manual selection. Change capabilities later via the owner runtime configuration. Enabling a capability never creates a repository or grants permission.
 
 The two private system repositories are installed first. The optional, default-selected private Document Center and each selected Product/Project request are provisioned afterward through individual reviewed owner digests. No public resource or sample task is created on installation. A canceled or failed second stage leaves the installed core and any completed receipts intact; reconcile before continuing, never rerun the entire installer over existing system repositories.
 
@@ -11,7 +11,7 @@ The two private system repositories are installed first. The optional, default-s
 - Collisions stop before creation; no rename, merge, overwrite, or deletion. Existing product/component keys are stable.
 
 ## Internal documentation
-The owner may create the private company Document Center during setup or later. Its README links company knowledge, policies, procedures, knowledge base and document discovery. Product guides belong to a product documentation project; each project repository has `docs/` and a reference marker. The Assistant discovers documents using the viewer's native GitHub permissions, not a shared index of confidential metadata. The central directory is deliberately not a static list of all private repositories: even document titles may be restricted. Read-only fallback (from an authorized local source checkout):
+The owner may create the private company Document Center during setup or later. Its README links company knowledge, policies, procedures, knowledge base and document discovery. Product guides belong to a product documentation project; each project repository has `docs/` and a reference marker. Document discovery uses the viewer's native GitHub permissions, not a shared index of confidential metadata. The central directory is deliberately not a static list of all private repositories: even document titles may be restricted. Read-only fallback (from an authorized local source checkout):
 ```sh
 node core/tools/run-workspace-document-index.mjs ORGANIZATION ORG_ID
 ```

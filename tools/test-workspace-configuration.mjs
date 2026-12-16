@@ -4,7 +4,7 @@ import {emptyRegistry,planProject,planNewProduct} from "./workspace-provisioning
 import {planSystemUpdate} from "./workspace-update-plan.mjs";
 const load=p=>JSON.parse(readFileSync(new URL("../config/"+p,import.meta.url),"utf8"));
 const defs=load("project-templates.json"),blueprint=load("company-blueprint.json"),master=load("workspace-template.json"),product=load("product-template.json"),sys=load("system-installation.json");
-const registry=emptyRegistry("example-sandbox","123",{config:{id:"456",name:sys.repositories.config},assistant:{id:"789",name:sys.repositories.assistant}});
+const registry=emptyRegistry("example-sandbox","123",{config:{id:"456",name:sys.repositories.config},policy:{id:"789",name:sys.repositories.policy}});
 assert.equal(Object.keys(registry.repositories).length,0);assert.equal(Object.keys(registry.projects).length,0);
 const plan=(key,template)=>planProject(defs,blueprint,master,registry,{key,name:key,template});
 const a=plan("site","website-management"),b=plan("campaign","marketing");

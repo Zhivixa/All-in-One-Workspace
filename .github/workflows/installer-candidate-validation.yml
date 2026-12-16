@@ -45,9 +45,9 @@ jobs:
       - name: Runtime settings and runner selection
         run: |
           node tools/test-workspace-runtime-settings.mjs
-          node tools/test-workspace-assistant-modules.mjs
-          node tools/test-workspace-assistant-distribution.mjs
-          node --check tools/run-workspace-assistant-publish.mjs
+          node tools/test-workspace-modules.mjs
+          node tools/test-workspace-policy.mjs
+          node --check tools/run-workspace-policy-publish.mjs
           node --check tools/run-workspace-runtime-config.mjs
           node --check installer/configuration-bootstrap.mjs
       - name: Privileged gateway security contract
@@ -56,7 +56,7 @@ jobs:
           node --check tools/workspace-gateway-event.mjs
           node --check tools/run-workspace-gateway.mjs
           node --check tools/run-workspace-gateway-activation.mjs
-      - name: Trusted AI request intake and immutable preview
+      - name: Trusted request intake and immutable preview
         run: |
           node tools/test-workspace-request-intake.mjs
           node --check tools/run-workspace-request-preview.mjs
