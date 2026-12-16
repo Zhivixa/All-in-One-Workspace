@@ -16,3 +16,7 @@ assert.throws(()=>buildManagedUpdate("config",installed,verified,current,new Map
 const after=new Map(current);after.set(path,blob(next));after.set("installed-version.json","version");assert.equal(verifyProtectedTree(current,after,p.changes),true);
 after.set("custom/notes.md","changed");assert.throws(()=>verifyProtectedTree(current,after,p.changes),/Protected path/);
 console.log("Signed update verification, exact successor, managed-path allowlist, drift and protected-data checks passed.");
+
+for(const path of ["core/plugin.json","core/bootstrap-plugin/plugin.json","core/skills/example/SKILL.md","core/references/skill-index.json"])assert.throws(()=>buildManagedUpdate("config",installed,{...verified,assets:{config:[{...asset,path}]}},current,contents),/outside Workspace updates/);
+const nativeAsset={...asset,path:"core/references/operating-contract.md",sourcePath:"policy/operating-contract.md",previousBlob:null};
+assert.equal(buildManagedUpdate("config",installed,{...verified,assets:{config:[nativeAsset]}},current,new Map([[nativeAsset.sourcePath,next]])).changes.length,1);
