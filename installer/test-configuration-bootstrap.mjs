@@ -30,3 +30,16 @@ assert.deepEqual(bundlePath("config/workspace-modules.json"),["both","core/confi
 assert.deepEqual(bundlePath("policy/repository-manifest.json"),["assistant","core/references/repository-manifest.json"]);
 assert.deepEqual(bundlePath("policy/operating-contract.md"),["assistant","core/references/operating-contract.md"]);
 assert.equal(bundlePath("policy/skills/example/SKILL.md"),null);
+
+// Check the complete local source mapping, not just individual fixtures.
+import {readdirSync,readFileSync} from "node:fs";
+import {fileURLToPath} from "node:url";
+import {join,relative,sep} from "node:path";
+const root=fileURLToPath(new URL("../",import.meta.url));
+function files(dir){return readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.name===".git"?[]:e.isDirectory()?files(join(dir,e.name)):e.isFile()?[join(dir,e.name)]:[])}
+const mapped={config:new Set(),assistant:new Set()};
+for(const absolute of files(root)){const path=relative(root,absolute).split(sep).join("/"),dest=bundlePath(path);if(!dest)continue;for(const kind of dest[0]==="both"?["config","assistant"]:[dest[0]]){assert.ok(!mapped[kind].has(dest[1]),"Duplicate destination "+dest[1]);mapped[kind].add(dest[1]);}}
+for(const kind of ["config","assistant"]){assert.ok(mapped[kind].has("core/config/workspace-modules.json"));assert.ok(mapped[kind].has(".github/workflows/aio-system-update-check.yml"));assert.ok(![...mapped[kind]].some(p=>p==="core/plugin.json"||p.startsWith("core/skills/")||p.startsWith("core/bootstrap-plugin/")||p==="core/references/skill-index.json"));}
+assert.ok(mapped.config.has("core/tools/run-workspace-provisioning.mjs"));assert.ok(mapped.assistant.has("core/references/repository-manifest.json"));assert.ok(mapped.assistant.has("core/references/operating-contract.md"));
+assert.ok(!/GUIDANCE_SOURCE|loadGuidance|Zhivixa\\/ChatGPT/.test(readFileSync(join(root,"installer/configuration-bootstrap.mjs"),"utf8")));
+console.log("Complete source inventory maps to independent native policy and configuration bundles.");
