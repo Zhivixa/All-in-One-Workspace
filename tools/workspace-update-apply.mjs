@@ -18,6 +18,7 @@ export function buildManagedUpdate(kind,installed,release,current,contents){
  const seen=new Set(),changes=[];
  for(const f of files){
   check(validPath(f.path)&&!seen.has(f.path)&&typeof f.sourcePath==="string"&&/^(config|tools|starter|plugins|docs)\/[a-zA-Z0-9_.\/-]+$/.test(f.sourcePath)&&!f.sourcePath.split("/").some(x=>!x||x==="."||x===".."),"Invalid or duplicate managed path");
+  check(!f.path.startsWith("core/bootstrap-plugin/")&&f.path!=="core/plugin.json"&&!f.sourcePath.startsWith("plugins/"),"Plugin distribution is outside Workspace updates");
   seen.add(f.path);
   // Only explicit exact baseline writes; deletions and workflow changes require a separate migration.
   check((f.previousBlob===null||/^[a-f0-9]{40}$/.test(f.previousBlob))&&/^[a-f0-9]{40}$/.test(f.nextBlob)&&/^[a-f0-9]{64}$/.test(f.sha256),"Invalid release hashes");

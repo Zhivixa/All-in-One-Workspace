@@ -10,6 +10,8 @@ import {tmpdir} from "node:os";
 import {join,dirname} from "node:path";
 const SOURCE="Zhivixa/All-in-One-Workspace",SOURCE_ID="1487068031";
 const PIN="112de961e7ff2015da70ddf9205e7c87dfe58fe6";
+const GUIDANCE_SOURCE="Zhivixa/ChatGPT",GUIDANCE_ID="1477138111",GUIDANCE_PIN="cc7eb893c7f9a02e4060a7660fbd9560e736f082";
+const GUIDANCE_PREFIX="plugins/orax/workspace-integration/organization-guidance/";
 const NAMES={config:"aio-workspace-config",assistant:"aio-workspace-ai-assistant"};
 const check=(v,m)=>{if(!v)throw Error(m)};
 const id=x=>/^[1-9][0-9]*$/.test(String(x??""));
@@ -72,9 +74,7 @@ function install(r,files){
  return c.sha;
 }
 export function bundlePath(path){
- const prefix="plugins/aio-workspace-assistant/";
- if(path.startsWith(prefix))return ["assistant","core/"+path.slice(prefix.length)];
- if(path.startsWith("plugins/aio-workspace-loader/"))return ["assistant","core/bootstrap-plugin/"+path.slice("plugins/aio-workspace-loader/".length)];
+ if(path.startsWith("plugins/"))return null;
  if(path==="config/workspace-modules.json"||path==="tools/workspace-runtime-settings.mjs"||path==="tools/workspace-assistant-distribution.mjs")return ["both","core/"+path];
  if(["tools/run-system-update-check.mjs","tools/run-system-update-automatic.mjs","tools/workspace-release-reader.mjs","tools/workspace-update-plan.mjs","tools/workspace-update-apply.mjs","tools/workflow-execution-guard.mjs","tools/run-workflow-execution-guard.mjs"].includes(path))return ["both","core/"+path];
  if(path==="starter/system/aio-system-update-check.yml")return ["both",".github/workflows/aio-system-update-check.yml"];
@@ -86,6 +86,21 @@ export function bundlePath(path){
  if(path==="starter/system/aio-workspace-provisioning.yml")return ["config",".github/workflows/aio-workspace-provisioning.yml"];
  if(/^config\/[^/]+\.json$/.test(path)||/^starter\/(issue-forms|repository-roles)\//.test(path)||["starter/checklists.md","docs/adr-002-configuration-only-installation.md","docs/generation-2-operations.md","docs/provisioning-gateway.md","tools/issue-policy.mjs","tools/canonical-policy.mjs","tools/workspace-provisioning-plan.mjs","tools/workspace-provisioning-executor.mjs","tools/workspace-request-intake.mjs","tools/run-workspace-request-preview.mjs","tools/workspace-gateway-policy.mjs","tools/workspace-gateway-broker.mjs","tools/workspace-gateway-event.mjs","tools/run-workspace-gateway.mjs","tools/run-workspace-gateway-activation.mjs","tools/workspace-runtime-settings.mjs","tools/run-workspace-runtime-config.mjs","tools/run-workspace-assistant-publish.mjs","docs/repository-driven-assistant.md","starter/ci/dotnet-ci.yml","docs/runtime-configuration.md","docs/modular-assistant.md","docs/quick-start.md","docs/administrator-installation.md","docs/user-guideline.md","docs/installer-release-candidate.md","tools/workspace-native.mjs","tools/run-workspace-provisioning.mjs","tools/workspace-owner-pilot.mjs","tools/run-workspace-acceptance.mjs","docs/production-acceptance.md","tools/workspace-sync-policy.mjs","tools/run-workspace-sync-scope.mjs","tools/run-workspace-sync.mjs","tools/project-projection-executor.mjs","tools/github-app-manifest.mjs","tools/workspace-app-scope.mjs","tools/run-workspace-app-activation.mjs","tools/run-workspace-update-apply.mjs"].includes(path))return ["config","core/"+path];
  return null;
+}
+export function guidancePath(path){
+ if(!path.startsWith(GUIDANCE_PREFIX))return null;
+ const rel=path.slice(GUIDANCE_PREFIX.length);
+ return /^(skills|references)\/[a-zA-Z0-9_.\/-]+\.(md|json)$/.test(rel)&&!rel.split("/").some(s=>!s||s==="."||s==="..")?"core/"+rel:null;
+}
+function loadGuidance(result){
+ const source=api("repos/"+GUIDANCE_SOURCE);check(String(source.id)===GUIDANCE_ID&&source.full_name===GUIDANCE_SOURCE&&!source.private,"Guidance publisher identity mismatch");
+ const c=api("repos/"+GUIDANCE_SOURCE+"/git/commits/"+GUIDANCE_PIN);check(c.sha===GUIDANCE_PIN,"Guidance pin mismatch");
+ const t=api("repos/"+GUIDANCE_SOURCE+"/git/trees/"+c.tree.sha+"?recursive=1");check(!t.truncated,"Incomplete guidance tree");
+ let count=0;for(const e of t.tree){if(e.type==="tree")continue;const dest=guidancePath(e.path);if(!dest)continue;
+  check(e.type==="blob"&&e.mode==="100644"&&e.size<=1000000&&!result.has(dest),"Invalid guidance asset: "+e.path);
+  const b=api("repos/"+GUIDANCE_SOURCE+"/git/blobs/"+e.sha);check(b.encoding==="base64","Unsupported guidance encoding");
+  const s=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(Buffer.from(b.content,"base64"));check(sha(s)===e.sha,"Guidance blob mismatch");result.set(dest,s);count++;
+ }check(count===61,"Unexpected guidance asset inventory");
 }
 function bundles(){
  const source=api("repos/"+SOURCE);check(String(source.id)===SOURCE_ID&&source.full_name===SOURCE&&!source.private,"Publisher identity mismatch");
@@ -100,8 +115,9 @@ function bundles(){
   if(dest[0]==="both")for(const k of ["config","assistant"])result[k].set(dest[1],s);
   else result[dest[0]].set(dest[1],s);
  }
+ loadGuidance(result.assistant);
  for(const p of ["core/config/system-installation.json","core/config/project-templates.json","core/config/workspace-template.json","core/config/product-template.json","core/tools/workspace-provisioning-plan.mjs","core/tools/workspace-business-setup.mjs","core/tools/workspace-document-policy.mjs","core/tools/run-workspace-document-center.mjs","core/tools/run-workspace-access.mjs","core/tools/workspace-access-policy.mjs","core/tools/workspace-access-native.mjs","core/docs/access-administration.md","core/tools/run-workspace-access-gateway.mjs","core/tools/run-workspace-access-activation.mjs","core/tools/workspace-access-event.mjs","core/tools/workspace-access-broker.mjs",".github/workflows/aio-workspace-access.yml"])check(result.config.has(p),"Missing required configuration: "+p);
- check(result.assistant.has("core/bootstrap-plugin/plugin.json")&&result.assistant.has("core/bootstrap-plugin/skills/repository-loader/SKILL.md")&&result.assistant.has("core/references/repository-manifest.json")&&result.assistant.has("core/references/skill-index.json")&&result.assistant.has("core/config/workspace-modules.json")&&result.config.has("core/tools/run-workspace-assistant-publish.mjs")&&result.assistant.has("core/plugin.json")&&result.config.has("core/tools/run-workspace-provisioning.mjs")&&result.config.has("core/tools/workspace-owner-pilot.mjs")&&result.config.has("core/tools/run-workspace-acceptance.mjs")&&result.config.has("core/docs/production-acceptance.md")&&result.config.has(".github/workflows/aio-workspace-sync.yml")&&result.config.has(".github/workflows/aio-workspace-request-preview.yml")&&result.config.has(".github/workflows/aio-workspace-provisioning.yml")&&result.config.has("core/tools/run-workspace-gateway-activation.mjs")&&result.config.has("core/tools/workspace-runtime-settings.mjs")&&result.config.has("core/tools/run-workspace-runtime-config.mjs")&&result.config.has("core/tools/workspace-request-intake.mjs")&&["config","assistant"].every(k=>result[k].has(".github/workflows/aio-system-update-check.yml")&&result[k].has("core/tools/run-system-update-automatic.mjs")),"Incomplete generation 2 package");
+ check(!result.assistant.has("core/bootstrap-plugin/plugin.json")&&!result.assistant.has("core/plugin.json")&&result.assistant.has("core/references/repository-manifest.json")&&result.assistant.has("core/references/skill-index.json")&&result.assistant.has("core/config/workspace-modules.json")&&result.config.has("core/tools/run-workspace-assistant-publish.mjs")&&result.config.has("core/tools/run-workspace-provisioning.mjs")&&result.config.has("core/tools/workspace-owner-pilot.mjs")&&result.config.has("core/tools/run-workspace-acceptance.mjs")&&result.config.has("core/docs/production-acceptance.md")&&result.config.has(".github/workflows/aio-workspace-sync.yml")&&result.config.has(".github/workflows/aio-workspace-request-preview.yml")&&result.config.has(".github/workflows/aio-workspace-provisioning.yml")&&result.config.has("core/tools/run-workspace-gateway-activation.mjs")&&result.config.has("core/tools/workspace-runtime-settings.mjs")&&result.config.has("core/tools/run-workspace-runtime-config.mjs")&&result.config.has("core/tools/workspace-request-intake.mjs")&&["config","assistant"].every(k=>result[k].has(".github/workflows/aio-system-update-check.yml")&&result[k].has("core/tools/run-system-update-automatic.mjs")),"Incomplete generation 2 package");
  return result;
 }
 async function ask(prompt){const r=createInterface({input:stdin,output:stdout});try{return (await r.question(prompt)).trim()}finally{r.close()}}
@@ -155,8 +171,8 @@ async function main(){
  });
  console.log("Business setup preview (private only): "+json({productsAndProjects:initial,documentCenter:createCenter,publicHelp:"not created; explicit later publication required"}));
  let modules=setup.suggestedModules(requests,defs,product,catalog);
- console.log("Suggested optional Assistant capabilities: "+(modules.join(", ")||"none")+"; core management is included. This does not grant permissions.");
- if(await yes("Customize optional AI Assistant capabilities?\n  Yes = review and change each optional capability. No = keep the suggested selection. Core management remains included."))modules=await askModules(ask,modules,catalog);
+ console.log("Suggested optional management modules: "+(modules.join(", ")||"none")+"; core management is included. This does not grant permissions.");
+ if(await yes("Customize optional management modules?\n  Yes = review and change each optional capability. No = keep the suggested selection. Core management remains included."))modules=await askModules(ask,modules,catalog);
  console.log("Capabilities can be changed later by the administrator without reinstalling.");
  const automation=await askRunner(ask,"Automation"),cicd=modules.includes("cicd-management")?await askRunner(ask,"CI/CD"):null;
  const runtime=runtimeSettings({securityMode:security==="e"?"enhanced":"standard",automation,cicd,modules},catalog);
@@ -176,11 +192,11 @@ async function main(){
   const f=files[k];f.set("installed-version.json",json({schemaVersion:2,version:policy.version,sourceCommit:PIN,repositoryKind:k,organizationId:o.organizationId,repositoryId:receipts[k].id,distribution:"candidate"}));
   f.set("update-policy.json",json(policy.updates));
   f.set("custom/README.md","# Organization-owned customizations\nPreserved by future managed updates.\n");
-  f.set("README.md","# "+receipts[k].name+"\nPrivate All-in-One Workspace system repository. Managed files are under core/. Do not store credentials here.\n"+(k==="assistant"?"\n[Install your AI Assistant in ChatGPT](core/bootstrap-plugin/README.md) — use Plugin Creator and your authorized GitHub connection; no manual ZIP download.\n":""));
+  f.set("README.md","# "+receipts[k].name+"\nPrivate All-in-One Workspace system repository. Managed files are under core/. Do not store credentials here.\n"+(k==="assistant"?"\nOrganization-owned policy and guidance only. Use the independently installed ORAX plugin and the administrator-approved organization/repository identity. No plugin package is distributed here.\n":""));
  }
  files.config.set("custom/runtime-settings.json",json(runtime));files.config.set("registry/resources.json",json(registry));files.config.set("registry/request-policy.json",json({schemaVersion:1,enabled:true,organizationId:o.organizationId,configRepositoryId:cfg.id,submitterIds:[String(actor.id)],mode:"preview-only"}));files.config.set("catalog/README.md","# Organization catalog\nEmpty on installation. Provision only on approved request.\n");
  files.assistant.set("custom/assistant-policy.json",json({schemaVersion:1,organizationId:o.organizationId,repositoryId:assistant.id,enabled:true,enabledModules:runtime.modules,updatePreference:"follow-approved",customSkills:{}}));
- files.assistant.set("custom/README.md","# Organization-owned Assistant customizations\nPreserved during updates. Do not modify managed core files. Use custom/assistant-policy.json for approved, user-readable settings; no secrets or private operational data. Package and distribution review is separate; Marketplace sync is disabled.\n");
+ files.assistant.set("custom/README.md","# Organization-owned Assistant customizations\nPreserved during updates. Do not modify managed core files. Use custom/assistant-policy.json for approved, user-readable settings; no secrets or private operational data. Organization policy does not grant additional access. No plugin package is distributed.\n");
  for(const k of ["assistant","config"]){owner(o);const r=verifiedRepo(o,receipts[k].name,receipts[k].id);receipts[k].commit=install(r,files[k]);console.log("SYSTEM REPOSITORY VERIFIED: "+r.full_name+" "+receipts[k].commit)}
  const target=o.organization+"/"+cfg.name;
  const set=(name,value)=>gh(["variable","set",name,"--repo",target,"--body",value]);
@@ -202,7 +218,7 @@ async function main(){
  if(ready)set("AIO_RUNTIME_READY","true");
  const vars=Object.fromEntries(JSON.parse(gh(["variable","list","--repo",target,"--json","name,value"])).map(v=>[v.name,v.value]));
  check(vars.AIO_RUNTIME_READY===String(ready)&&vars.AIO_SECURITY_MODE===runtime.securityMode&&vars.AIO_AUTOMATION_RUNNER===runnerVariable(runtime.automation)&&vars.AIO_CICD_RUNNER===runnerVariable(runtime.cicd),"Runtime variable readback failed; inspect installation before retry");
- console.log("ASSISTANT BOOTSTRAP: "+o.organization+"/"+assistant.name+"; organization ID "+o.organizationId+"; repository ID "+assistant.id+". End-user guide: https://github.com/"+o.organization+"/"+assistant.name+"/blob/main/core/bootstrap-plugin/README.md . Use Plugin Creator and the authorized GitHub connection; instructions in the user's language. No manual ZIP download. No plugin is automatically installed.");
+ console.log("ORGANIZATION POLICY: "+o.organization+"/"+assistant.name+"; organization ID "+o.organizationId+"; repository ID "+assistant.id+". Use independently installed ORAX. No Workspace plugin is distributed or installed.");
  console.log("CONFIGURATION-ONLY INSTALL VERIFIED: two private system repositories, empty operational registry. Runtime "+(ready?"READY":"PENDING RUNNER")+". No Marketplace integration.");
  if(!ready)console.log("Activate Apps after runner verification. If CI/CD is enabled, its preference is saved; register a separate build runner when a software repository is available.");
  if(createCenter||requests.length){

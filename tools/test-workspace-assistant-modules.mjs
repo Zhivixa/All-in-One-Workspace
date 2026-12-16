@@ -1,16 +1,16 @@
 import assert from "node:assert/strict";
 import {readFileSync,readdirSync} from "node:fs";
 import {validateModuleCatalog,runtimeSettings as runtimeRaw,moduleEnabled as enabledRaw} from "./workspace-runtime-settings.mjs";
-import {bundlePath} from "../installer/configuration-bootstrap.mjs";
+import {bundlePath,guidancePath} from "../installer/configuration-bootstrap.mjs";
 const moduleCatalog=validateModuleCatalog(JSON.parse(readFileSync(new URL("../config/workspace-modules.json",import.meta.url),"utf8"))),runtimeSettings=x=>runtimeRaw(x,moduleCatalog),moduleEnabled=(x,id)=>enabledRaw(x,id,moduleCatalog);
-const root="../plugins/aio-workspace-assistant/",read=p=>readFileSync(new URL(root+p,import.meta.url),"utf8");
-assert.equal(JSON.parse(read("plugin.json")).version,"0.3.0");
+const root="../orax-guidance/plugins/orax/workspace-integration/organization-guidance/",read=p=>readFileSync(new URL(root+p,import.meta.url),"utf8");
+const sourcePrefix="plugins/orax/workspace-integration/organization-guidance/";
 const all=[...moduleCatalog.core,...moduleCatalog.optional];
 assert.equal(all.length,16);assert.equal(new Set(all.map(m=>m.id)).size,16);
 for(const m of all){
  const path="skills/"+m.id+"/SKILL.md",content=read(path);
  assert.ok(content.includes("name: "+m.id)&&content.includes("module gate for `"+m.id+"`")&&content.includes("native permissions"),m.id);
- assert.deepEqual(bundlePath("plugins/aio-workspace-assistant/"+path),["assistant","core/"+path]);
+ assert.equal(guidancePath(sourcePrefix+path),"core/"+path);
 }
 for(const path of ["skills/operation-routing/SKILL.md","skills/engineering-delivery/SKILL.md","references/operating-contract.md"])assert.ok(/module/i.test(read(path)));
 for(const m of moduleCatalog.optional)assert.equal(moduleEnabled(runtimeSettings(),m.id),false);
@@ -35,7 +35,7 @@ for(const file of stackProfiles){
  const rel="references/software-profiles/"+file;
  const content=read(rel);
  assert.ok(content.trim().length>200,"Empty stack profile "+file);
- assert.deepEqual(bundlePath("plugins/aio-workspace-assistant/"+rel),["assistant","core/"+rel]);
+ assert.equal(guidancePath(sourcePrefix+rel),"core/"+rel);
 }
 assert.equal(assigned.size,44,"Expected exactly 44 routed skill files");
 assert.ok(read("references/software-profiles/index.md").includes("not a global language default"));
@@ -46,13 +46,12 @@ for(const id of ["coding-standards","configuration-environment-management","data
 }
 console.log("Stack-neutral engineering skills, profile bundle paths, and authorization guidance verified.");
 
-assert.deepEqual(bundlePath("plugins/aio-workspace-loader/skills/repository-loader/SKILL.md"),["assistant","core/bootstrap-plugin/skills/repository-loader/SKILL.md"]);
+assert.equal(bundlePath("plugins/aio-workspace-loader/skills/repository-loader/SKILL.md"),null);
 assert.deepEqual(bundlePath("tools/workspace-assistant-distribution.mjs"),["both","core/tools/workspace-assistant-distribution.mjs"]);
 assert.deepEqual(bundlePath("tools/run-workspace-assistant-publish.mjs"),["config","core/tools/run-workspace-assistant-publish.mjs"]);
 
 // ORAX additive extension: no new module or loader identity.
 for(const id of ["project-context-management","project-continuity-management","project-planning-reconciliation","project-decision-management"]){assert.ok(index.modules["project-management"].includes(id));assert.ok(read("skills/"+id+"/SKILL.md").includes("native permissions"));}
-for(const file of ["project-context.schema.json","project-checkpoint.schema.json"]){const s=JSON.parse(read("references/"+file));assert.equal(s.properties.schemaVersion.const,1);assert.equal(s.additionalProperties,false);assert.ok(s.required.includes("projectId"));assert.deepEqual(bundlePath("plugins/aio-workspace-assistant/references/"+file),["assistant","core/references/"+file]);}
-const corePlugin=JSON.parse(read("plugin.json")),loaderPlugin=JSON.parse(readFileSync(new URL("../plugins/aio-workspace-loader/plugin.json",import.meta.url),"utf8"));
-for(const manifest of [corePlugin,loaderPlugin]){assert.equal(manifest.name,"master-company-assistant");assert.equal(manifest.extensions["com.openai"].interface.displayName,"ORAX");assert.ok(!manifest.mcpServers);}
-console.log("ORAX continuity routing, schema assets and stable package identity verified.");
+for(const file of ["project-context.schema.json","project-checkpoint.schema.json"]){const s=JSON.parse(read("references/"+file));assert.equal(s.properties.schemaVersion.const,1);assert.equal(s.additionalProperties,false);assert.ok(s.required.includes("projectId"));assert.equal(guidancePath(sourcePrefix+"references/"+file),"core/references/"+file);}
+assert.equal(bundlePath("plugins/aio-workspace-assistant/plugin.json"),null);
+console.log("Continuity routing, schema assets and independent plugin boundary verified.");
