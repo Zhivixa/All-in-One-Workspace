@@ -3,10 +3,11 @@
 param(
     [string]$Organization,
     [string]$OrganizationId,
-    [switch]$Apply
+    [switch]$Apply,
+    [switch]$Reset
 )
 $ErrorActionPreference = 'Stop'
-$engineUrl = 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/6f29b87a55cb390ba6d048a7fee3b395e2d37134/installer/configuration-bootstrap.mjs'
+$engineUrl = 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/762cdd195f89fb482c2143b335914a63a29cc083/installer/configuration-bootstrap.mjs'
 if ($PSVersionTable.PSVersion.Major -lt 5 -or $env:OS -ne 'Windows_NT') { throw 'Use Windows PowerShell 5.1+ on Windows, or the Bash installer on Unix.' }
 foreach ($name in @('GH_TOKEN','GITHUB_TOKEN','GH_ENTERPRISE_TOKEN','GHE_TOKEN','GH_DEBUG')) {
     if ([Environment]::GetEnvironmentVariable($name)) { throw "Remove $name from this session before installation." }
@@ -125,11 +126,12 @@ try {
     $engine = Join-Path $work 'bootstrap.mjs'
     Invoke-WebRequest -UseBasicParsing -Uri $engineUrl -OutFile $engine -ErrorAction Stop
     $arguments = @($engine)
-    if ($Organization -or $OrganizationId -or $Apply) {
+    if ($Reset) { $arguments += '--reset' }
+    if ($Organization -or $OrganizationId -or ($Apply -and -not $Reset)) {
         if (-not $Organization -or -not $OrganizationId) { throw 'Advanced mode requires Organization and OrganizationId.' }
         $arguments += @('--organization',$Organization,'--organization-id',$OrganizationId)
-        if ($Apply) { $arguments += '--apply' }
     }
+    if ($Apply) { $arguments += '--apply' }
     & node @arguments
     if ($LASTEXITCODE -ne 0) { throw "Installer stopped (exit $LASTEXITCODE). Review the reported reason before retrying." }
 } finally {
