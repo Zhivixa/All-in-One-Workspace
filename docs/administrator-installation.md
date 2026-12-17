@@ -9,13 +9,13 @@ Use an organization owner account and an interactive terminal. Before starting, 
 ### Windows — PowerShell
 
 ```powershell
-$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/a7c229bb344ddb375de0087c5765bdab86863bfa/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p
+$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/8fe3bef6f8941d30c1779bafebbb553052efb298/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p
 ```
 
 ### Linux / Ubuntu / macOS — Bash
 
 ```bash
-f="$(mktemp)" && curl -fsSL 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/a7c229bb344ddb375de0087c5765bdab86863bfa/installer/install.sh' -o "$f" && bash "$f"
+f="$(mktemp)" && curl -fsSL 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/8fe3bef6f8941d30c1779bafebbb553052efb298/installer/install.sh' -o "$f" && bash "$f"
 ```
 
 The launcher checks Node.js 20+ and GitHub CLI 2.65+ and offers to install or update missing prerequisites after your approval. Git itself is not required for this installer. Bash requires curl for the initial download; if a package manager cannot provide a supported prerequisite version, install it from its official source before retrying.
@@ -40,3 +40,7 @@ The launcher checks Node.js 20+ and GitHub CLI 2.65+ and offers to install or up
 Use [Quick start](quick-start.md), [Access administration](access-administration.md), [Generation 2 operations](generation-2-operations.md) and [Runtime configuration](runtime-configuration.md). Verify the organization identity and actual access, review every provisioning or configuration preview, and apply only after required approvals. Existing installation, update and access contracts remain unchanged until their separation is validated.
 
 No sample users, products or projects should be created without approval. Keep configuration private; do not broaden permissions to simplify setup.
+
+## Reset a disposable test organization
+
+Use the same installer, not ad hoc deletion commands. Windows: `./install.ps1 -Reset` previews; `./install.ps1 -Reset -Apply` requests an interactive owner-approved reset. Unix: `bash install.sh --reset` previews; `bash install.sh --reset --apply` requests approval. With no organization arguments the installer asks for the target and resolves its ID. Only disposable sandbox organizations are supported. The reset checks the exact installation receipt, registered repositories (including public test documentation), Projects, native identities and complete live inventory, rejects unrelated resources, teams, active runs or draft/unbound Project items, and requires the displayed digest. Stop other writers and back up any needed data before approving. The organization is preserved; registered resources are permanently deleted, with the configuration repository last. A local metadata journal is not a restorable backup. Stop on partial failure and reconcile the journal before retrying. After verified empty inventory, run the ordinary installer again. This is not a production migration or a certified live reset.
