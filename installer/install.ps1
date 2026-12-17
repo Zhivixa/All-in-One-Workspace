@@ -4,10 +4,11 @@ param(
     [string]$Organization,
     [string]$OrganizationId,
     [switch]$Apply,
-    [switch]$Reset
+    [switch]$Reset,
+    [switch]$ResumeDocumentCenter
 )
 $ErrorActionPreference = 'Stop'
-$engineUrl = 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/b6d753af8b5319d72ba434356807865bf8c30acd/installer/configuration-bootstrap.mjs'
+$engineUrl = 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/40325aaea85d395ad8f3fc7f6450baa0f852614d/installer/configuration-bootstrap.mjs'
 if ($PSVersionTable.PSVersion.Major -lt 5 -or $env:OS -ne 'Windows_NT') { throw 'Use Windows PowerShell 5.1+ on Windows, or the Bash installer on Unix.' }
 foreach ($name in @('GH_TOKEN','GITHUB_TOKEN','GH_ENTERPRISE_TOKEN','GHE_TOKEN','GH_DEBUG')) {
     if ([Environment]::GetEnvironmentVariable($name)) { throw "Remove $name from this session before installation." }
@@ -127,7 +128,8 @@ try {
     Invoke-WebRequest -UseBasicParsing -Uri $engineUrl -OutFile $engine -ErrorAction Stop
     $arguments = @($engine)
     if ($Reset) { $arguments += '--reset' }
-    if ($Organization -or $OrganizationId -or ($Apply -and -not $Reset)) {
+    if ($ResumeDocumentCenter) { $arguments += '--resume-document-center' }
+    if ($Organization -or $OrganizationId -or ($Apply -and -not $Reset -and -not $ResumeDocumentCenter)) {
         if (-not $Organization -or -not $OrganizationId) { throw 'Advanced mode requires Organization and OrganizationId.' }
         $arguments += @('--organization',$Organization,'--organization-id',$OrganizationId)
     }
