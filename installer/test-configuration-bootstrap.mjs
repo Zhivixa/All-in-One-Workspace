@@ -3,13 +3,13 @@ import {parseConfigurationArgs,systemInventoryPlan,bundlePath} from "./configura
 const args=["--organization","example-sandbox","--organization-id","123"];
 assert.equal(parseConfigurationArgs(args).apply,false);assert.equal(parseConfigurationArgs([...args,"--apply"]).apply,true);
 for(const flag of ["--deploy","--setup-sync","--reset","--redeploy"])assert.throws(()=>parseConfigurationArgs([...args,flag]),/Unsupported/);
-assert.deepEqual(systemInventoryPlan([]).map(x=>x.name),["aio-workspace-config","aio-workspace-policy"]);
-assert.equal(systemInventoryPlan([{name:"unrelated"}]).length,2);
+assert.deepEqual(systemInventoryPlan([]).map(x=>x.name),["aio-workspace-config"]);
+assert.equal(systemInventoryPlan([{name:"unrelated"}]).length,1);
 for(const n of ["company-config","aio-workspace-config","aio-workspace-policy"])assert.throws(()=>systemInventoryPlan([{name:n}]),/No adoption/);
 assert.equal(bundlePath("examples/company.example.json"),null);
 assert.equal(bundlePath("tools/activate-sandbox-project-sync.mjs"),null);
-assert.deepEqual(bundlePath("starter/system/aio-system-update-check.yml"),["both",".github/workflows/aio-system-update-check.yml"]);
-assert.deepEqual(bundlePath("tools/workspace-update-plan.mjs"),["both","core/tools/workspace-update-plan.mjs"]);
+assert.deepEqual(bundlePath("starter/system/aio-system-update-check.yml"),["config",".github/workflows/aio-system-update-check.yml"]);
+assert.deepEqual(bundlePath("tools/workspace-update-plan.mjs"),["config","core/tools/workspace-update-plan.mjs"]);
 assert.deepEqual(bundlePath("starter/system/aio-workspace-sync.yml"),["config",".github/workflows/aio-workspace-sync.yml"]);
 assert.deepEqual(bundlePath("tools/run-workspace-provisioning.mjs"),["config","core/tools/run-workspace-provisioning.mjs"]);
 assert.equal(bundlePath("starter/actions/provision-company-repositories.yml"),null);
@@ -20,11 +20,11 @@ assert.deepEqual(bundlePath("starter/system/aio-workspace-provisioning.yml"),["c
 for(const path of ["workspace-gateway-policy.mjs","workspace-gateway-broker.mjs","workspace-gateway-event.mjs","run-workspace-gateway.mjs","run-workspace-gateway-activation.mjs"])assert.deepEqual(bundlePath("tools/"+path),["config","core/tools/"+path]);
 for(const path of ["tools/run-workspace-runtime-config.mjs","docs/runtime-configuration.md","starter/ci/dotnet-ci.yml"])assert.deepEqual(bundlePath(path),["config","core/"+path]);
 
-assert.deepEqual(bundlePath("tools/workspace-runtime-settings.mjs"),["both","core/tools/workspace-runtime-settings.mjs"]);
-assert.deepEqual(bundlePath("config/workspace-modules.json"),["both","core/config/workspace-modules.json"]);
+assert.deepEqual(bundlePath("tools/workspace-runtime-settings.mjs"),["config","core/tools/workspace-runtime-settings.mjs"]);
+assert.deepEqual(bundlePath("config/workspace-modules.json"),["config","core/config/workspace-modules.json"]);
 
-assert.deepEqual(bundlePath("policy/repository-manifest.json"),["policy","core/references/repository-manifest.json"]);
-assert.deepEqual(bundlePath("policy/operating-contract.md"),["policy","core/references/operating-contract.md"]);
+assert.deepEqual(bundlePath("policy/repository-manifest.json"),["config","core/references/repository-manifest.json"]);
+assert.deepEqual(bundlePath("policy/operating-contract.md"),["config","core/references/operating-contract.md"]);
 
 // Check the complete local source mapping, not just individual fixtures.
 import {readdirSync,readFileSync} from "node:fs";
@@ -32,8 +32,8 @@ import {fileURLToPath} from "node:url";
 import {join,relative,sep} from "node:path";
 const root=fileURLToPath(new URL("../",import.meta.url));
 function files(dir){return readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.name===".git"?[]:e.isDirectory()?files(join(dir,e.name)):e.isFile()?[join(dir,e.name)]:[])}
-const mapped={config:new Set(),policy:new Set()};
-for(const absolute of files(root)){const path=relative(root,absolute).split(sep).join("/"),dest=bundlePath(path);if(!dest)continue;for(const kind of dest[0]==="both"?["config","policy"]:[dest[0]]){assert.ok(!mapped[kind].has(dest[1]),"Duplicate destination "+dest[1]);mapped[kind].add(dest[1]);}}
-for(const kind of ["config","policy"]){assert.ok(mapped[kind].has("core/config/workspace-modules.json"));assert.ok(mapped[kind].has(".github/workflows/aio-system-update-check.yml"));assert.ok([...mapped[kind]].every(p=>p.startsWith("core/")||p.startsWith(".github/workflows/")));}
-assert.ok(mapped.config.has("core/tools/run-workspace-provisioning.mjs"));assert.ok(mapped.policy.has("core/references/repository-manifest.json"));assert.ok(mapped.policy.has("core/references/operating-contract.md"));
-console.log("Complete source inventory maps to native policy and configuration bundles.");
+const mapped={config:new Set()};
+for(const absolute of files(root)){const path=relative(root,absolute).split(sep).join("/"),dest=bundlePath(path);if(!dest)continue;for(const kind of [dest[0]]){assert.ok(!mapped[kind].has(dest[1]),"Duplicate destination "+dest[1]);mapped[kind].add(dest[1]);}}
+for(const kind of ["config"]){assert.ok(mapped[kind].has("core/config/workspace-modules.json"));assert.ok(mapped[kind].has(".github/workflows/aio-system-update-check.yml"));assert.ok([...mapped[kind]].every(p=>p.startsWith("core/")||p.startsWith(".github/workflows/")));}
+assert.ok(mapped.config.has("core/tools/run-workspace-provisioning.mjs"));assert.ok(mapped.config.has("core/references/repository-manifest.json"));assert.ok(mapped.config.has("core/references/operating-contract.md"));
+console.log("Complete source inventory maps to one native configuration bundle.");

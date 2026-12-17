@@ -7,5 +7,5 @@ assert.equal(catalog.core.length,5);assert.equal(catalog.optional.length,11);
 for(const m of catalog.optional)assert.equal(moduleEnabled(runtimeSettings({},catalog),m.id,catalog),false);
 assert.equal(moduleEnabled(runtimeSettings({modules:["software-engineering","cicd-management"]},catalog),"cicd-management",catalog),true);
 assert.throws(()=>runtimeSettings({modules:["cicd-management"]},catalog),/dependency/);
-assert.deepEqual(bundlePath("config/workspace-modules.json"),["both","core/config/workspace-modules.json"]);
+assert.deepEqual(bundlePath("config/workspace-modules.json"),["config","core/config/workspace-modules.json"]);
 console.log("Native management modules verified.");
