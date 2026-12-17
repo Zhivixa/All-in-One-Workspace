@@ -17,7 +17,7 @@ From a local checkout of the new aio-workspace-config repository:
 node core/tools/run-workspace-acceptance.mjs owner ORGANIZATION ORG_ID CONFIG_ID --fresh
 ```
 
-Record the output privately. It verifies the two private system bindings, same installed version/source, valid organization policy manifest and policy, matching module selection, owner-only config, read-only policy audience, and empty registry. In the disposable Sandbox, it also checks exactly two native repositories and zero Projects/teams. It does not delete anything.
+Record the output privately. It verifies the single private configuration binding, installed version/source, valid operating policy manifest and runtime settings, owner-only config, and empty registry. In the disposable Sandbox, it also checks exactly one native system repository and zero Projects/teams. It does not delete anything.
 
 Create one request file (no sample installation data):
 
@@ -32,7 +32,7 @@ node core/tools/run-workspace-provisioning.mjs ORGANIZATION ORG_ID CONFIG_ID req
 node core/tools/run-workspace-acceptance.mjs owner ORGANIZATION ORG_ID CONFIG_ID
 ```
 
-In a non-Sandbox organization use the explicit `--owner-pilot --apply` instead. This mode accepts only a local reviewed file, checks exact organization and system repository IDs, owner identity, owner-only config and read-only policy audience, matching versions, disabled privileged/automatic updates, and an exclusive GitHub ref lock. It never enables Apps, grants roles, adopts unrelated assets or bypasses approval. Confirmation is PILOT plus the displayed digest. It is not certified for unrestricted production operation. If a partial operation leaves `refs/tags/aio-owner-provisioning-lock`, retain it until the owner has reconciled actual IDs and private journal; never delete it simply to retry. Release of this internal lock after verified success does not delete a business resource.
+In a non-Sandbox organization use the explicit `--owner-pilot --apply` instead. This mode accepts only a local reviewed file, checks exact organization and system repository IDs, owner identity, owner-only config and the installed layout/version, disabled privileged/automatic updates, and an exclusive GitHub ref lock. It never enables Apps, grants roles, adopts unrelated assets or bypasses approval. Confirmation is PILOT plus the displayed digest. It is not certified for unrestricted production operation. If a partial operation leaves `refs/tags/aio-owner-provisioning-lock`, retain it until the owner has reconciled actual IDs and private journal; never delete it simply to retry. Release of this internal lock after verified success does not delete a business resource.
 
 In one registered Project, create one authorized repository-backed Issue using the actual registered route/workflow/stage/type/product labels, add it to the native Project, then change stage and finally complete/close it with evidence. Verify each meaningful transition using the same Issue number:
 ```sh
@@ -42,16 +42,16 @@ This is a read-only current-state verifier, not a status-change service or proof
 
 ## Access acceptance (owner + independent user)
 
-Give an authorized independent user read-only policy repository access through native GitHub settings; do not grant config access. With that user's local gh session and no token overrides, use an isolated checkout of the exact reviewed public candidate source (not a copy of the protected customer config repository):
+Give an authorized independent user read-only access to an explicitly registered operational repository through native GitHub settings; do not grant config access. With that user's local gh session and no token overrides, use an isolated checkout of the exact reviewed public candidate source (not a copy of the protected customer config repository):
 ```sh
-node tools/run-workspace-acceptance.mjs reader ORGANIZATION ORG_ID POLICY_ID
+node tools/run-workspace-acceptance.mjs reader ORGANIZATION ORG_ID REPOSITORY_ID REPOSITORY_NAME
 ```
-This checks the actual reader's permission, current policy snapshot and protected config denial. It does not check independent cross-organization isolation by itself. Verify that a distinct organization's private repository is inaccessible using an authorized test identity and the exact known target; do not share credentials.
+This checks the actual reader's permission, exact operational repository identity and protected config denial. It does not check independent cross-organization isolation by itself. Verify that a distinct organization's private repository is inaccessible using an authorized test identity and the exact known target; do not share credentials.
 
 
 ## Optional capability gates
 - Automation: register scoped non-root runner, activate separate Apps in Sandbox, verify one approved provisioning request, one actual scheduled projection and one denied/replayed request. No blind retries.
-- Update: owner generates/retains offline Ed25519 signing key, verifies the public key, approves a reviewed exact-successor release, checks two organization snapshots, custom overlay preservation, disabled new module, owner activation and reader refresh; test forward rollback on disposable scope. Do not publish a fake stable release or expose keys.
+- Update: owner generates/retains offline Ed25519 signing key, verifies the public key, approves a reviewed exact-successor release, checks configuration snapshots, custom overlay preservation, disabled new module and owner activation; test forward rollback on disposable scope. Do not publish a fake stable release or expose keys.
 - CI/CD: independent build runner, one authorized project Build/Test/PR/Release sample, isolated from administrative credentials; test only supported toolchains.
 - Promotion: review live receipts, security/access and failure recovery, choose license and stable release authority. No production automation or general commercial/public release until accepted. Keep unverified modules/routes disabled or explicitly labeled preview.
 
@@ -64,7 +64,7 @@ For a minimal installation, skip products/projects and optionally decline the Do
 
 ## Access administration — finalization scope extension
 
-Use the existing registered Sandbox Product and private Document Center; do not reset/reinstall. From the exact reviewed candidate source use tools/run-workspace-access.mjs with a private local request file and explicit ACCESS digest. First create one acceptance reader team and grant only pull on the policy repository, Document Center and software repository. Invite the explicitly identified independent test account (do not publish email addresses); verify pending invitation separately from acceptance. After acceptance, verify membership/effective permissions and the independent reader's denied configuration and planning repositories. Use the same account for document discovery. Exercise a reviewed grant/revoke and empty-team lifecycle only within the disposable test scope. For automatic execution, deploy the matching managed assets via a reviewed owner-controlled update, create and verify the separate scoped Access App, activate the gateway and perform one native owner-approved PR preview/apply plus denial/replay check. The gateway is disabled by default and no separate VM is required for local owner acceptance. Record only sanitized outcomes; retain private receipts locally. Do not claim automatic access administration until actually verified. See [Access administration](access-administration.md).
+Use the existing registered Sandbox Product and private Document Center; do not reset/reinstall. From the exact reviewed candidate source use tools/run-workspace-access.mjs with a private local request file and explicit ACCESS digest. First create one acceptance reader team and grant only pull on the Document Center and software repository. Invite the explicitly identified independent test account (do not publish email addresses); verify pending invitation separately from acceptance. After acceptance, verify membership/effective permissions and the independent reader's denied configuration and planning repositories. Use the same account for document discovery. Exercise a reviewed grant/revoke and empty-team lifecycle only within the disposable test scope. For automatic execution, deploy the matching managed assets via a reviewed owner-controlled update, create and verify the separate scoped Access App, activate the gateway and perform one native owner-approved PR preview/apply plus denial/replay check. The gateway is disabled by default and no separate VM is required for local owner acceptance. Record only sanitized outcomes; retain private receipts locally. Do not claim automatic access administration until actually verified. See [Access administration](access-administration.md).
 
 ## Rollout and migration
 

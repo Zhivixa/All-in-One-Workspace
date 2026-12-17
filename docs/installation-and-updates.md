@@ -4,4 +4,4 @@ Start with [Quick start](quick-start.md), [Installer](../installer/README.md), a
 
 The owner may enable compatible signed core updates separately. See [Generation 2 operations](generation-2-operations.md) for exact-successor signed manifests, trust key, coordinated manual apply and forward rollback. Protected custom/, catalog/ and registry/ remain local. No private organization data or credentials are sent upstream. See [release readiness](installer-release-candidate.md) for the current evidence. No signed stable release or production certification exists.
 
-See [Organization policy](independent-policy.md) for publication and reader access.
+See [Organization policy](independent-policy.md) for protected configuration and native operational access.

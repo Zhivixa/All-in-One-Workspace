@@ -1,6 +1,6 @@
 # Current checkpoint — 0.4.0 candidate
 
-The Workspace provides GitHub-native company management. Its independent installation creates two private system repositories: `aio-workspace-config` (owner-only authoritative configuration and registry) and `aio-workspace-policy` (published operational rules, module catalog and approved settings for authorized readers). Business repositories, Projects, products, teams and access are created only through approved operations. No sample data or automatic permission grants.
+The Workspace provides GitHub-native company management. Its independent installation creates one private system repository: `aio-workspace-config` (owner-only authoritative configuration and registry) and `aio-workspace-policy` (published operational rules, module catalog and approved settings for authorized readers). Business repositories, Projects, products, teams and access are created only through approved operations. No sample data or automatic permission grants.
 
 ## Current work
 

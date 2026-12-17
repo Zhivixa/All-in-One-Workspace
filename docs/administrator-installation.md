@@ -27,13 +27,13 @@ The launcher checks Node.js 20+ and GitHub CLI 2.65+ and offers to install or up
 | GitHub authentication and organization | Sign in with your own authorized GitHub owner account if prompted. Enter your organization login and verify its displayed identity. |
 | Security mode | Standard (default); select Enhanced only if required and supported. |
 | Initial products and projects | No (default). Keep the Workspace empty and add real business resources later using approved native operations. |
-| Private Document Center | Yes (default) for empty company documentation, or No for only the two system repositories. |
+| Private Document Center | Yes (default) for empty company documentation, or No for only the one system repository. |
 | Optional management modules | Core modules are included. Customize optional modules as needed, or enable them later. |
 | Automation and CI/CD | GitHub-hosted by default; choose self-hosted if desired. CI/CD is asked only when that module is enabled. A dedicated VM and runner activation can wait. |
 | Optional App setup | Skip if offered; the empty Workspace does not require privileged App automation. |
 | Installation approval | Review the preview and enter the exact organization confirmation shown by the installer. |
 
-**Result:** Two private repositories, `aio-workspace-config` and `aio-workspace-policy`, containing reusable configuration, templates and the existing organization-local policy and guidance. The configuration repository is owner-only; the policy repository publishes approved operational rules and module settings to authorized readers. No sample products, projects, tasks, tickets, users or teams are created by default. The optional Document Center is empty. No dedicated VM or application server is required. Previous source regressions passed; this candidate requires its own validation. Fresh installation and independent-user acceptance are not yet certified. If installation stops after creating resources, reconcile the reported receipts rather than reinstalling over them.
+**Result:** One private `aio-workspace-config` repository contains configuration, operational policies, templates, registry and management tools. It is restricted to trusted organization owners. Operational members use their assigned native repositories and Projects. No sample products, projects, tasks, tickets, users or teams are created by default. The optional Document Center is empty. No dedicated VM or application server is required. Previous source regressions passed; this candidate requires its own validation. Fresh installation and independent-user acceptance are not yet certified. If installation stops after creating resources, reconcile the reported receipts rather than reinstalling over them.
 
 ## 2. Set up and administer your organization
 
