@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {parseConfigurationArgs,systemInventoryPlan,bundlePath,resetRegistryPlan} from "./configuration-bootstrap.mjs";
+import {parseConfigurationArgs,systemInventoryPlan,bundlePath,resetRegistryPlan,resetTeamPlan} from "./configuration-bootstrap.mjs";
 const args=["--organization","example-sandbox","--organization-id","123"];
 assert.equal(parseConfigurationArgs(args).apply,false);assert.equal(parseConfigurationArgs([...args,"--apply"]).apply,true);
 for(const flag of ["--deploy","--setup-sync","--redeploy"])assert.throws(()=>parseConfigurationArgs([...args,flag]),/Unsupported/);
@@ -59,3 +59,14 @@ const prj={id:"P1",number:1,title:"Fixture",public:false,updatedAt:"2026-12-16"}
 assert.deepEqual(resetRegistryPlan(ro,legacy,receipt,[repo,extra,hub],[prj],[]).repositories.map(x=>x.id),["457","458","456"]);
 assert.throws(()=>resetRegistryPlan(ro,legacy,receipt,[repo,extra,{...hub,private:true}],[prj],[]),/visibility/);
 assert.throws(()=>resetRegistryPlan(ro,legacy,receipt,[repo,extra,hub],[{...prj,public:true}],[]),/Project/);
+
+const parent={id:"88",nodeId:"T88",slug:"parent",name:"Parent",privacy:"closed",parentId:null,members:[{id:"12",login:"owner",role:"maintainer"}],repositories:[{id:"456",name:"example-sandbox/aio-workspace-config"}]};
+const child={...parent,id:"89",nodeId:"T89",slug:"child",name:"Child",parentId:"88"};
+const withTeams=resetRegistryPlan(ro,rr,receipt,[repo],[],[parent,child]);
+assert.deepEqual(withTeams.teams.map(t=>[t.id,t.registered]),[["89",false],["88",false]]);
+assert.equal(resetRegistryPlan(ro,{...rr,teams:{parent:{id:"88",slug:"parent"}}},receipt,[repo],[],[parent]).teams[0].registered,true);
+assert.throws(()=>resetRegistryPlan(ro,rr,receipt,[repo],[],[{...parent,repositories:[{id:"999"}]}]),/unreviewed/);
+assert.throws(()=>resetRegistryPlan(ro,rr,receipt,[repo],[],[child]),/hierarchy/);
+assert.throws(()=>resetRegistryPlan(ro,{...rr,teams:{missing:{id:"90"}}},receipt,[repo],[],[parent]),/Registered team/);
+assert.throws(()=>resetTeamPlan([{...parent,members:[{id:"12",login:"x",role:"unknown"}]}],{},[{id:"456"}]),/membership/);
+console.log("Legacy sandbox team planning tests passed.");

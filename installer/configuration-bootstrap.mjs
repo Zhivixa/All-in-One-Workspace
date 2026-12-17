@@ -114,7 +114,7 @@ export function resetRegistryPlan(o,registry,receipt,repos,projects,teams){
  check(registry?.schemaVersion===2&&same(registry.organization,o.organization)&&registry.organizationId===o.organizationId,"Registry identity mismatch");
  const cfg=registry.systemRepositories?.config;
  check(cfg?.name===NAMES.config&&id(cfg.id)&&receipt?.schemaVersion===2&&receipt.repositoryKind==="config"&&receipt.organizationId===o.organizationId&&receipt.repositoryId===cfg.id&&/^[a-f0-9]{40}$/.test(receipt.sourceCommit??""),"Installation receipt mismatch");
- check(Object.keys(registry.teams??{}).length===0&&teams.length===0,"Teams require separate review; no reset");
+
  const doc=registry.documentation??{};
  const expected=[...Object.values(registry.systemRepositories),...Object.values(registry.repositories??{}),...([doc.internal,doc.publicHub].filter(Boolean)),...Object.values(doc.publicGuides??{})];
  const names=new Set(),ids=new Set();
@@ -137,12 +137,49 @@ export function resetRegistryPlan(o,registry,receipt,repos,projects,teams){
   check(p&&p.title===x.title&&p.number===x.number&&!p.public,"Project identity/visibility mismatch");
   return {id:p.id,title:p.title,number:p.number,updatedAt:p.updatedAt};
  }).sort((a,b)=>a.number-b.number);
- return {organization:o.organization,organizationId:o.organizationId,configId:cfg.id,repositories,projects:bound};
+ const teamPlan=resetTeamPlan(teams,registry.teams??{},repositories);
+ return {organization:o.organization,organizationId:o.organizationId,configId:cfg.id,repositories,projects:bound,teams:teamPlan};
+}
+/** Include all explicitly reviewed disposable-sandbox teams, including legacy unregistered teams. */
+export function resetTeamPlan(teams,registered,repositories){
+ check(Array.isArray(teams)&&registered&&typeof registered==="object","Incomplete Teams inventory");
+ const ids=new Set(),slugs=new Set(),repoIds=new Set(repositories.map(r=>r.id));
+ for(const t of teams){
+  check(id(t.id)&&typeof t.nodeId==="string"&&t.nodeId&&typeof t.slug==="string"&&t.slug&&typeof t.name==="string"&&t.name&&!ids.has(t.id)&&!slugs.has(t.slug),"Invalid or duplicate Teams identity");
+  check(Array.isArray(t.members)&&Array.isArray(t.repositories)&&t.repositories.every(r=>repoIds.has(r.id)),"Team has unreviewed repository access");
+  check(t.members.every(m=>id(m.id)&&typeof m.login==="string"&&["member","maintainer"].includes(m.role)),"Incomplete team membership");
+  ids.add(t.id);slugs.add(t.slug);
+ }
+ const registeredIds=new Set();
+ for(const t of Object.values(registered)){
+  check(t&&id(t.id)&&teams.some(x=>x.id===String(t.id)&&(!t.slug||x.slug===t.slug)&&(!t.nodeId||x.nodeId===t.nodeId)),"Registered team identity mismatch");
+  registeredIds.add(String(t.id));
+ }
+ const depths=new Map();
+ for(const t of teams){
+  let cursor=t,depth=0;const seen=new Set([t.id]);
+  while(cursor.parentId){
+   check(ids.has(cursor.parentId)&&!seen.has(cursor.parentId),"Incomplete or cyclic team hierarchy");
+   seen.add(cursor.parentId);cursor=teams.find(x=>x.id===cursor.parentId);depth++;
+  }
+  depths.set(t.id,depth);
+ }
+ return teams.map(t=>({...t,registered:registeredIds.has(t.id)})).sort((a,b)=>depths.get(b.id)-depths.get(a.id)||a.slug.localeCompare(b.slug));
 }
 function resetPages(path,key){
  const pages=JSON.parse(gh(["api","--hostname","github.com","--paginate","--slurp",path+(path.includes("?")?"&":"?")+"per_page=100"]));
  check(Array.isArray(pages)&&pages.every(p=>Array.isArray(key?p[key]:p)),"Incomplete reset inventory");
  return pages.flatMap(p=>key?p[key]:p);
+}
+function resetTeams(o){
+ const root="orgs/"+o.organization+"/teams";
+ return resetPages(root).map(t=>{
+  check(typeof t.slug==="string"&&t.slug&&id(t.id),"Incomplete team identity");
+  const endpoint=root+"/"+encodeURIComponent(t.slug),d=api(endpoint);
+  check(String(d.id)===String(t.id)&&d.slug===t.slug&&d.node_id===t.node_id,"Team identity changed");
+  const members=resetPages(endpoint+"/members?role=all"),maintainers=new Set(resetPages(endpoint+"/members?role=maintainer").map(m=>String(m.id)));
+  return {id:String(d.id),nodeId:d.node_id,slug:d.slug,name:d.name,privacy:d.privacy,parentId:d.parent?String(d.parent.id):null,members:members.map(m=>({id:String(m.id),login:m.login,role:maintainers.has(String(m.id))?"maintainer":"member"})).sort((a,b)=>a.id.localeCompare(b.id)),repositories:resetPages(endpoint+"/repos").map(r=>({id:String(r.id),name:r.full_name,permissions:r.permissions??null})).sort((a,b)=>a.id.localeCompare(b.id))};
+ });
 }
 function resetGraph(query,variables){
  const r=api("graphql","POST",{query,variables});check(r?.data&&!r.errors?.length,"Project API error");return r.data;
@@ -167,7 +204,7 @@ function resetSnapshot(o){
  check(cfg,"No configuration repository; reset stopped");
  verifiedRepo(o,NAMES.config,cfg.id);
  const commit=ref(cfg),registry=resetRecord(cfg,"registry/resources.json",commit),receipt=resetRecord(cfg,"installed-version.json",commit);
- const plan=resetRegistryPlan(o,registry,receipt,repos,resetProjects(o),resetPages("orgs/"+o.organization+"/teams"));
+ const plan=resetRegistryPlan(o,registry,receipt,repos,resetProjects(o),resetTeams(o));
  const details=plan.repositories.map(x=>{
   const r=repos.find(y=>String(y.id)===x.id);
   const runs=resetPages("repos/"+r.full_name+"/actions/runs","workflow_runs");
@@ -190,10 +227,14 @@ const resetHash=plan=>createHash("sha256").update(json(plan)).digest("hex");
 async function runConfigurationReset(o){
  check(/-sandbox$/i.test(o.organization)&&o.organizationId!=="362847975","Reset is restricted to disposable sandbox organizations");
  const preview=resetSnapshot(o),digest=resetHash(preview);
- console.log("RESET PLAN — organization retained; registered Projects and repositories permanently deleted:\n"+json(preview)+"SHA-256: "+digest);
+ console.log("RESET PLAN — organization retained; reviewed Projects, teams and repositories permanently deleted:\n"+json(preview)+"SHA-256: "+digest);
  if(!o.apply){console.log("PLAN ONLY: no writes");return}
  check(stdin.isTTY,"Interactive reset confirmation required");
- console.log("Back up any needed data first. Stop all other writers and disable external automation. Public help content and repository history will also be deleted. The journal is not a backup.");
+ console.log("Back up any needed data first. Stop all other writers and disable external automation. Public help content and repository history will also be deleted. Team memberships and grants will be removed; organization membership is preserved. The journal is not a backup.");
+ if(preview.teams.some(t=>!t.registered)){
+  console.log("Legacy/unregistered teams are included in this disposable sandbox only. Review every team, member and repository grant above.");
+  check(await ask("Type INCLUDE LEGACY TEAMS to include those teams in the reset (no default): ")==="INCLUDE LEGACY TEAMS","Legacy team confirmation mismatch; no deletion");
+ }
  const phrase="RESET "+o.organization+"/"+o.organizationId+" "+digest;
  check(await ask("Type "+phrase+" to authorize: ")===phrase,"Reset confirmation mismatch");
  const auth=spawnSync("gh",["auth","refresh","--hostname","github.com","--scopes","delete_repo,project"],{stdio:"inherit"});check(auth.status===0,"Reset authorization incomplete");
@@ -203,16 +244,19 @@ async function runConfigurationReset(o){
  writeFileSync(journal,JSON.stringify({event:"approved",preview,digest})+"\n",{flag:"wx",mode:0o600});
  const record=(event,value)=>appendFileSync(journal,JSON.stringify({event,value})+"\n");
  console.log("Private reset journal: "+journal);
- const projects=[...preview.projects],repositories=[...preview.repositories];
+ const projects=[...preview.projects],repositories=[...preview.repositories],teams=[...preview.teams];
  function unchanged(){
   check(String(owner(o).id)===preview.actorId,"Reset owner changed");
   const live=inventory(o.organization);
   check(live.length===repositories.length&&repositories.every(x=>{const r=live.find(y=>String(y.id)===x.id);return r&&r.name===x.name&&r.node_id===x.nodeId&&r.visibility===x.visibility&&r.permissions?.admin===true&&ref(r)===x.head&&resetPages("repos/"+r.full_name+"/actions/runs","workflow_runs").every(y=>y.status==="completed")}),"Repository inventory or activity changed");
   const ps=resetProjects(o);
-  check(ps.length===projects.length&&projects.every(x=>ps.some(y=>y.id===x.id&&y.title===x.title&&y.number===x.number&&y.updatedAt===x.updatedAt&&!y.public))&&resetPages("orgs/"+o.organization+"/teams").length===0,"Project or team inventory changed");
+  check(ps.length===projects.length&&projects.every(x=>ps.some(y=>y.id===x.id&&y.title===x.title&&y.number===x.number&&y.updatedAt===x.updatedAt&&!y.public)),"Project inventory changed");
+  const currentTeams=resetTeamPlan(resetTeams(o),{},repositories).map(({registered,...t})=>t),expectedTeams=teams.map(({registered,...t})=>t);
+  check(json(currentTeams)===json(expectedTeams),"Team membership, hierarchy or repository access changed");
  }
  try{
   while(projects.length){unchanged();const p=projects[0];record("delete-request",p);resetGraph("mutation($id:ID!){deleteProjectV2(input:{projectId:$id}){clientMutationId}}",{id:p.id});check(!resetProjects(o).some(x=>x.id===p.id),"Project deletion not verified");projects.shift();record("deleted",p)}
+  while(teams.length){unchanged();const t=teams[0];record("delete-request",t);api("orgs/"+o.organization+"/teams/"+encodeURIComponent(t.slug),"DELETE");check(!resetTeams(o).some(x=>x.id===t.id||x.slug===t.slug),"Team deletion not verified");teams.shift();record("deleted",t)}
   while(repositories.length){unchanged();const r=repositories[0];record("delete-request",r);api("repos/"+o.organization+"/"+r.name,"DELETE");check(!inventory(o.organization).some(x=>String(x.id)===r.id||same(x.name,r.name)),"Repository deletion not verified");repositories.shift();record("deleted",r)}
   unchanged();record("complete",{});console.log("RESET VERIFIED: organization retained; no registered repositories, Projects or teams remain. Run the installer again for a fresh installation.");
  }catch(err){record("stopped",String(err.message));throw Error("Partial reset possible. Inspect journal before retry: "+journal+"; "+err.message)}
