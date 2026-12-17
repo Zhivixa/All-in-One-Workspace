@@ -7,6 +7,7 @@ import {join} from "node:path";
 import {createHash,randomUUID} from "node:crypto";
 import {createInterface} from "node:readline/promises";
 import {stdin,stdout} from "node:process";
+import {pathToFileURL} from "node:url";
 import * as native from "./workspace-native.mjs";
 import {planProject,planNewProduct} from "./workspace-provisioning-plan.mjs";
 import {executeWorkspacePlan} from "./workspace-provisioning-executor.mjs";
@@ -16,9 +17,9 @@ import {verifyRequestContext,buildRequestPreview} from "./workspace-request-inta
 const check=(v,m)=>{if(!v)throw Error(m)},pretty=x=>JSON.stringify(x,null,2)+"\n",same=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
 // Narrow, journal-bound recovery of an interrupted two-project Sandbox product.
 // Not a general adoption path: no arbitrary resource names, deletions, or unjournaled writes.
-async function main(){
+export async function runProvisioning(inputArgs=process.argv.slice(2),confirm=async prompt=>{const rl=createInterface({input:stdin,output:stdout});try{return (await rl.question(prompt)).trim()}finally{rl.close()}}){
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Use owner GitHub CLI authentication without token/debug overrides");
- const argv=process.argv.slice(2),recovery=argv.includes("--recover-journal");
+ const argv=[...inputArgs],recovery=argv.includes("--recover-journal");
  check(argv.filter(x=>x==="--recover-journal").length<=1,"Duplicate recovery option");
  const {organization,organizationId,configId,requestPath,apply,ownerPilot}=parseOwnerProvisioningArgs(argv.filter(x=>x!=="--recover-journal"));
  check(!recovery||(!ownerPilot&&/-sandbox$/i.test(organization)),"Journal recovery is Sandbox-only");
@@ -92,9 +93,9 @@ async function main(){
  }
  console.log(pretty(review));console.log("PLAN DIGEST: "+digest);
  if(!apply){console.log("PLAN ONLY: no resources changed");return}
- check(stdin.isTTY,"Interactive owner confirmation required");const rl=createInterface({input:stdin,output:stdout});let answer;
+ check(stdin.isTTY,"Interactive owner confirmation required");
  const phrase=(recovery?"RECOVER ":ownerPilot?"PILOT ":"APPLY ")+digest;
- try{answer=(await rl.question("Type "+phrase+" to create the reviewed business resources (required exact confirmation; Enter alone cancels): ")).trim()}finally{rl.close()}
+ const answer=(await confirm("Type "+phrase+" to create the reviewed business resources (required exact confirmation; Enter alone cancels): ")).trim();
  check(answer===phrase,"Confirmation mismatch");
  const dir=join(homedir(),"aio-workspace-receipts");mkdirSync(dir,{recursive:true,mode:0o700});
  const journal=join(dir,"provision-"+randomUUID()+".jsonl");writeFileSync(journal,pretty({event:"PLAN",review,digest}),{flag:"wx",mode:0o600});
@@ -182,4 +183,4 @@ async function main(){
  }
  console.log("PROVISIONING VERIFIED: "+result.commit+"; "+(recovery?"journal-bound Sandbox recovery":ownerPilot?"explicit owner-operated pilot":"sandbox")+". Role grants and native view filters require separate acceptance.");
 }
-main().catch(e=>{console.error("STOPPED: "+e.message+". Do not blindly repeat a partial provisioning operation; inspect recovery receipts.");process.exitCode=1});
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)runProvisioning().catch(e=>{console.error("STOPPED: "+e.message+". Do not blindly repeat a partial provisioning operation; inspect recovery receipts.");process.exitCode=1});

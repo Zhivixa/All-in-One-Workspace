@@ -9,10 +9,11 @@ import {homedir} from "node:os";
 import {join} from "node:path";
 import {createInterface} from "node:readline/promises";
 import {stdin,stdout} from "node:process";
+import {pathToFileURL} from "node:url";
 const check=(v,m)=>{if(!v)throw Error(m)},pretty=x=>JSON.stringify(x,null,2)+"\n",same=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
-async function main(){
+export async function runDocumentCenter(argv=process.argv.slice(2),confirm=async prompt=>{const rl=createInterface({input:stdin,output:stdout});try{return (await rl.question(prompt)).trim()}finally{rl.close()}}){
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Use authenticated owner CLI");
- const args=process.argv.slice(2),apply=args.at(-1)==="--apply";if(apply)args.pop();
+ const args=[...argv],apply=args.at(-1)==="--apply";if(apply)args.pop();
  const [org,orgId,configId,action,...rest]=args;
  check(/^[a-z0-9][a-z0-9-]{0,38}$/i.test(org??"")&&[orgId,configId].every(x=>/^[1-9][0-9]*$/.test(x??""))&&(action==="internal"&&rest.length===0||action==="prepare-public"&&rest.length===2||action==="publish-public"&&rest.length===1||action==="prepare-resource"&&rest.length===1||action==="publish-resource"&&rest.length===1),"Usage: node core/tools/run-workspace-document-center.mjs ORGANIZATION ORG_ID CONFIG_ID internal | prepare-public PRODUCT_KEY PUBLIC_TITLE | publish-public PRODUCT_KEY | prepare-resource PUBLIC_TITLE | publish-resource PUBLIC_TITLE [--apply]");
  const {actor}=n.verifyOwner(org,orgId),actorId=String(actor.id),target=org+"/aio-workspace-config",cfg=n.api("repos/"+target),scope={organization:org,organizationId:orgId};
@@ -41,7 +42,7 @@ async function main(){
  }
  const review={organization:org,organizationId:orgId,configId,head:head.sha,action,publicSpec:spec??(guide?{name:guide.name,publicTitle:guide.publicTitle,wikiHomeSha256:wikiHash}:null),notice:action==="internal"?"Private company knowledge only":"Public visibility is permanent disclosure risk; no private content copied. Verify Wiki edit restriction and review all public content."};
  const digest=createHash("sha256").update(pretty(review)).digest("hex");console.log(pretty(review));console.log("DOCUMENT PLAN DIGEST: "+digest);if(!apply)return;
- check(stdin.isTTY,"Interactive owner approval required");const rl=createInterface({input:stdin,output:stdout});try{check((await rl.question("Type "+(action==="internal"?"APPLY ":"PUBLISH ")+digest+" (required exact confirmation; Enter alone cancels): ")).trim()===(action==="internal"?"APPLY ":"PUBLISH ")+digest,"Confirmation mismatch")}finally{rl.close()}
+ check(stdin.isTTY,"Interactive owner approval required");const phrase=(action==="internal"?"APPLY ":"PUBLISH ")+digest;check((await confirm("Type "+phrase+" (required exact confirmation; Enter alone cancels): ")).trim()===phrase,"Confirmation mismatch");
  const dir=join(homedir(),"aio-workspace-receipts");mkdirSync(dir,{recursive:true,mode:0o700});const journal=join(dir,"documents-"+randomUUID()+".jsonl"),receipt=(event,data)=>{appendFileSync(journal,JSON.stringify({event,data})+"\n",{mode:0o600});console.log(event+" "+JSON.stringify(data))};receipt("DOCUMENT_PLAN",review);
  const lock="repos/"+target+"/git/ref/tags/"+ownerPilotLock;let locked=false;
  const vars=r=>verifiedVariablePages(JSON.parse(n.gh(["api","--hostname","github.com","--method","GET","--paginate","--slurp","repos/"+r+"/actions/variables?per_page=100"])));
@@ -63,4 +64,4 @@ async function main(){
  check(JSON.stringify(n.readBoundJson(target,"registry/resources.json",commit))===JSON.stringify(next),"Document registry readback mismatch");
  n.verifyOwner(org,orgId,actorId);check(n.branchCommit(target,cfg).sha===commit&&n.api(lock).object.sha===head.sha,"Retain lock for reconciliation");n.api("repos/"+target+"/git/refs/tags/"+ownerPilotLock,"DELETE");receipt("DOCUMENT_CENTER_VERIFIED",{commit,action,documentation:d});
 }
-main().catch(e=>{console.error("STOPPED: "+e.message+". Preserve journal and any created resources; reconcile before retry.");process.exitCode=1});
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)runDocumentCenter().catch(e=>{console.error("STOPPED: "+e.message+". Preserve journal and any created resources; reconcile before retry.");process.exitCode=1});

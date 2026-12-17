@@ -70,3 +70,9 @@ assert.throws(()=>resetRegistryPlan(ro,rr,receipt,[repo],[],[child]),/hierarchy/
 assert.throws(()=>resetRegistryPlan(ro,{...rr,teams:{missing:{id:"90"}}},receipt,[repo],[],[parent]),/Registered team/);
 assert.throws(()=>resetTeamPlan([{...parent,members:[{id:"12",login:"x",role:"unknown"}]}],{},[{id:"456"}]),/membership/);
 console.log("Legacy sandbox team planning tests passed.");
+
+assert.equal(parseConfigurationArgs([...args,"--resume-document-center"]).resumeDocumentCenter,true);
+assert.throws(()=>parseConfigurationArgs([...args,"--reset","--resume-document-center"]),/Choose reset or resume/);
+assert.equal(typeof (await import("../tools/run-workspace-document-center.mjs")).runDocumentCenter,"function");
+assert.equal(typeof (await import("../tools/run-workspace-provisioning.mjs")).runProvisioning,"function");
+console.log("Business setup entry points import without launching a child CLI.");

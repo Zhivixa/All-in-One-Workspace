@@ -17,15 +17,17 @@ const same=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
 const json=x=>JSON.stringify(x,null,2)+"\n";
 const sha=s=>{const b=Buffer.from(s);return createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex")};
 export function parseConfigurationArgs(args){
- const o={apply:false,reset:false},seen=new Set();
+ const o={apply:false,reset:false,resumeDocumentCenter:false},seen=new Set();
  for(let i=0;i<args.length;i++){
   const a=args[i];check(!seen.has(a),"Duplicate argument: "+a);seen.add(a);
   if(a==="--apply")o.apply=true;
   else if(a==="--reset")o.reset=true;
+  else if(a==="--resume-document-center")o.resumeDocumentCenter=true;
   else if(a==="--organization"||a==="--organization-id"){check(i+1<args.length,"Missing argument value");o[a==="--organization"?"organization":"organizationId"]=args[++i]}
   else throw Error("Unsupported configuration-only option: "+a+". Use the documented installer options.");
  }
  check(/^[a-z0-9][a-z0-9-]{0,38}$/i.test(o.organization??"")&&id(o.organizationId),"Organization and exact ID required");
+ check(!(o.reset&&o.resumeDocumentCenter),"Choose reset or resume document center, not both");
  return o;
 }
 export function systemInventoryPlan(repos){
@@ -266,19 +268,32 @@ async function main(){
  check(Number(process.versions.node.split(".")[0])>=20,"Node 20+ required");
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Remove token/debug environment overrides");
  let args=process.argv.slice(2);
- if(!args.length||args.every(a=>a==="--reset"||a==="--apply")&&args.includes("--reset")){
-  const reset=args.includes("--reset"),apply=!args.length||args.includes("--apply");
+ if(!args.length||args.every(a=>["--reset","--resume-document-center","--apply"].includes(a))&&args.some(a=>a==="--reset"||a==="--resume-document-center")){
+  const reset=args.includes("--reset"),resume=args.includes("--resume-document-center"),apply=!args.length||args.includes("--apply");
   check(stdin.isTTY,"Interactive terminal required");
   const auth=spawnSync("gh",["auth","status","--hostname","github.com","--active"],{encoding:"utf8"});
   if(auth.status!==0){
    const login=spawnSync("gh",["auth","login","--hostname","github.com","--web","--scopes","repo,read:org,workflow,admin:org"],{stdio:"inherit",env:{...process.env,GH_PROMPT_DISABLED:"1"}});
    check(login.status===0,"GitHub authentication incomplete");
   }
-  const organization=await ask("GitHub organization to "+(reset?"reset (disposable sandbox only)":"install into")+" (e.g. example-sandbox). Enter its login, not a URL (required; no default): ");
+  const organization=await ask("GitHub organization to "+(reset?"reset (disposable sandbox only)":resume?"resume Document Center setup in":"install into")+" (e.g. example-sandbox). Enter its login, not a URL (required; no default): ");
   check(/^[a-z0-9][a-z0-9-]{0,38}$/i.test(organization),"Invalid organization");
-  const m=api("user/memberships/orgs/"+organization);args=["--organization",organization,"--organization-id",String(m.organization?.id),...(reset?["--reset"]:[]),...(apply?["--apply"]:[])];
+  const m=api("user/memberships/orgs/"+organization);args=["--organization",organization,"--organization-id",String(m.organization?.id),...(reset?["--reset"]:[]),...(resume?["--resume-document-center"]:[]),...(apply?["--apply"]:[])];
  }
- const o=parseConfigurationArgs(args);if(o.reset){await runConfigurationReset(o);return}const actor=owner(o);const plan=systemInventoryPlan(inventory(o.organization)),files=bundles();
+ const o=parseConfigurationArgs(args);if(o.reset){await runConfigurationReset(o);return}const actor=owner(o);
+ if(o.resumeDocumentCenter){
+  const cfg=inventory(o.organization).find(r=>r.name===NAMES.config);
+  check(cfg,"Existing configuration required; no fresh installation");
+  verifiedRepo(o,NAMES.config,cfg.id);
+  const head=ref(cfg),receipt=resetRecord(cfg,"installed-version.json",head);
+  check(receipt.layout==="single-config"&&receipt.version==="0.4.0"&&receipt.repositoryId===String(cfg.id)&&receipt.organizationId===o.organizationId,"Existing installation mismatch; reviewed recovery required");
+  await withTools(bundles(),async temp=>{
+   const {runDocumentCenter}=await import(pathToFileURL(join(temp,"run-workspace-document-center.mjs")).href);
+   await runDocumentCenter([o.organization,o.organizationId,String(cfg.id),"internal",...(o.apply?["--apply"]:[])],ask);
+  });
+  return;
+ }
+ const plan=systemInventoryPlan(inventory(o.organization)),files=bundles();
  const policy=JSON.parse(files.config.get("core/config/system-installation.json"));
  check(policy.repositories.config===NAMES.config&&Object.keys(policy.repositories).length===1&&policy.installation.layout==="single-config"&&policy.installation.createOperationalResources===false,"Unexpected system policy");
  console.log("CONFIGURATION-ONLY PREVIEW | "+o.organization+" ("+o.organizationId+")\n"+plan.map(p=>p.name+" — private").join("\n")+"\nOperational resources: 0; no projects, teams, tasks or products. Source: "+PIN);
@@ -358,12 +373,15 @@ async function main(){
  if(createCenter||requests.length){
   console.log("Starting the separately approved business setup. Each native write requires its own displayed digest. No public content or permissions are created.");
   await withTools(files,async temp=>{
-   const execute=(script,args)=>{
-    const result=spawnSync(process.execPath,[join(temp,script),o.organization,o.organizationId,cfg.id,...args],{stdio:"inherit",windowsHide:true});
-    check(!result.error&&result.status===0,"Core installation preserved; business setup incomplete. Inspect recovery receipts; do not reinstall or replay blindly.");
-   };
-   if(createCenter)execute("run-workspace-document-center.mjs",["internal","--apply"]);
-   for(let i=0;i<requests.length;i++){const p=join(temp,"request-"+i+".json");writeFileSync(p,json(requests[i]),{mode:0o600});execute("run-workspace-provisioning.mjs",[p,...(/-sandbox$/i.test(o.organization)?[]:["--owner-pilot"]),"--apply"])}
+   const baseArgs=[o.organization,o.organizationId,cfg.id];
+   if(createCenter){
+    const {runDocumentCenter}=await import(pathToFileURL(join(temp,"run-workspace-document-center.mjs")).href);
+    await runDocumentCenter([...baseArgs,"internal","--apply"],ask);
+   }
+   if(requests.length){
+    const {runProvisioning}=await import(pathToFileURL(join(temp,"run-workspace-provisioning.mjs")).href);
+    for(let i=0;i<requests.length;i++){const p=join(temp,"request-"+i+".json");writeFileSync(p,json(requests[i]),{mode:0o600});await runProvisioning([...baseArgs,p,...(/-sandbox$/i.test(o.organization)?[]:["--owner-pilot"]),"--apply"],ask)}
+   }
   });
   console.log("INITIAL BUSINESS SETUP VERIFIED. Public help remains opt-in.");
  }
