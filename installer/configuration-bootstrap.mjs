@@ -9,7 +9,7 @@ import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join,dirname} from "node:path";
 const SOURCE="Zhivixa/All-in-One-Workspace",SOURCE_ID="1487068031";
-const PIN="4ae89a5a7585101f3e26908f6aaacda6c06d38fa";
+const PIN="ac4b78ff33a09994643a6f78e8de6c2b5edd17ec";
 const NAMES={config:"aio-workspace-config"};
 const check=(v,m)=>{if(!v)throw Error(m)};
 const id=x=>/^[1-9][0-9]*$/.test(String(x??""));
@@ -123,7 +123,7 @@ async function main(){
  }
  const o=parseConfigurationArgs(args),actor=owner(o);const plan=systemInventoryPlan(inventory(o.organization)),files=bundles();
  const policy=JSON.parse(files.config.get("core/config/system-installation.json"));
- check(policy.repositories.config===NAMES.config&&Object.keys(policy.repositories).length===1&&policy.installation.createOperationalResources===false,"Unexpected system policy");
+ check(policy.repositories.config===NAMES.config&&Object.keys(policy.repositories).length===1&&policy.installation.layout==="single-config"&&policy.installation.createOperationalResources===false,"Unexpected system policy");
  console.log("CONFIGURATION-ONLY PREVIEW | "+o.organization+" ("+o.organizationId+")\n"+plan.map(p=>p.name+" — private").join("\n")+"\nOperational resources: 0; no projects, teams, tasks or products. Source: "+PIN);
  if(!o.apply){console.log("PLAN ONLY: no writes");return}
  check(stdin.isTTY,"Interactive confirmation required");

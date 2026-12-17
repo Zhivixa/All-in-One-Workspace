@@ -9,6 +9,8 @@ on:
       - 'starter/**'
       - 'tools/**'
       - 'policy/**'
+      - 'docs/**'
+      - 'README.md'
       - 'release.json'
       - '.github/workflows/installer-candidate-validation.yml'
   workflow_dispatch:
@@ -31,10 +33,12 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2 (Node.js 24)
         with:
           persist-credentials: false
-      - name: Source separation audit (diagnostic)
+      - name: Source separation audit
         shell: bash
         run: |
-          git grep -inE 'ORAX|ChatGPT|OpenAI|ai-assistant|assistant|skill-index|customSkills|bootstrap-plugin|marketplace|(^|[^[:alnum:]_])MCP([^[:alnum:]_]|$)|(^|[^[:alnum:]_])AI([^[:alnum:]_]|$)|plugins/' -- ':!.github/workflows/installer-candidate-validation.yml' || true
+          status=0
+          git grep -inE 'ORAX|ChatGPT|OpenAI|ai-assistant|assistant|skill-index|customSkills|bootstrap-plugin|marketplace|(^|[^[:alnum:]_])MCP([^[:alnum:]_]|$)|(^|[^[:alnum:]_])AI([^[:alnum:]_]|$)|plugins/' -- ':!.github/workflows/installer-candidate-validation.yml'  || status=$?
+          test "$status" -eq 1
       - name: Check Node version and syntax
         run: node --check installer/bootstrap.mjs
       - name: Configuration-only bootstrap policy
