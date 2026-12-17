@@ -5,8 +5,8 @@ import {createHash} from "node:crypto";
 import {createInterface} from "node:readline/promises";
 import {stdin,stdout} from "node:process";
 import {pathToFileURL} from "node:url";
-import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from "node:fs";
-import {tmpdir} from "node:os";
+import {mkdtempSync,mkdirSync,writeFileSync,appendFileSync,rmSync} from "node:fs";
+import {tmpdir,homedir} from "node:os";
 import {join,dirname} from "node:path";
 const SOURCE="Zhivixa/All-in-One-Workspace",SOURCE_ID="1487068031";
 const PIN="ac4b78ff33a09994643a6f78e8de6c2b5edd17ec";
@@ -17,12 +17,13 @@ const same=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
 const json=x=>JSON.stringify(x,null,2)+"\n";
 const sha=s=>{const b=Buffer.from(s);return createHash("sha1").update("blob "+b.length+"\0").update(b).digest("hex")};
 export function parseConfigurationArgs(args){
- const o={apply:false},seen=new Set();
+ const o={apply:false,reset:false},seen=new Set();
  for(let i=0;i<args.length;i++){
   const a=args[i];check(!seen.has(a),"Duplicate argument: "+a);seen.add(a);
   if(a==="--apply")o.apply=true;
+  else if(a==="--reset")o.reset=true;
   else if(a==="--organization"||a==="--organization-id"){check(i+1<args.length,"Missing argument value");o[a==="--organization"?"organization":"organizationId"]=args[++i]}
-  else throw Error("Unsupported configuration-only option: "+a+". Legacy sample/reset tools are separate.");
+  else throw Error("Unsupported configuration-only option: "+a+". Use the documented installer options.");
  }
  check(/^[a-z0-9][a-z0-9-]{0,38}$/i.test(o.organization??"")&&id(o.organizationId),"Organization and exact ID required");
  return o;
@@ -106,6 +107,116 @@ async function withTools(files,callback){
  const temp=mkdtempSync(join(tmpdir(),"aio-business-setup-"));
  try{for(const [p,content] of files.config){if(!/^core\/tools\/[a-z0-9-]+\.mjs$/.test(p))continue;writeFileSync(join(temp,p.split("/").at(-1)),content,{mode:0o600})}return await callback(temp)}finally{rmSync(temp,{recursive:true,force:true})}
 }
+
+/** Disposable reset of an installation-bound registry; preserve the organization. */
+export function resetRegistryPlan(o,registry,receipt,repos,projects,teams){
+ check(/-sandbox$/i.test(o.organization)&&id(o.organizationId)&&o.organizationId!=="362847975","Reset requires a disposable sandbox");
+ check(registry?.schemaVersion===2&&same(registry.organization,o.organization)&&registry.organizationId===o.organizationId,"Registry identity mismatch");
+ const cfg=registry.systemRepositories?.config;
+ check(cfg?.name===NAMES.config&&id(cfg.id)&&receipt?.schemaVersion===2&&receipt.repositoryKind==="config"&&receipt.organizationId===o.organizationId&&receipt.repositoryId===cfg.id&&/^[a-f0-9]{40}$/.test(receipt.sourceCommit??""),"Installation receipt mismatch");
+ check(Object.keys(registry.teams??{}).length===0&&teams.length===0,"Teams require separate review; no reset");
+ const doc=registry.documentation??{};
+ const expected=[...Object.values(registry.systemRepositories),...Object.values(registry.repositories??{}),...([doc.internal,doc.publicHub].filter(Boolean)),...Object.values(doc.publicGuides??{})];
+ const names=new Set(),ids=new Set();
+ for(const x of expected){
+  check(x&&id(x.id)&&typeof x.nodeId==="string"&&typeof x.name==="string"&&!names.has(x.name.toLowerCase())&&!ids.has(x.id),"Invalid or duplicate registry binding");
+  names.add(x.name.toLowerCase());ids.add(x.id);
+ }
+ check(repos.length===expected.length,"Unregistered or missing repository; reset refused");
+ const repositories=expected.map(x=>{
+  const r=repos.find(y=>String(y.id)===x.id);
+  check(r&&r.name===x.name&&r.node_id===x.nodeId&&String(r.owner?.id)===o.organizationId&&same(r.owner?.login,o.organization)&&r.permissions?.admin===true&&!r.fork&&!r.archived,"Repository identity/access mismatch: "+x.name);
+  const publicDoc=doc.publicHub?.id===x.id||Object.values(doc.publicGuides??{}).some(d=>d.id===x.id);
+  check(publicDoc?r.visibility==="public"&&!r.private:r.visibility==="private"&&r.private,"Repository visibility mismatch: "+x.name);
+  return {id:x.id,name:x.name,nodeId:x.nodeId,visibility:r.visibility};
+ }).sort((a,b)=>a.id===cfg.id?1:b.id===cfg.id?-1:a.name.localeCompare(b.name));
+ const bindings=Object.values(registry.projects??{});
+ check(projects.length===bindings.length&&new Set(bindings.map(x=>x.id)).size===bindings.length,"Unregistered or missing Project; reset refused");
+ const bound=bindings.map(x=>{
+  const p=projects.find(y=>y.id===x.id);
+  check(p&&p.title===x.title&&p.number===x.number&&!p.public,"Project identity/visibility mismatch");
+  return {id:p.id,title:p.title,number:p.number,updatedAt:p.updatedAt};
+ }).sort((a,b)=>a.number-b.number);
+ return {organization:o.organization,organizationId:o.organizationId,configId:cfg.id,repositories,projects:bound};
+}
+function resetPages(path,key){
+ const pages=JSON.parse(gh(["api","--hostname","github.com","--paginate","--slurp",path+(path.includes("?")?"&":"?")+"per_page=100"]));
+ check(Array.isArray(pages)&&pages.every(p=>Array.isArray(key?p[key]:p)),"Incomplete reset inventory");
+ return pages.flatMap(p=>key?p[key]:p);
+}
+function resetGraph(query,variables){
+ const r=api("graphql","POST",{query,variables});check(r?.data&&!r.errors?.length,"Project API error");return r.data;
+}
+function resetProjects(o){
+ let after=null,out=[];
+ do{
+  const r=resetGraph("query($org:String!,$after:String){organization(login:$org){databaseId projectsV2(first:100,after:$after){nodes{id title number public updatedAt} pageInfo{hasNextPage endCursor}}}}",{org:o.organization,after}).organization;
+  check(String(r?.databaseId)===o.organizationId&&r.projectsV2?.pageInfo,"Project inventory identity mismatch");
+  out.push(...r.projectsV2.nodes);after=r.projectsV2.pageInfo.hasNextPage?r.projectsV2.pageInfo.endCursor:null;
+  check(!r.projectsV2.pageInfo.hasNextPage||after,"Incomplete Project pagination");
+ }while(after);
+ return out;
+}
+function resetRecord(r,path,commit){
+ const b=api("repos/"+r.full_name+"/contents/"+path+"?ref="+commit);
+ check(b?.encoding==="base64"&&typeof b.content==="string","Missing reset registry record");
+ return JSON.parse(Buffer.from(b.content,"base64").toString("utf8"));
+}
+function resetSnapshot(o){
+ const a=owner(o),repos=inventory(o.organization),cfg=repos.find(r=>r.name===NAMES.config);
+ check(cfg,"No configuration repository; reset stopped");
+ verifiedRepo(o,NAMES.config,cfg.id);
+ const commit=ref(cfg),registry=resetRecord(cfg,"registry/resources.json",commit),receipt=resetRecord(cfg,"installed-version.json",commit);
+ const plan=resetRegistryPlan(o,registry,receipt,repos,resetProjects(o),resetPages("orgs/"+o.organization+"/teams"));
+ const details=plan.repositories.map(x=>{
+  const r=repos.find(y=>String(y.id)===x.id);
+  const runs=resetPages("repos/"+r.full_name+"/actions/runs","workflow_runs");
+  check(runs.every(y=>y.status==="completed"),"Active workflow: "+x.name);
+  return {...x,head:ref(r),pushedAt:r.pushed_at,updatedAt:r.updated_at};
+ });
+ const allowed=new Set(details.map(x=>x.nodeId));
+ for(const p of plan.projects){
+  let after=null;
+  do{
+   const v=resetGraph("query($id:ID!,$after:String){node(id:$id){... on ProjectV2{items(first:100,after:$after){nodes{content{__typename ... on Issue{repository{id}} ... on PullRequest{repository{id}}}} pageInfo{hasNextPage endCursor}}}}}",{id:p.id,after}).node?.items;
+   check(v?.pageInfo&&v.nodes.every(i=>allowed.has(i.content?.repository?.id)),"Unregistered or draft Project item; review before reset");
+   after=v.pageInfo.hasNextPage?v.pageInfo.endCursor:null;check(!v.pageInfo.hasNextPage||after,"Incomplete Project item pagination");
+  }while(after);
+ }
+ return {...plan,actorId:String(a.id),configHead:commit,repositories:details};
+}
+const resetHash=plan=>createHash("sha256").update(json(plan)).digest("hex");
+async function runConfigurationReset(o){
+ check(/-sandbox$/i.test(o.organization)&&o.organizationId!=="362847975","Reset is restricted to disposable sandbox organizations");
+ const preview=resetSnapshot(o),digest=resetHash(preview);
+ console.log("RESET PLAN — organization retained; registered Projects and repositories permanently deleted:\n"+json(preview)+"SHA-256: "+digest);
+ if(!o.apply){console.log("PLAN ONLY: no writes");return}
+ check(stdin.isTTY,"Interactive reset confirmation required");
+ console.log("Back up any needed data first. Stop all other writers and disable external automation. Public help content and repository history will also be deleted. The journal is not a backup.");
+ const phrase="RESET "+o.organization+"/"+o.organizationId+" "+digest;
+ check(await ask("Type "+phrase+" to authorize: ")===phrase,"Reset confirmation mismatch");
+ const auth=spawnSync("gh",["auth","refresh","--hostname","github.com","--scopes","delete_repo,project"],{stdio:"inherit"});check(auth.status===0,"Reset authorization incomplete");
+ check(resetHash(resetSnapshot(o))===digest,"Reset inventory changed; review again");
+ const dir=join(homedir(),".aio-workspace-reset");mkdirSync(dir,{recursive:true,mode:0o700});
+ const journal=join(dir,"reset-"+o.organizationId+"-"+Date.now()+".jsonl");
+ writeFileSync(journal,JSON.stringify({event:"approved",preview,digest})+"\n",{flag:"wx",mode:0o600});
+ const record=(event,value)=>appendFileSync(journal,JSON.stringify({event,value})+"\n");
+ console.log("Private reset journal: "+journal);
+ const projects=[...preview.projects],repositories=[...preview.repositories];
+ function unchanged(){
+  check(String(owner(o).id)===preview.actorId,"Reset owner changed");
+  const live=inventory(o.organization);
+  check(live.length===repositories.length&&repositories.every(x=>{const r=live.find(y=>String(y.id)===x.id);return r&&r.name===x.name&&r.node_id===x.nodeId&&r.visibility===x.visibility&&r.permissions?.admin===true&&ref(r)===x.head&&resetPages("repos/"+r.full_name+"/actions/runs","workflow_runs").every(y=>y.status==="completed")}),"Repository inventory or activity changed");
+  const ps=resetProjects(o);
+  check(ps.length===projects.length&&projects.every(x=>ps.some(y=>y.id===x.id&&y.title===x.title&&y.number===x.number&&y.updatedAt===x.updatedAt&&!y.public))&&resetPages("orgs/"+o.organization+"/teams").length===0,"Project or team inventory changed");
+ }
+ try{
+  while(projects.length){unchanged();const p=projects[0];record("delete-request",p);resetGraph("mutation($id:ID!){deleteProjectV2(input:{projectId:$id}){clientMutationId}}",{id:p.id});check(!resetProjects(o).some(x=>x.id===p.id),"Project deletion not verified");projects.shift();record("deleted",p)}
+  while(repositories.length){unchanged();const r=repositories[0];record("delete-request",r);api("repos/"+o.organization+"/"+r.name,"DELETE");check(!inventory(o.organization).some(x=>String(x.id)===r.id||same(x.name,r.name)),"Repository deletion not verified");repositories.shift();record("deleted",r)}
+  unchanged();record("complete",{});console.log("RESET VERIFIED: organization retained; no registered repositories, Projects or teams remain. Run the installer again for a fresh installation.");
+ }catch(err){record("stopped",String(err.message));throw Error("Partial reset possible. Inspect journal before retry: "+journal+"; "+err.message)}
+}
+
 async function main(){
  check(Number(process.versions.node.split(".")[0])>=20,"Node 20+ required");
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Remove token/debug environment overrides");
@@ -121,7 +232,7 @@ async function main(){
   check(/^[a-z0-9][a-z0-9-]{0,38}$/i.test(organization),"Invalid organization");
   const m=api("user/memberships/orgs/"+organization);args=["--organization",organization,"--organization-id",String(m.organization?.id),"--apply"];
  }
- const o=parseConfigurationArgs(args),actor=owner(o);const plan=systemInventoryPlan(inventory(o.organization)),files=bundles();
+ const o=parseConfigurationArgs(args);if(o.reset){await runConfigurationReset(o);return}const actor=owner(o);const plan=systemInventoryPlan(inventory(o.organization)),files=bundles();
  const policy=JSON.parse(files.config.get("core/config/system-installation.json"));
  check(policy.repositories.config===NAMES.config&&Object.keys(policy.repositories).length===1&&policy.installation.layout==="single-config"&&policy.installation.createOperationalResources===false,"Unexpected system policy");
  console.log("CONFIGURATION-ONLY PREVIEW | "+o.organization+" ("+o.organizationId+")\n"+plan.map(p=>p.name+" — private").join("\n")+"\nOperational resources: 0; no projects, teams, tasks or products. Source: "+PIN);

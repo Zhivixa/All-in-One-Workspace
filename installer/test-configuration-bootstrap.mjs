@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import {parseConfigurationArgs,systemInventoryPlan,bundlePath} from "./configuration-bootstrap.mjs";
+import {parseConfigurationArgs,systemInventoryPlan,bundlePath,resetRegistryPlan} from "./configuration-bootstrap.mjs";
 const args=["--organization","example-sandbox","--organization-id","123"];
 assert.equal(parseConfigurationArgs(args).apply,false);assert.equal(parseConfigurationArgs([...args,"--apply"]).apply,true);
-for(const flag of ["--deploy","--setup-sync","--reset","--redeploy"])assert.throws(()=>parseConfigurationArgs([...args,flag]),/Unsupported/);
+for(const flag of ["--deploy","--setup-sync","--redeploy"])assert.throws(()=>parseConfigurationArgs([...args,flag]),/Unsupported/);
 assert.deepEqual(systemInventoryPlan([]).map(x=>x.name),["aio-workspace-config"]);
 assert.equal(systemInventoryPlan([{name:"unrelated"}]).length,1);
 for(const n of ["company-config","aio-workspace-config","aio-workspace-policy"])assert.throws(()=>systemInventoryPlan([{name:n}]),/No adoption/);
@@ -37,3 +37,17 @@ for(const absolute of files(root)){const path=relative(root,absolute).split(sep)
 for(const kind of ["config"]){assert.ok(mapped[kind].has("core/config/workspace-modules.json"));assert.ok(mapped[kind].has(".github/workflows/aio-system-update-check.yml"));assert.ok([...mapped[kind]].every(p=>p.startsWith("core/")||p.startsWith(".github/workflows/")));}
 assert.ok(mapped.config.has("core/tools/run-workspace-provisioning.mjs"));assert.ok(mapped.config.has("core/references/repository-manifest.json"));assert.ok(mapped.config.has("core/references/operating-contract.md"));
 console.log("Complete source inventory maps to one native configuration bundle.");
+
+const ro={organization:"example-sandbox",organizationId:"123"};
+const rr={schemaVersion:2,organization:"example-sandbox",organizationId:"123",systemRepositories:{config:{id:"456",name:"aio-workspace-config",nodeId:"R1"}},repositories:{},projects:{},teams:{}};
+const receipt={schemaVersion:2,repositoryKind:"config",organizationId:"123",repositoryId:"456",sourceCommit:"a".repeat(40)};
+const repo={id:456,name:"aio-workspace-config",node_id:"R1",owner:{id:123,login:"example-sandbox"},permissions:{admin:true},private:true,visibility:"private"};
+assert.equal(parseConfigurationArgs([...args,"--reset"]).reset,true);
+assert.equal(resetRegistryPlan(ro,rr,receipt,[repo],[],[]).repositories[0].id,"456");
+assert.throws(()=>resetRegistryPlan({...ro,organization:"production"},rr,receipt,[repo],[],[]),/disposable/);
+assert.throws(()=>resetRegistryPlan(ro,rr,receipt,[repo,{...repo,id:999}],[],[]),/Unregistered/);
+assert.throws(()=>resetRegistryPlan(ro,rr,receipt,[{...repo,node_id:"wrong"}],[],[]),/identity/);
+assert.throws(()=>resetRegistryPlan(ro,rr,receipt,[repo],[{id:"unregistered"}],[]),/Project/);
+assert.throws(()=>resetRegistryPlan(ro,rr,receipt,[repo],[],[{}]),/Teams/);
+assert.throws(()=>resetRegistryPlan(ro,rr,{...receipt,repositoryId:"999"},[repo],[],[]),/receipt/);
+console.log("Configuration reset registry and scope tests passed.");
