@@ -31,7 +31,7 @@ function planOne(definitions,blueprint,master,registry,request,plannedRepos){
  const projectSlug=businessKey(request.name.includes(" — ")?request.name.split(" — ").at(-1):request.name);
  const prefix=request.productKey??(allocation==="shared"?"shared":"general");
  const repoKey=commonRepo?.key??(prefix+"-"+businessKey(projectSlug,80-prefix.length-1));
- check(key(repoKey)&&!repoKey.startsWith("aio-workspace-")&&!["company-config","document-center","public-help","aio-workspace-config","aio-workspace-policy"].includes(repoKey),"Reserved or invalid repository key");
+ check(key(repoKey)&&!repoKey.startsWith("aio-workspace-")&&!["company-config","document-center","public-help","aio-workspace-config"].includes(repoKey),"Reserved or invalid repository key");
  const accessSignature=JSON.stringify(Object.entries(role.access).sort());
  const found=Object.hasOwn(registry.repositories,repoKey)?registry.repositories[repoKey]:plannedRepos.get(repoKey);
  const spec={key:repoKey,name:repoKey,role:t.role,allocation,accessBoundary:t.accessBoundary,accessSignature,visibility:"private"};

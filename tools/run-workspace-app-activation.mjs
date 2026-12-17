@@ -20,7 +20,7 @@ async function main(){
  const {actor}=native.verifyOwner(organization,organizationId),actorId=String(actor.id),target=organization+"/aio-workspace-config",boot=native.api("repos/"+target);
  native.verifyPrivateRepo(boot,{organization,organizationId},"aio-workspace-config",{id:configId});native.ownerOnlyRepository(target,actorId);
  const parent=native.branchCommit(target,boot),registry=native.readBoundJson(target,"registry/resources.json",parent.sha);
- check(registry.organization===organization&&registry.organizationId===organizationId&&registry.systemRepositories.config.id===configId&&registry.systemRepositories.config.nodeId===boot.node_id,"Registry identity mismatch");
+ check(Object.keys(registry.systemRepositories).length===1&&native.readBoundJson(target,"installed-version.json",parent.sha).layout==="single-config"&&registry.organization===organization&&registry.organizationId===organizationId&&registry.systemRepositories.config.id===configId&&registry.systemRepositories.config.nodeId===boot.node_id,"Registry identity mismatch");
  const policy={schemaVersion:2,enabled:true,organizationId,configRepositoryId:configId,actorIds:[actorId]};
  const repos=syncScope(registry,policy);
  const vars=()=>Object.fromEntries(JSON.parse(native.gh(["variable","list","--repo",target,"--json","name,value"])).map(x=>[x.name,x.value]));

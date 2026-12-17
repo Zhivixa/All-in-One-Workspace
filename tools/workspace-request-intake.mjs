@@ -13,11 +13,11 @@ const canonical=x=>Array.isArray(x)?x.map(canonical):plain(x)?Object.fromEntries
 export const digest=x=>createHash("sha256").update(JSON.stringify(canonical(x))).digest("hex");
 export const blobHash=bytes=>createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex");
 export function requestPolicy(registry,ownerId){
- check(registry.schemaVersion===2&&id(registry.organizationId)&&id(registry.systemRepositories.config.id)&&id(ownerId),"Invalid installed request-policy identity");
+ check(registry.schemaVersion===2&&Object.keys(registry.systemRepositories??{}).length===1&&id(registry.organizationId)&&id(registry.systemRepositories.config.id)&&id(ownerId),"Invalid installed request-policy identity");
  return {schemaVersion:1,enabled:true,organizationId:registry.organizationId,configRepositoryId:registry.systemRepositories.config.id,submitterIds:[ownerId],mode:"preview-only"};
 }
 export function verifyRequestContext({repository,registry,policy,pr,changedFiles,actor,permission,baseSha,expectedHeadSha}){
- check(registry?.schemaVersion===2&&policy?.schemaVersion===1&&policy.enabled===true&&policy.mode==="preview-only"&&policy.organizationId===registry.organizationId&&policy.configRepositoryId===registry.systemRepositories.config.id,"Request policy disabled or mismatched");
+ check(registry?.schemaVersion===2&&Object.keys(registry.systemRepositories??{}).length===1&&policy?.schemaVersion===1&&policy.enabled===true&&policy.mode==="preview-only"&&policy.organizationId===registry.organizationId&&policy.configRepositoryId===registry.systemRepositories.config.id,"Request policy disabled or mismatched");
  check(id(policy.organizationId)&&id(policy.configRepositoryId)&&Array.isArray(policy.submitterIds)&&policy.submitterIds.length>0&&policy.submitterIds.every(id)&&new Set(policy.submitterIds).size===policy.submitterIds.length,"Invalid trusted submitter policy");
  check(repository&&repository.private===true&&repository.visibility==="private"&&!repository.archived&&!repository.fork&&repository.full_name===registry.organization+"/aio-workspace-config"&&String(repository.id)===policy.configRepositoryId&&String(repository.owner?.id)===policy.organizationId&&repository.node_id===registry.systemRepositories.config.nodeId,"Trusted repository identity mismatch");
  check(actor&&id(actor.id)&&policy.submitterIds.includes(actor.id)&&String(pr?.user?.id)===actor.id&&pr.user.login===actor.login&&permission?.permission==="admin"&&String(permission.user?.id)===actor.id,"Request submitter not authorized by native repository administration check");
