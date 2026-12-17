@@ -13,13 +13,13 @@ function api(p,method="GET",body){
 const target=process.env.GITHUB_REPOSITORY;
 const guard=()=>requireWorkflowWrite({supersede:true});
 async function main(){
- check(process.env.GITHUB_ACTIONS==="true"&&["schedule","workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME)&&/^[a-z0-9][a-z0-9-]*-sandbox\/aio-workspace-(config|policy)$/i.test(target??""),"Candidate trusted sandbox system workflow required");
+ check(process.env.GITHUB_ACTIONS==="true"&&["schedule","workflow_dispatch"].includes(process.env.GITHUB_EVENT_NAME)&&/^[a-z0-9][a-z0-9-]*-sandbox\/aio-workspace-config$/i.test(target??""),"Candidate trusted sandbox system workflow required");
  await guard();
  const repo=api("repos/"+target),head=()=>api("repos/"+target+"/git/ref/heads/"+encodeURIComponent(repo.default_branch)).object.sha,commit=head();
  check(repo.private===true&&!repo.archived&&!repo.fork&&commit===process.env.GITHUB_SHA&&process.env.GITHUB_REF==="refs/heads/"+repo.default_branch&&String(repo.id)===process.env.GITHUB_REPOSITORY_ID,"Target identity or source mismatch");
  const installed=JSON.parse(readFileSync("installed-version.json","utf8")),policy=JSON.parse(readFileSync("update-policy.json","utf8"));
- const kind=repo.name==="aio-workspace-config"?"config":"policy";
- check(installed.repositoryKind===kind&&installed.repositoryId===String(repo.id)&&installed.organizationId===String(repo.owner.id),"Installed version identity mismatch");
+ const kind="config";
+ check(installed.layout==="single-config"&&installed.repositoryKind===kind&&installed.repositoryId===String(repo.id)&&installed.organizationId===String(repo.owner.id),"Installed version identity mismatch");
  const {release,decision}=readApprovedRelease(installed,policy);
  if(decision.decision!=="AUTOMATIC_CANDIDATE"){console.log("NO AUTOMATIC WRITE: "+decision.decision);return}
  const prior=api("repos/"+target+"/git/commits/"+commit);

@@ -12,7 +12,7 @@ export function verifyReleaseManifest(bytes,signature,keyPem){
  return r;
 }
 export function buildManagedUpdate(kind,installed,release,current,contents){
- check(["config","policy"].includes(kind)&&installed.repositoryKind===kind&&installed.schemaVersion===2&&release.schemaMigration!==true,"Unsupported repository/schema migration");
+ check(kind==="config"&&installed.layout==="single-config"&&Object.keys(release.assets??{}).length===1&&Array.isArray(release.assets.config)&&installed.repositoryKind===kind&&installed.schemaVersion===2&&release.schemaMigration!==true,"Unsupported repository/schema migration");
  check(release.previousVersion===installed.version&&release.previousSourceCommit===installed.sourceCommit,"Release is not an exact successor of the installed revision");
  const files=release.assets[kind];check(Array.isArray(files)&&files.length<=200,"Invalid release asset list");
  const seen=new Set(),changes=[];

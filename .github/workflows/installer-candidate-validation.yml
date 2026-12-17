@@ -51,7 +51,6 @@ jobs:
           node tools/test-workspace-runtime-settings.mjs
           node tools/test-workspace-modules.mjs
           node tools/test-workspace-policy.mjs
-          node --check tools/run-workspace-policy-publish.mjs
           node --check tools/run-workspace-runtime-config.mjs
           node --check installer/configuration-bootstrap.mjs
       - name: Privileged gateway security contract
