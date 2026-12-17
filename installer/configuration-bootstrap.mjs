@@ -35,10 +35,27 @@ export function systemInventoryPlan(repos){
  check(!repos.some(r=>same("company-config",r.name)||/^aio-workspace-/i.test(r.name)),"Existing legacy or system repository found. No adoption, duplicate install, automatic rename or overwrite; use a reviewed migration/recovery.");
  return Object.entries(NAMES).map(([key,name])=>({key,name,private:true,auto_init:true,has_issues:false,has_wiki:false}));
 }
+export function retryableRead(args,detail){
+ const method=args.includes("--method")?args[args.indexOf("--method")+1]:"GET";
+ return args[0]==="api"&&method==="GET"&&!args.includes("--input")&&/timeout|timed out|ETIMEDOUT|ECONNRESET|connectex|connection reset|connection refused|temporar(?:y|ily)|TLS handshake|unexpected EOF|HTTP (?:429|500|502|503|504)\b/i.test(detail);
+}
+function ghFailure(args,r){
+ const method=args.includes("--method")?args[args.indexOf("--method")+1]:"GET";
+ const endpoint=args[args.indexOf("--input")>=0?args.indexOf("--input")-1:args.length-1];
+ const detail=[r.error?.message,r.stderr?.trim()].filter(Boolean).join(" | ").replace(/(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]+/g,"[redacted]").slice(0,1200);
+ return {label:args[0]==="api"?method+" "+endpoint:args[0],detail};
+}
 function gh(args,input){
- const r=spawnSync("gh",args,{encoding:"utf8",input:input===undefined?undefined:JSON.stringify(input),maxBuffer:32*1024*1024,timeout:90000,windowsHide:true});
- check(!r.error&&r.status===0,"GitHub CLI operation failed ("+args.slice(0,2).join(" ")+"); inspect recorded repository IDs before retrying.");
- return r.stdout.trim();
+ for(let attempt=1;attempt<=3;attempt++){
+  const r=spawnSync("gh",args,{encoding:"utf8",input:input===undefined?undefined:JSON.stringify(input),maxBuffer:32*1024*1024,timeout:90000,windowsHide:true});
+  if(!r.error&&r.status===0)return r.stdout?.trim()??"";
+  const {label,detail}=ghFailure(args,r);
+  if(attempt<3&&retryableRead(args,detail)){
+   console.warn("Temporary GitHub read failure ("+label+"); retry "+attempt+"/2.");
+   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,attempt*1000);continue;
+  }
+  throw Error("GitHub CLI failed ("+label+"): "+(detail||"exit "+r.status)+". Stop and reconcile before retrying.");
+ }
 }
 function api(p,method="GET",body){
  const args=["api","--hostname","github.com","--method",method,"-H","Accept: application/vnd.github+json","-H","X-GitHub-Api-Version: 2022-11-28",p];
@@ -88,18 +105,20 @@ export function bundlePath(path){
  if(/^config\/[^/]+\.json$/.test(path)||/^starter\/(issue-forms|repository-roles)\//.test(path)||["starter/checklists.md","docs/adr-002-configuration-only-installation.md","docs/generation-2-operations.md","docs/provisioning-gateway.md","tools/issue-policy.mjs","tools/canonical-policy.mjs","tools/workspace-provisioning-plan.mjs","tools/workspace-provisioning-executor.mjs","tools/workspace-request-intake.mjs","tools/run-workspace-request-preview.mjs","tools/workspace-gateway-policy.mjs","tools/workspace-gateway-broker.mjs","tools/workspace-gateway-event.mjs","tools/run-workspace-gateway.mjs","tools/run-workspace-gateway-activation.mjs","tools/workspace-runtime-settings.mjs","tools/run-workspace-runtime-config.mjs","docs/independent-policy.md","starter/ci/dotnet-ci.yml","docs/runtime-configuration.md","docs/quick-start.md","docs/administrator-installation.md","docs/user-guideline.md","docs/installer-release-candidate.md","tools/workspace-native.mjs","tools/run-workspace-provisioning.mjs","tools/workspace-owner-pilot.mjs","tools/run-workspace-acceptance.mjs","docs/production-acceptance.md","tools/workspace-sync-policy.mjs","tools/run-workspace-sync-scope.mjs","tools/run-workspace-sync.mjs","tools/project-projection-executor.mjs","tools/github-app-manifest.mjs","tools/workspace-app-scope.mjs","tools/run-workspace-app-activation.mjs","tools/run-workspace-update-apply.mjs"].includes(path))return ["config","core/"+path];
  return null;
 }
-function bundles(){
+export const documentRecoveryTools=["run-workspace-document-center.mjs","workspace-native.mjs","workspace-owner-pilot.mjs","workspace-document-policy.mjs","workspace-business-setup.mjs"];
+function bundles(onlyPaths=null){
  const source=api("repos/"+SOURCE);check(String(source.id)===SOURCE_ID&&source.full_name===SOURCE&&!source.private,"Publisher identity mismatch");
  const c=api("repos/"+SOURCE+"/git/commits/"+PIN);check(c.sha===PIN,"Source pin mismatch");
  const t=api("repos/"+SOURCE+"/git/trees/"+c.tree.sha+"?recursive=1");check(!t.truncated,"Incomplete publisher tree");
  const result={config:new Map()};
  for(const e of t.tree){
-  if(e.type==="tree")continue;const dest=bundlePath(e.path);if(!dest)continue;
+  if(e.type==="tree")continue;const dest=bundlePath(e.path);if(!dest||onlyPaths&&!onlyPaths.includes(dest[1]))continue;
   check(e.type==="blob"&&e.mode==="100644"&&e.size<=1000000,"Unsupported source asset: "+e.path);
   const b=api("repos/"+SOURCE+"/git/blobs/"+e.sha);check(b.encoding==="base64","Unsupported source encoding");
   const s=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(Buffer.from(b.content,"base64"));check(sha(s)===e.sha,"Source blob hash mismatch");
   check(dest[0]==="config"&&!result.config.has(dest[1]),"Invalid or duplicate bundle path");result.config.set(dest[1],s);
  }
+ if(onlyPaths){check(onlyPaths.every(p=>result.config.has(p)),"Incomplete recovery tool bundle");return result}
  for(const p of ["core/config/system-installation.json","core/config/project-templates.json","core/config/workspace-template.json","core/config/product-template.json","core/tools/workspace-provisioning-plan.mjs","core/tools/workspace-business-setup.mjs","core/tools/workspace-document-policy.mjs","core/tools/run-workspace-document-center.mjs","core/tools/run-workspace-access.mjs","core/tools/workspace-access-policy.mjs","core/tools/workspace-access-native.mjs","core/docs/access-administration.md","core/tools/run-workspace-access-gateway.mjs","core/tools/run-workspace-access-activation.mjs","core/tools/workspace-access-event.mjs","core/tools/workspace-access-broker.mjs",".github/workflows/aio-workspace-access.yml"])check(result.config.has(p),"Missing required configuration: "+p);
  check(result.config.has("core/references/repository-manifest.json")&&result.config.has("core/references/operating-contract.md")&&result.config.has("core/config/workspace-modules.json")&&result.config.has("core/tools/run-workspace-provisioning.mjs")&&result.config.has("core/tools/workspace-owner-pilot.mjs")&&result.config.has("core/tools/run-workspace-acceptance.mjs")&&result.config.has("core/docs/production-acceptance.md")&&result.config.has(".github/workflows/aio-workspace-sync.yml")&&result.config.has(".github/workflows/aio-workspace-request-preview.yml")&&result.config.has(".github/workflows/aio-workspace-provisioning.yml")&&result.config.has("core/tools/run-workspace-gateway-activation.mjs")&&result.config.has("core/tools/workspace-runtime-settings.mjs")&&result.config.has("core/tools/run-workspace-runtime-config.mjs")&&result.config.has("core/tools/workspace-request-intake.mjs")&&["config"].every(k=>result[k].has(".github/workflows/aio-system-update-check.yml")&&result[k].has("core/tools/run-system-update-automatic.mjs")),"Incomplete generation 2 package");
  return result;
@@ -287,7 +306,7 @@ async function main(){
   verifiedRepo(o,NAMES.config,cfg.id);
   const head=ref(cfg),receipt=resetRecord(cfg,"installed-version.json",head);
   check(receipt.layout==="single-config"&&receipt.version==="0.4.0"&&receipt.repositoryId===String(cfg.id)&&receipt.organizationId===o.organizationId,"Existing installation mismatch; reviewed recovery required");
-  await withTools(bundles(),async temp=>{
+  await withTools(bundles(documentRecoveryTools.map(p=>"core/tools/"+p)),async temp=>{
    const {runDocumentCenter}=await import(pathToFileURL(join(temp,"run-workspace-document-center.mjs")).href);
    await runDocumentCenter([o.organization,o.organizationId,String(cfg.id),"internal",...(o.apply?["--apply"]:[])],ask);
   });

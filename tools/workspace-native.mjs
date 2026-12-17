@@ -6,11 +6,27 @@ const same=(a,b)=>typeof a==="string"&&typeof b==="string"&&a.toLowerCase()===b.
 const id=x=>/^[1-9][0-9]*$/.test(String(x??""));
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 export function blobSha(content){const b=Buffer.from(content,"utf8");return createHash("sha1").update(Buffer.from("blob "+b.length+"\0")).update(b).digest("hex")}
+export function retryableRead(args,detail){
+ const method=args.includes("--method")?args[args.indexOf("--method")+1]:"GET";
+ return args[0]==="api"&&method==="GET"&&!args.includes("--input")&&/timeout|timed out|ETIMEDOUT|ECONNRESET|connectex|connection reset|connection refused|temporar(?:y|ily)|TLS handshake|unexpected EOF|HTTP (?:429|500|502|503|504)\b/i.test(detail);
+}
+function ghFailure(args,r){
+ const method=args.includes("--method")?args[args.indexOf("--method")+1]:"GET";
+ const endpoint=args[args.indexOf("--input")>=0?args.indexOf("--input")-1:args.length-1];
+ const detail=[r.error?.message,r.stderr?.trim()].filter(Boolean).join(" | ").replace(/(?:gh[pousr]_|github_pat_)[A-Za-z0-9_]+/g,"[redacted]").slice(0,1200);
+ return {label:args[0]==="api"?method+" "+endpoint:args[0],detail};
+}
 function gh(args,body){
- const result=spawnSync("gh",args,{encoding:"utf8",input:body===undefined?undefined:JSON.stringify(body),maxBuffer:32*1024*1024,timeout:60000,windowsHide:true});
- assert(!result.error,"Cannot execute GitHub CLI (gh). Install and authenticate it first.");
- assert(result.status===0,"GitHub CLI command failed ("+args.slice(0,2).join(" ")+"). "+(result.stderr??"").trim()+" Stop and reconcile before retrying.");
- return result.stdout?.trim()??"";
+ for(let attempt=1;attempt<=3;attempt++){
+  const r=spawnSync("gh",args,{encoding:"utf8",input:body===undefined?undefined:JSON.stringify(body),maxBuffer:32*1024*1024,timeout:60000,windowsHide:true});
+  if(!r.error&&r.status===0)return r.stdout?.trim()??"";
+  const {label,detail}=ghFailure(args,r);
+  if(attempt<3&&retryableRead(args,detail)){
+   console.warn("Temporary GitHub read failure ("+label+"); retry "+attempt+"/2.");
+   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,attempt*1000);continue;
+  }
+  throw Error("GitHub CLI failed ("+label+"): "+(detail||"exit "+r.status)+". Stop and reconcile before retrying.");
+ }
 }
 let writeGate=null;
 export function setNativeWriteGate(gate){assert(gate===null||typeof gate==="function","Invalid native write gate");writeGate=gate}

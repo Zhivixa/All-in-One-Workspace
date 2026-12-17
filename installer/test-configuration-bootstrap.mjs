@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {parseConfigurationArgs,systemInventoryPlan,bundlePath,resetRegistryPlan,resetTeamPlan} from "./configuration-bootstrap.mjs";
+import {parseConfigurationArgs,systemInventoryPlan,bundlePath,resetRegistryPlan,resetTeamPlan,retryableRead,documentRecoveryTools} from "./configuration-bootstrap.mjs";
 const args=["--organization","example-sandbox","--organization-id","123"];
 assert.equal(parseConfigurationArgs(args).apply,false);assert.equal(parseConfigurationArgs([...args,"--apply"]).apply,true);
 for(const flag of ["--deploy","--setup-sync","--redeploy"])assert.throws(()=>parseConfigurationArgs([...args,flag]),/Unsupported/);
@@ -76,3 +76,11 @@ assert.throws(()=>parseConfigurationArgs([...args,"--reset","--resume-document-c
 assert.equal(typeof (await import("../tools/run-workspace-document-center.mjs")).runDocumentCenter,"function");
 assert.equal(typeof (await import("../tools/run-workspace-provisioning.mjs")).runProvisioning,"function");
 console.log("Business setup entry points import without launching a child CLI.");
+
+assert.equal(retryableRead(["api","--method","GET","user"],"connectex: timeout"),true);
+assert.equal(retryableRead(["api","user"],"HTTP 503"),true);
+assert.equal(retryableRead(["api","--method","POST","repos"],"timeout"),false);
+assert.equal(retryableRead(["api","--method","DELETE","repos"],"HTTP 503"),false);
+assert.equal(retryableRead(["api","user"],"HTTP 403"),false);
+assert.equal(documentRecoveryTools.length,5);
+for(const p of documentRecoveryTools)assert.deepEqual(bundlePath("tools/"+p),["config","core/tools/"+p]);
