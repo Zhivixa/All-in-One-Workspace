@@ -2,7 +2,7 @@
 
 The installer first asks whether to configure products and projects. Enter business names, choose product presets and project categories, customize project names, and optionally add company-wide projects. Repository naming and allocation are derived automatically. Skip the business stage for a minimal installation. Suggested optional management modules follow selected work; an advanced prompt allows manual selection. Change capabilities later via the owner runtime configuration. Enabling a capability never creates a repository or grants permission.
 
-The two private system repositories are installed first. The optional, default-selected private Document Center and each selected Product/Project request are provisioned afterward through individual reviewed owner digests. No public resource or sample task is created on installation. A canceled or failed second stage leaves the installed core and any completed receipts intact; reconcile before continuing, never rerun the entire installer over existing system repositories.
+The single private configuration repository is installed first. The optional, default-selected private Document Center and each selected Product/Project request are provisioned afterward through individual reviewed owner digests. No public resource or sample task is created on installation. A canceled or failed second stage leaves the installed core and any completed receipts intact; reconcile before continuing, never rerun the entire installer over existing system repositories.
 
 ## Naming and allocation
 - Product project: `<product-key>-<project-name-key>` (private, dedicated by default).

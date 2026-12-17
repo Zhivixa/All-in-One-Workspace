@@ -9,7 +9,7 @@ Members use their own GitHub identity. Native repository and Project roles, orga
 | Business / support | Tickets, task updates, documentation, customer service | Issue Forms, support repositories, Projects, docs |
 | Administrator | Configuration, provisioning, membership, access and automation | Protected configuration, native settings, reviewed owner procedures |
 
-Organization base repository permission is None for a fresh installation. The protected configuration repository is owner-only. The private policy repository may be shared read-only with authorized members. Business repositories must be registered and assigned only necessary permissions. Private support records, customer details and restricted engineering records are not exposed through filtered views or shared document indexes.
+Organization base repository permission is None for a fresh installation. The protected configuration repository is owner-only. Business repositories must be registered and assigned only necessary permissions. Private support records, customer details and restricted engineering records are not exposed through filtered views or shared document indexes.
 
 Use canonical Issue IDs, workflow labels and Project membership. Verify authority, native permission and results for each change. Preserve completion evidence and use explicit owner approval for high-impact operations. Inherited access can survive a direct revocation; verify effective access.
 

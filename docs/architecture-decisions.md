@@ -5,7 +5,7 @@ Use accepted decisions as requirements and distinguish design from implementatio
 | Decision | Accepted direction | References |
 | --- | --- | --- |
 | ADR-001 | Native GitHub interfaces + fixed REST/GraphQL Actions; own user identity, no extra ordinary-user credentials | [ADR-001](adr-001-standard-github-integration.md), [security](automation-and-security.md), [guard](workflow-execution-guard.md) |
-| ADR-002 | Configuration-only two private repos, on-demand business provisioning, organization-owned operational policy, managed/local split | [ADR-002](adr-002-configuration-only-installation.md), [domain model](company-domain-model.md), [product template](product-template.md), [operations](generation-2-operations.md) |
+| ADR-002 | Configuration-only single private system repository, on-demand business provisioning, organization-owned operational policy, managed/local split | [ADR-002](adr-002-configuration-only-installation.md), [domain model](company-domain-model.md), [product template](product-template.md), [operations](generation-2-operations.md) |
 | ADR-003 | Core user/team/permission management, local owner + separate scoped Actions route | [ADR-003](adr-003-access-administration.md), [access guide](access-administration.md) |
 | Documents | Hybrid private central index + owning repo docs; separate public-only help Wiki, no private source publication | [business-first setup](business-first-setup.md), [users and access](users-and-access.md) |
 | Runtime | Standard/optional Enhanced; separate Automation/CI/CD choices, no VM required for manual core; no implicit activation or fallback | [runtime](runtime-configuration.md), [provisioning gateway](provisioning-gateway.md) |
