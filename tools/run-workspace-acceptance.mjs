@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Read-only live acceptance. Fixed GraphQL queries and REST reads only; no privilege escalation.
 import * as n from "./workspace-native.mjs";
+import {pathToFileURL} from "node:url";
 import {docRegistry,renderPublicHub} from "./workspace-document-policy.mjs";
 import {verifyInstallationBinding,ownerPilotLock,verifiedVariablePages} from "./workspace-owner-pilot.mjs";
 import {runtimeSettings,runnerVariable} from "./workspace-runtime-settings.mjs";
@@ -30,6 +31,9 @@ function verifyIssue(org,registry,repoKey,number,master,blue,business){
  field("Status",items[0].status,stage);
  if(p.productKey)field("Product",items[0].product,registry.products[p.productKey].name);
  pass("REGISTERED_ISSUE_CURRENT_STATE",{repositoryKey:repoKey,number:Number(number),projectKey:routes[0],stage,state:i.state,issueId:String(i.id),note:"Current labels, membership and field values only; actor history, automated transitions and completion evidence require separate live tests."});
+}
+export function verifyAcceptanceRevision(readHead,target,config,expected){
+ check(readHead(target,config).sha===expected,"System revision changed during acceptance");
 }
 async function main(){
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Use authenticated local GitHub CLI without token/debug overrides");
@@ -77,7 +81,7 @@ async function main(){
  for(const [k,p] of products)check(p.status==="active"&&p.projectKeys.every(x=>registry.projects[x]?.productKey===k)&&p.repositoryKeys.every(x=>Object.hasOwn(registry.repositories,x)),"Product association drift: "+k);
  pass("REGISTERED_NATIVE_RESOURCES",{repositories:repos.length,projects:projects.length,products:products.length,note:"Verified identity, links, fields, named view layouts and associations, not view filters or role grants."});
  if(args[0]==="--issue")verifyIssue(org,registry,args[1],args[2],get("core/config/workspace-template.json"),get("core/config/company-blueprint.json"),get("core/config/business-rules.json"));
- check(n.branchCommit(target,config).sha===head.sha&&n.branchCommit(s.r.full_name,s.r).sha===s.head.sha,"System revision changed during acceptance");
+ verifyAcceptanceRevision(n.branchCommit,target,config,head.sha);
  console.log("READ-ONLY ACCEPTANCE VERIFIED FOR CHECKED SCOPE; no writes or production certification.");
 }
-main().catch(e=>{console.error("ACCEPTANCE STOPPED: "+e.message);process.exitCode=1});
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error("ACCEPTANCE STOPPED: "+e.message);process.exitCode=1});

@@ -51,3 +51,10 @@ lockCalls.length=0;assert.equal(releaseOwnerOperationLock(lockApi,target,lockSha
 assert.deepEqual(lockCalls,[[root+"ref/tags/"+ownerPilotLock,"GET"],[root+"refs/tags/"+ownerPilotLock,"DELETE"],[root+"matching-refs/tags/"+ownerPilotLock,"GET"]]);
 assert.throws(()=>releaseOwnerOperationLock(lockApi,"other/repo",lockSha),/scope/);
 console.log("Operation lock release: exact GET/DELETE endpoints, drift denial and absence readback verified.");
+
+// Protocol 3 rechecks only the one authoritative configuration repository.
+const {verifyAcceptanceRevision}=await import("./run-workspace-acceptance.mjs");
+const reads=[];const readHead=(target,config)=>{reads.push([target,config]);return {sha:"a".repeat(40)}};
+verifyAcceptanceRevision(readHead,target,config,"a".repeat(40));assert.deepEqual(reads,[[target,config]]);
+assert.throws(()=>verifyAcceptanceRevision(readHead,target,config,"b".repeat(40)),/revision changed/);
+console.log("Acceptance final revision check uses only the single configuration repository.");
