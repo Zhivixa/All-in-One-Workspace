@@ -6,7 +6,7 @@ const same=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
 const obj=x=>x&&typeof x==="object"&&!Array.isArray(x);
 export function emptyRegistry(organization,organizationId,systemRepositories){
  check(typeof organization==="string"&&/^[1-9][0-9]*$/.test(organizationId),"Invalid organization identity");
- check(systemRepositories&&["config","assistant"].every(k=>/^[1-9][0-9]*$/.test(systemRepositories[k]?.id)&&typeof systemRepositories[k]?.name==="string"),"System repository receipts required");
+ check(systemRepositories&&Object.keys(systemRepositories).length===1&&["config"].every(k=>/^[1-9][0-9]*$/.test(systemRepositories[k]?.id)&&typeof systemRepositories[k]?.name==="string"),"System repository receipts required");
  return {schemaVersion:2,organization,organizationId,systemRepositories:structuredClone(systemRepositories),repositories:{},projects:{},products:{},teams:{}};
 }
 function validate(registry,definitions){
@@ -31,7 +31,7 @@ function planOne(definitions,blueprint,master,registry,request,plannedRepos){
  const projectSlug=businessKey(request.name.includes(" — ")?request.name.split(" — ").at(-1):request.name);
  const prefix=request.productKey??(allocation==="shared"?"shared":"general");
  const repoKey=commonRepo?.key??(prefix+"-"+businessKey(projectSlug,80-prefix.length-1));
- check(key(repoKey)&&!repoKey.startsWith("aio-workspace-")&&!["company-config","document-center","public-help","aio-workspace-config","aio-workspace-ai-assistant"].includes(repoKey),"Reserved or invalid repository key");
+ check(key(repoKey)&&!repoKey.startsWith("aio-workspace-")&&!["company-config","document-center","public-help","aio-workspace-config"].includes(repoKey),"Reserved or invalid repository key");
  const accessSignature=JSON.stringify(Object.entries(role.access).sort());
  const found=Object.hasOwn(registry.repositories,repoKey)?registry.repositories[repoKey]:plannedRepos.get(repoKey);
  const spec={key:repoKey,name:repoKey,role:t.role,allocation,accessBoundary:t.accessBoundary,accessSignature,visibility:"private"};

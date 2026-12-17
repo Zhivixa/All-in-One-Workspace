@@ -15,4 +15,4 @@ For maintainers and implementation teams. Start with [Fundamentals](fundamentals
 
 ## Development approach
 
-Keep the company model, business rules and user experience independent. Review public upstream implementations before rewriting established automation patterns. Reuse only after checking licenses, dependencies, security and compatibility. Public source alone is not a license. Record provenance, notices, versions and integration decisions. Do not add unnecessary services, custom MCP or ordinary-user credentials. No upstream code was incorporated in this documentation update.
+Keep the company model, business rules and user experience independent. Review public upstream implementations before rewriting established automation patterns. Reuse only after checking licenses, dependencies, security and compatibility. Public source alone is not a license. Record provenance, notices, versions and integration decisions. Do not add unnecessary services, unnecessary external integrations or ordinary-user credentials. No upstream code was incorporated in this documentation update.

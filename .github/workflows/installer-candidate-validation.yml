@@ -1,15 +1,16 @@
 name: Installer candidate validation
 on:
   push:
-    branches: [main]
+    branches: [main, refactor/independent-orax-integration]
     paths:
       - 'installer/**'
       - 'config/**'
       - 'examples/**'
       - 'starter/**'
       - 'tools/**'
-      - 'plugins/aio-workspace-assistant/**'
-      - 'plugins/aio-workspace-loader/**'
+      - 'policy/**'
+      - 'docs/**'
+      - 'README.md'
       - 'release.json'
       - '.github/workflows/installer-candidate-validation.yml'
   workflow_dispatch:
@@ -32,6 +33,12 @@ jobs:
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2 (Node.js 24)
         with:
           persist-credentials: false
+      - name: Source separation audit
+        shell: bash
+        run: |
+          status=0
+          git grep -inE 'ORAX|ChatGPT|OpenAI|ai-assistant|assistant|skill-index|customSkills|bootstrap-plugin|marketplace|(^|[^[:alnum:]_])MCP([^[:alnum:]_]|$)|(^|[^[:alnum:]_])AI([^[:alnum:]_]|$)|plugins/' -- ':!.github/workflows/installer-candidate-validation.yml'  || status=$?
+          test "$status" -eq 1
       - name: Check Node version and syntax
         run: node --check installer/bootstrap.mjs
       - name: Configuration-only bootstrap policy
@@ -46,9 +53,8 @@ jobs:
       - name: Runtime settings and runner selection
         run: |
           node tools/test-workspace-runtime-settings.mjs
-          node tools/test-workspace-assistant-modules.mjs
-          node tools/test-workspace-assistant-distribution.mjs
-          node --check tools/run-workspace-assistant-publish.mjs
+          node tools/test-workspace-modules.mjs
+          node tools/test-workspace-policy.mjs
           node --check tools/run-workspace-runtime-config.mjs
           node --check installer/configuration-bootstrap.mjs
       - name: Privileged gateway security contract
@@ -57,7 +63,7 @@ jobs:
           node --check tools/workspace-gateway-event.mjs
           node --check tools/run-workspace-gateway.mjs
           node --check tools/run-workspace-gateway-activation.mjs
-      - name: Trusted AI request intake and immutable preview
+      - name: Trusted request intake and immutable preview
         run: |
           node tools/test-workspace-request-intake.mjs
           node --check tools/run-workspace-request-preview.mjs

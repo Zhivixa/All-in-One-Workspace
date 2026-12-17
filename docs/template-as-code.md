@@ -1,6 +1,6 @@
 # Template as Code — v0.2.0
 
-Status: offline planning package, not a deployed company template. No external service, custom MCP, credentials, or automatic apply.
+Status: offline planning package, not a deployed company template. No external service, credentials, or automatic apply.
 
 | Artifact | Responsibility |
 |---|---|
@@ -74,4 +74,4 @@ Use a separately verified inventory from the target Organization with stable IDs
 
 ## Verification and next phase
 
-Twenty-one pure-function checks passed in the authoring JavaScript runtime against fictional inventory. The Node.js entry point has not yet been executed in a runner. Native resource creation, GitHub Free compatibility, live inventory, event provenance and permissions remain pending. No privileged workflow is activated. Next: disposable organization POC and narrowly scoped administrator-only native Actions after security gates. The standard GitHub plugin remains the only mandatory end-user integration.
+Twenty-one pure-function checks passed in the authoring JavaScript runtime against fictional inventory. The Node.js entry point has not yet been executed in a runner. Native resource creation, GitHub Free compatibility, live inventory, event provenance and permissions remain pending. No privileged workflow is activated. Next: disposable organization POC and narrowly scoped administrator-only native Actions after security gates.

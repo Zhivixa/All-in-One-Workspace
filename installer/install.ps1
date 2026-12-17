@@ -3,10 +3,12 @@
 param(
     [string]$Organization,
     [string]$OrganizationId,
-    [switch]$Apply
+    [switch]$Apply,
+    [switch]$Reset,
+    [switch]$ResumeDocumentCenter
 )
 $ErrorActionPreference = 'Stop'
-$engineUrl = 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/feaa1f771f862090f2813d1e62f8a28bfe857032/installer/configuration-bootstrap.mjs'
+$engineUrl = 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/6fda796598b916e53ddb4330bd5faa26de342c7f/installer/configuration-bootstrap.mjs'
 if ($PSVersionTable.PSVersion.Major -lt 5 -or $env:OS -ne 'Windows_NT') { throw 'Use Windows PowerShell 5.1+ on Windows, or the Bash installer on Unix.' }
 foreach ($name in @('GH_TOKEN','GITHUB_TOKEN','GH_ENTERPRISE_TOKEN','GHE_TOKEN','GH_DEBUG')) {
     if ([Environment]::GetEnvironmentVariable($name)) { throw "Remove $name from this session before installation." }
@@ -125,11 +127,13 @@ try {
     $engine = Join-Path $work 'bootstrap.mjs'
     Invoke-WebRequest -UseBasicParsing -Uri $engineUrl -OutFile $engine -ErrorAction Stop
     $arguments = @($engine)
-    if ($Organization -or $OrganizationId -or $Apply) {
+    if ($Reset) { $arguments += '--reset' }
+    if ($ResumeDocumentCenter) { $arguments += '--resume-document-center' }
+    if ($Organization -or $OrganizationId -or ($Apply -and -not $Reset -and -not $ResumeDocumentCenter)) {
         if (-not $Organization -or -not $OrganizationId) { throw 'Advanced mode requires Organization and OrganizationId.' }
         $arguments += @('--organization',$Organization,'--organization-id',$OrganizationId)
-        if ($Apply) { $arguments += '--apply' }
     }
+    if ($Apply) { $arguments += '--apply' }
     & node @arguments
     if ($LASTEXITCODE -ne 0) { throw "Installer stopped (exit $LASTEXITCODE). Review the reported reason before retrying." }
 } finally {

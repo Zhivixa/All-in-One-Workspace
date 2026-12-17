@@ -11,7 +11,7 @@ const check=(v,m)=>{if(!v)throw Error(m)};
 const gh=a=>{const r=spawnSync("gh",a,{encoding:"utf8",timeout:90000,maxBuffer:8*1024*1024});check(!r.error&&r.status===0,"Release lookup failed");return r.stdout};
 const api=p=>JSON.parse(gh(["api","--hostname","github.com",p]));
 export function readApprovedRelease(installed,policy){
- check(policy.sourceRepository===source&&policy.sourceRepositoryId===id&&policy.marketplaceSynchronization===false,"Unexpected release source policy");
+ check(policy.sourceRepository===source&&policy.sourceRepositoryId===id,"Unexpected release source policy");
  if(policy.mode==="manual"&&process.env.GITHUB_EVENT_NAME==="schedule")return {decision:{decision:"MANUAL_MODE"}};
  if(!existsSync("custom/update-signing-public.pem"))return {decision:{decision:"TRUST_KEY_REQUIRED"}};
  const upstream=api("repos/"+source);check(String(upstream.id)===id&&upstream.full_name===source&&!upstream.private,"Publisher identity mismatch");
@@ -33,5 +33,5 @@ export function readApprovedRelease(installed,policy){
 }
 export function releaseContents(release,kind){
  check(Array.isArray(release.assets[kind])&&release.assets[kind].length<=200,"Invalid signed asset list");
- return new Map(release.assets[kind].map(f=>{check(typeof f.sourcePath==="string"&&/^(config|tools|starter|plugins|docs)\/[a-zA-Z0-9_.\/-]+$/.test(f.sourcePath)&&!f.sourcePath.split("/").some(x=>!x||x==="."||x===".."),"Invalid signed source path");const b=api("repos/"+source+"/contents/"+f.sourcePath+"?ref="+release.sourceCommit);check(b.type==="file"&&b.encoding==="base64","Missing release file");return [f.sourcePath,Buffer.from(b.content,"base64").toString("utf8")]}));
+ return new Map(release.assets[kind].map(f=>{check(typeof f.sourcePath==="string"&&/^(config|tools|starter|policy|docs)\/[a-zA-Z0-9_.\/-]+$/.test(f.sourcePath)&&!f.sourcePath.split("/").some(x=>!x||x==="."||x===".."),"Invalid signed source path");const b=api("repos/"+source+"/contents/"+f.sourcePath+"?ref="+release.sourceCommit);check(b.type==="file"&&b.encoding==="base64","Missing release file");return [f.sourcePath,Buffer.from(b.content,"base64").toString("utf8")]}));
 }

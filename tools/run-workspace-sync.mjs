@@ -26,7 +26,7 @@ async function main(){
  const head=()=>rest("repos/"+target+"/git/ref/heads/"+encodeURIComponent(boot.default_branch)).object.sha,commit=head();check(commit===process.env.GITHUB_SHA,"Current configuration changed");
  const get=p=>{const f=rest("repos/"+target+"/contents/"+p+"?ref="+commit);check(f.type==="file"&&f.encoding==="base64","Missing configuration");return JSON.parse(Buffer.from(f.content,"base64").toString("utf8"))};
  const registry=get("registry/resources.json"),policy=get("registry/sync-policy.json"),master=get("core/config/workspace-template.json"),blue=get("core/config/company-blueprint.json"),business=get("core/config/business-rules.json");
- check(registry.organization===org&&registry.organizationId===orgId&&registry.systemRepositories.config.id===String(boot.id)&&registry.systemRepositories.config.nodeId===boot.node_id,"Registry identity mismatch");
+ check(Object.keys(registry.systemRepositories).length===1&&get("installed-version.json").layout==="single-config"&&registry.organization===org&&registry.organizationId===orgId&&registry.systemRepositories.config.id===String(boot.id)&&registry.systemRepositories.config.nodeId===boot.node_id,"Registry identity mismatch");
  const expected=syncScope(registry,policy),actual=rest("installation/repositories?per_page=100");
  check(actual.total_count===expected.length&&Array.isArray(actual.repositories)&&actual.repositories.length===expected.length&&expected.every(r=>actual.repositories.some(a=>String(a.id)===r.id&&a.node_id===r.nodeId&&a.name===r.name&&a.private===true&&String(a.owner.id)===orgId)),"Scoped token does not match registry");
  const guard=async()=>{await requireWorkflowWrite({supersede:true});check(head()===commit,"Configuration changed before write")};

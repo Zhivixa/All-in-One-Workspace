@@ -20,15 +20,12 @@ async function main(){
  const {actor}=n.verifyOwner(organization,organizationId),actorId=String(actor.id),target=organization+"/aio-workspace-config",cfg=n.api("repos/"+target);
  n.verifyPrivateRepo(cfg,{organization,organizationId},"aio-workspace-config",{id:configId});n.ownerOnlyRepository(target,actorId);
  const head=n.branchCommit(target,cfg),get=p=>n.readBoundJson(target,p,head.sha),registry=get("registry/resources.json"),installed=get("installed-version.json");
- const assistant=n.api("repos/"+organization+"/aio-workspace-ai-assistant");n.verifyPrivateRepo(assistant,{organization,organizationId},"aio-workspace-ai-assistant",registry.systemRepositories.assistant);
- const ah=n.branchCommit(assistant.full_name,assistant),av=n.readBoundJson(assistant.full_name,"installed-version.json",ah.sha);
- verifyInstallationBinding({organization,organizationId,configId,config:cfg,assistant,registry,installed,av});
- n.assistantReadOnlyAudience(assistant.full_name,actorId);
+ verifyInstallationBinding({organization,organizationId,configId,config:cfg,registry,installed});
  const lock="repos/"+target+"/git/ref/tags/"+ownerPilotLock;
  let locked=false;
  const guard=()=>{
-  n.verifyOwner(organization,organizationId,actorId);n.ownerOnlyRepository(target,actorId);n.assistantReadOnlyAudience(assistant.full_name,actorId);
-  check(n.branchCommit(target,cfg).sha===head.sha&&n.branchCommit(assistant.full_name,assistant).sha===ah.sha,"System revision changed");
+  n.verifyOwner(organization,organizationId,actorId);n.ownerOnlyRepository(target,actorId);
+  check(n.branchCommit(target,cfg).sha===head.sha,"System revision changed");
   if(locked)check(n.api(lock).object.sha===head.sha,"Access operation lock changed");
   else check(!n.api("repos/"+target+"/git/matching-refs/tags/"+ownerPilotLock).some(x=>x.ref==="refs/tags/"+ownerPilotLock),"Unreconciled workspace operation lock");
  };
@@ -47,7 +44,7 @@ async function main(){
  console.log("Private recovery journal: "+journal);
  guard();const l=n.api("repos/"+target+"/git/refs","POST",{ref:"refs/tags/"+ownerPilotLock,sha:head.sha});check(l.object.sha===head.sha&&l.ref==="refs/tags/"+ownerPilotLock,"Access lock not verified");locked=true;record("LOCK_ACQUIRED",{sha:head.sha});
  const result=applyAccess(request,ctx,{...a,onMutationReturned:()=>record("NATIVE_MUTATION_RETURNED",{operation:request.operation})},plan.digest);record("ACCESS_RESULT",result);console.log("ACCESS NATIVE RESULT "+JSON.stringify(result));
- // Verify protected config remains owner-only and Assistant remains read-only for non-owners.
+ // Verify protected config remains owner-only and policy remains read-only for non-owners.
  guard();releaseOwnerOperationLock(n.api,target,head.sha);record("LOCK_RELEASED",{sha:head.sha});
  console.log("ACCESS "+result.status+" "+JSON.stringify(result));
 }

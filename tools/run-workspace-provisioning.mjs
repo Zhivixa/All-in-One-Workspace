@@ -7,6 +7,7 @@ import {join} from "node:path";
 import {createHash,randomUUID} from "node:crypto";
 import {createInterface} from "node:readline/promises";
 import {stdin,stdout} from "node:process";
+import {pathToFileURL} from "node:url";
 import * as native from "./workspace-native.mjs";
 import {planProject,planNewProduct} from "./workspace-provisioning-plan.mjs";
 import {executeWorkspacePlan} from "./workspace-provisioning-executor.mjs";
@@ -16,9 +17,9 @@ import {verifyRequestContext,buildRequestPreview} from "./workspace-request-inta
 const check=(v,m)=>{if(!v)throw Error(m)},pretty=x=>JSON.stringify(x,null,2)+"\n",same=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
 // Narrow, journal-bound recovery of an interrupted two-project Sandbox product.
 // Not a general adoption path: no arbitrary resource names, deletions, or unjournaled writes.
-async function main(){
+export async function runProvisioning(inputArgs=process.argv.slice(2),confirm=async prompt=>{const rl=createInterface({input:stdin,output:stdout});try{return (await rl.question(prompt)).trim()}finally{rl.close()}}){
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Use owner GitHub CLI authentication without token/debug overrides");
- const argv=process.argv.slice(2),recovery=argv.includes("--recover-journal");
+ const argv=[...inputArgs],recovery=argv.includes("--recover-journal");
  check(argv.filter(x=>x==="--recover-journal").length<=1,"Duplicate recovery option");
  const {organization,organizationId,configId,requestPath,apply,ownerPilot}=parseOwnerProvisioningArgs(argv.filter(x=>x!=="--recover-journal"));
  check(!recovery||(!ownerPilot&&/-sandbox$/i.test(organization)),"Journal recovery is Sandbox-only");
@@ -35,13 +36,10 @@ async function main(){
  const parent=native.branchCommit(target,boot),get=p=>native.readBoundJson(target,p,parent.sha);
  const registry=get("registry/resources.json"),installed=get("installed-version.json");
  check(registry.schemaVersion===2&&registry.organization===organization&&registry.organizationId===organizationId&&registry.systemRepositories.config.id===configId&&registry.systemRepositories.config.nodeId===boot.node_id&&installed.organizationId===organizationId&&installed.repositoryId===configId,"Installation receipt mismatch");
- const assistant=native.api("repos/"+organization+"/aio-workspace-ai-assistant");native.verifyPrivateRepo(assistant,scope,"aio-workspace-ai-assistant",registry.systemRepositories.assistant);
- check(assistant.node_id===registry.systemRepositories.assistant.nodeId,"Assistant receipt mismatch");
- const assistantHead=native.branchCommit(assistant.full_name,assistant),av=native.readBoundJson(assistant.full_name,"installed-version.json",assistantHead.sha);
- verifyInstallationBinding({organization,organizationId,configId,config:boot,assistant,registry,installed,av});
- const pilotGuard=()=>{if(!ownerPilot&&!recovery)return;native.assistantReadOnlyAudience(assistant.full_name,actorId);check(native.branchCommit(assistant.full_name,assistant).sha===assistantHead.sha,"Assistant changed during owner pilot");const vars=r=>verifiedVariablePages(JSON.parse(native.gh(["api","--hostname","github.com","--method","GET","--paginate","--slurp","repos/"+r+"/actions/variables?per_page=100"])));verifyPilotIsolation(vars(target),vars(assistant.full_name),new Set(native.treeMap(target,parent.tree.sha).keys()));};
+ verifyInstallationBinding({organization,organizationId,configId,config:boot,registry,installed});
+ const pilotGuard=()=>{if(!ownerPilot&&!recovery)return;native.ownerOnlyRepository(target,actorId);check(native.branchCommit(target,boot).sha===parent.sha,"Configuration changed during owner pilot");const vars=r=>verifiedVariablePages(JSON.parse(native.gh(["api","--hostname","github.com","--method","GET","--paginate","--slurp","repos/"+r+"/actions/variables?per_page=100"])));verifyPilotIsolation(vars(target),new Set(native.treeMap(target,parent.tree.sha).keys()));};
  pilotGuard();
- const conf=p=>get("core/config/"+p),defs=conf("project-templates.json"),blue=conf("company-blueprint.json"),master=conf("workspace-template.json"),policy=conf("business-rules.json"),productTemplate=conf("product-template.json");
+ const conf=p=>get("core/config/"+p),defs=conf("project-templates.json"),blue=conf("company-blueprint.json"),master=conf("workspace-template.json"),businessRules=conf("business-rules.json"),productTemplate=conf("product-template.json");
  const prRef=!recovery&&requestPath.match(/^pr:([1-9][0-9]*)@([a-f0-9]{40})$/);
  const queued=!recovery&&requestPath.match(/^(requests\/[a-z0-9-]+\.json)@([a-f0-9]{40})$/);
  let preview;
@@ -72,7 +70,7 @@ async function main(){
   check(recoveredRepos.every((r,i)=>r.name===projectList[i].repository.name&&/^[1-9][0-9]*$/.test(r.id)&&typeof r.nodeId==="string")&&new Set(recoveredRepos.map(r=>r.id)).size===2,"Repository receipts mismatch");
   const first=projectList[0].project,created=events[1].data;
   check(completedProject.id===created.id&&completedProject.number===created.number&&completedProject.title===created.title&&Object.keys(first).every(k=>JSON.stringify(first[k])===JSON.stringify(completedProject[k])),"Verified Project receipt differs from original plan");
-  check(repos.length===4&&repos.every(r=>[configId,String(assistant.id),...recoveredRepos.map(b=>b.id)].includes(String(r.id)))&&projects.all.length===1&&projects.all[0].id===completedProject.id&&projects.all[0].title===first.title&&projects.all[0].number===completedProject.number&&projects.all[0].public===false&&!projects.all[0].closed&&native.listRest("orgs/"+organization+"/teams").length===0,"Unexpected native inventory; stop without adoption");
+  check(repos.length===3&&repos.every(r=>[configId,...recoveredRepos.map(b=>b.id)].includes(String(r.id)))&&projects.all.length===1&&projects.all[0].id===completedProject.id&&projects.all[0].title===first.title&&projects.all[0].number===completedProject.number&&projects.all[0].public===false&&!projects.all[0].closed&&native.listRest("orgs/"+organization+"/teams").length===0,"Unexpected native inventory; stop without adoption");
   check(native.api("repos/"+target+"/git/matching-refs/tags/"+ownerPilotLock).every(x=>x.ref!=="refs/tags/"+ownerPilotLock),"Recovery lock exists; reconcile before retry");
   // Verify every already-installed asset before the owner approves any write.
   const readStarter=p=>{const f=native.api("repos/"+target+"/contents/core/"+p+"?ref="+parent.sha);check(f.encoding==="base64"&&f.type==="file","Missing installed starter");const v=Buffer.from(f.content,"base64").toString("utf8");check(native.blobSha(v)===f.sha,"Starter hash mismatch");return v};
@@ -95,9 +93,9 @@ async function main(){
  }
  console.log(pretty(review));console.log("PLAN DIGEST: "+digest);
  if(!apply){console.log("PLAN ONLY: no resources changed");return}
- check(stdin.isTTY,"Interactive owner confirmation required");const rl=createInterface({input:stdin,output:stdout});let answer;
+ check(stdin.isTTY,"Interactive owner confirmation required");
  const phrase=(recovery?"RECOVER ":ownerPilot?"PILOT ":"APPLY ")+digest;
- try{answer=(await rl.question("Type "+phrase+" to create the reviewed business resources (required exact confirmation; Enter alone cancels): ")).trim()}finally{rl.close()}
+ const answer=(await confirm("Type "+phrase+" to create the reviewed business resources (required exact confirmation; Enter alone cancels): ")).trim();
  check(answer===phrase,"Confirmation mismatch");
  const dir=join(homedir(),"aio-workspace-receipts");mkdirSync(dir,{recursive:true,mode:0o700});
  const journal=join(dir,"provision-"+randomUUID()+".jsonl");writeFileSync(journal,pretty({event:"PLAN",review,digest}),{flag:"wx",mode:0o600});
@@ -122,7 +120,7 @@ async function main(){
   const assets=new Map([...docAssets(x.project),["AIO-ROLE.md",getText("starter/repository-roles/"+role.key+"/README.md")],["AIO-CHECKLISTS.md",getText("starter/checklists.md")]]);
   for(const f of role.forms)assets.set(".github/ISSUE_TEMPLATE/"+f+".yml",getText("starter/issue-forms/"+f+".yml"));
   guard();native.installFiles(r.full_name,r,assets);
-  const labels=labelsFor(master,{products},role,bound.key,policy);
+  const labels=labelsFor(master,{products},role,bound.key,businessRules);
   labels.push({name:"project:"+x.project.key,color:"7057FF",description:"Canonical Project route: "+x.project.key});
   guard();native.configureLabels(r.full_name,labels);
  },
@@ -185,4 +183,4 @@ async function main(){
  }
  console.log("PROVISIONING VERIFIED: "+result.commit+"; "+(recovery?"journal-bound Sandbox recovery":ownerPilot?"explicit owner-operated pilot":"sandbox")+". Role grants and native view filters require separate acceptance.");
 }
-main().catch(e=>{console.error("STOPPED: "+e.message+". Do not blindly repeat a partial provisioning operation; inspect recovery receipts.");process.exitCode=1});
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)runProvisioning().catch(e=>{console.error("STOPPED: "+e.message+". Do not blindly repeat a partial provisioning operation; inspect recovery receipts.");process.exitCode=1});

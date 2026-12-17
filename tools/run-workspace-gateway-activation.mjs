@@ -17,7 +17,7 @@ async function main(){
  const {actor}=n.verifyOwner(org,orgId),actorId=String(actor.id),target=org+"/aio-workspace-config",boot=n.api("repos/"+target);
  n.verifyPrivateRepo(boot,{organization:org,organizationId:orgId},"aio-workspace-config",{id:configId});n.ownerOnlyRepository(target,actorId);
  const parent=n.branchCommit(target,boot),registry=n.readBoundJson(target,"registry/resources.json",parent.sha),requestPolicy=n.readBoundJson(target,"registry/request-policy.json",parent.sha),tree=n.treeMap(target,parent.tree.sha);
- check(registry.schemaVersion===2&&registry.organization===org&&registry.organizationId===orgId&&registry.systemRepositories.config.id===configId&&registry.systemRepositories.config.nodeId===boot.node_id&&requestPolicy.submitterIds?.length===1&&requestPolicy.submitterIds[0]===actorId,"Installation or owner request policy mismatch");
+ check(registry.schemaVersion===2&&Object.keys(registry.systemRepositories).length===1&&n.readBoundJson(target,"installed-version.json",parent.sha).layout==="single-config"&&registry.organization===org&&registry.organizationId===orgId&&registry.systemRepositories.config.id===configId&&registry.systemRepositories.config.nodeId===boot.node_id&&requestPolicy.submitterIds?.length===1&&requestPolicy.submitterIds[0]===actorId,"Installation or owner request policy mismatch");
  check(tree.has(".github/workflows/aio-workspace-provisioning.yml"),"Gateway workflow not installed");
  const vars=()=>Object.fromEntries(JSON.parse(n.gh(["variable","list","--repo",target,"--json","name,value"])).map(v=>[v.name,v.value]));
  const current=vars();
@@ -45,7 +45,7 @@ async function main(){
  const appId=await ask("Provisioning App numeric App ID from GitHub App settings (required; no default): "),clientId=await ask("Provisioning App Client ID from GitHub App settings (required; no default): "),pem=readFileSync((await ask("Local file path to the provisioning App private-key PEM (required; do not paste the key itself): ")).replace(/^"(.*)"$/,"$1"),"utf8");
  check(/^[1-9][0-9]*$/.test(appId),"Invalid App ID");
  const broker=await createProvisioningBroker({clientId,pem,organizationId:orgId,appId});
- try{const token=await broker.mint({contents:"read",administration:"read",members:"read",pull_requests:"read",organization_projects:"write"},[registry.systemRepositories.config,registry.systemRepositories.assistant]);await broker.revoke(token)}finally{await broker.close()}
+ try{const token=await broker.mint({contents:"read",administration:"read",members:"read",pull_requests:"read",organization_projects:"write"},[registry.systemRepositories.config]);await broker.revoke(token)}finally{await broker.close()}
  const guard=()=>{n.verifyOwner(org,orgId,actorId);n.ownerOnlyRepository(target,actorId);check(n.branchCommit(target,boot).sha===parent.sha,"Configuration changed")};
  guard();
  if(enhanced){

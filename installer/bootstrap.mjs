@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Shared, local-only installer for PowerShell and Bash. No ChatGPT dependency.
+// Shared, local-only installer for PowerShell and Bash.
 import {spawnSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {createInterface} from "node:readline/promises";

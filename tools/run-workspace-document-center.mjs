@@ -9,18 +9,17 @@ import {homedir} from "node:os";
 import {join} from "node:path";
 import {createInterface} from "node:readline/promises";
 import {stdin,stdout} from "node:process";
+import {pathToFileURL} from "node:url";
 const check=(v,m)=>{if(!v)throw Error(m)},pretty=x=>JSON.stringify(x,null,2)+"\n",same=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
-async function main(){
+export async function runDocumentCenter(argv=process.argv.slice(2),confirm=async prompt=>{const rl=createInterface({input:stdin,output:stdout});try{return (await rl.question(prompt)).trim()}finally{rl.close()}}){
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Use authenticated owner CLI");
- const args=process.argv.slice(2),apply=args.at(-1)==="--apply";if(apply)args.pop();
+ const args=[...argv],apply=args.at(-1)==="--apply";if(apply)args.pop();
  const [org,orgId,configId,action,...rest]=args;
  check(/^[a-z0-9][a-z0-9-]{0,38}$/i.test(org??"")&&[orgId,configId].every(x=>/^[1-9][0-9]*$/.test(x??""))&&(action==="internal"&&rest.length===0||action==="prepare-public"&&rest.length===2||action==="publish-public"&&rest.length===1||action==="prepare-resource"&&rest.length===1||action==="publish-resource"&&rest.length===1),"Usage: node core/tools/run-workspace-document-center.mjs ORGANIZATION ORG_ID CONFIG_ID internal | prepare-public PRODUCT_KEY PUBLIC_TITLE | publish-public PRODUCT_KEY | prepare-resource PUBLIC_TITLE | publish-resource PUBLIC_TITLE [--apply]");
  const {actor}=n.verifyOwner(org,orgId),actorId=String(actor.id),target=org+"/aio-workspace-config",cfg=n.api("repos/"+target),scope={organization:org,organizationId:orgId};
  n.verifyPrivateRepo(cfg,scope,"aio-workspace-config",{id:configId});n.ownerOnlyRepository(target,actorId);
- const head=n.branchCommit(target,cfg),get=p=>n.readBoundJson(target,p,head.sha),registry=get("registry/resources.json"),installed=get("installed-version.json"),assistant=n.api("repos/"+org+"/aio-workspace-ai-assistant");
- n.verifyPrivateRepo(assistant,scope,"aio-workspace-ai-assistant",registry.systemRepositories.assistant);
- const ah=n.branchCommit(assistant.full_name,assistant),av=n.readBoundJson(assistant.full_name,"installed-version.json",ah.sha);
- verifyInstallationBinding({organization:org,organizationId:orgId,configId,config:cfg,assistant,registry,installed,av});
+ const head=n.branchCommit(target,cfg),get=p=>n.readBoundJson(target,p,head.sha),registry=get("registry/resources.json"),installed=get("installed-version.json");
+ verifyInstallationBinding({organization:org,organizationId:orgId,configId,config:cfg,registry,installed});
  const d=structuredClone(docRegistry(registry));check(d.schemaVersion===1&&d.publicGuides&&typeof d.publicGuides==="object"&&!Array.isArray(d.publicGuides),"Invalid documentation registry");
  const verify=(bound,isPublic)=>{const r=n.api("repos/"+org+"/"+bound.name);check(String(r.id)===bound.id&&r.node_id===bound.nodeId&&String(r.owner?.id)===orgId&&r.name===bound.name&&r.private===!isPublic&&r.visibility===(isPublic?"public":"private")&&!r.archived&&!r.fork&&r.permissions?.admin===true,"Document repository identity/visibility mismatch");return r};
  const absent=name=>check(!n.inventory(org).some(r=>same(r.name,name)),"Unregistered repository name collision; no adoption: "+name);
@@ -43,11 +42,11 @@ async function main(){
  }
  const review={organization:org,organizationId:orgId,configId,head:head.sha,action,publicSpec:spec??(guide?{name:guide.name,publicTitle:guide.publicTitle,wikiHomeSha256:wikiHash}:null),notice:action==="internal"?"Private company knowledge only":"Public visibility is permanent disclosure risk; no private content copied. Verify Wiki edit restriction and review all public content."};
  const digest=createHash("sha256").update(pretty(review)).digest("hex");console.log(pretty(review));console.log("DOCUMENT PLAN DIGEST: "+digest);if(!apply)return;
- check(stdin.isTTY,"Interactive owner approval required");const rl=createInterface({input:stdin,output:stdout});try{check((await rl.question("Type "+(action==="internal"?"APPLY ":"PUBLISH ")+digest+" (required exact confirmation; Enter alone cancels): ")).trim()===(action==="internal"?"APPLY ":"PUBLISH ")+digest,"Confirmation mismatch")}finally{rl.close()}
+ check(stdin.isTTY,"Interactive owner approval required");const phrase=(action==="internal"?"APPLY ":"PUBLISH ")+digest;check((await confirm("Type "+phrase+" (required exact confirmation; Enter alone cancels): ")).trim()===phrase,"Confirmation mismatch");
  const dir=join(homedir(),"aio-workspace-receipts");mkdirSync(dir,{recursive:true,mode:0o700});const journal=join(dir,"documents-"+randomUUID()+".jsonl"),receipt=(event,data)=>{appendFileSync(journal,JSON.stringify({event,data})+"\n",{mode:0o600});console.log(event+" "+JSON.stringify(data))};receipt("DOCUMENT_PLAN",review);
  const lock="repos/"+target+"/git/ref/tags/"+ownerPilotLock;let locked=false;
  const vars=r=>verifiedVariablePages(JSON.parse(n.gh(["api","--hostname","github.com","--method","GET","--paginate","--slurp","repos/"+r+"/actions/variables?per_page=100"])));
- const guard=()=>{n.verifyOwner(org,orgId,actorId);n.ownerOnlyRepository(target,actorId);check(n.branchCommit(target,cfg).sha===head.sha&&n.branchCommit(assistant.full_name,assistant).sha===ah.sha,"System changed; stop");verifyPilotIsolation(vars(target),vars(assistant.full_name),new Set(n.treeMap(target,head.tree.sha).keys()));if(locked)check(n.api(lock).object.sha===head.sha,"Document lock changed")};
+ const guard=()=>{n.verifyOwner(org,orgId,actorId);n.ownerOnlyRepository(target,actorId);check(n.branchCommit(target,cfg).sha===head.sha,"System changed; stop");verifyPilotIsolation(vars(target),new Set(n.treeMap(target,head.tree.sha).keys()));if(locked)check(n.api(lock).object.sha===head.sha,"Document lock changed")};
  guard();const l=n.api("repos/"+target+"/git/refs","POST",{ref:"refs/tags/"+ownerPilotLock,sha:head.sha});check(l.object.sha===head.sha&&l.ref==="refs/tags/"+ownerPilotLock,"Document lock not verified");locked=true;receipt("LOCK_ACQUIRED",{sha:head.sha});
  const create=(name,isPublic,wiki)=>{guard();absent(name);const r=n.api("orgs/"+org+"/repos","POST",{name,private:!isPublic,auto_init:true,has_issues:false,has_wiki:wiki,description:isPublic?"Public product help and documentation":"Internal company documentation"});const bound={id:String(r.id),nodeId:r.node_id,name};receipt("DOCUMENT_REPOSITORY_CREATED",bound);const live=verify(bound,isPublic);check(live.has_wiki===wiki,"Wiki setting mismatch");return {bound,live}};
  const write=(bound,isPublic,content,assets=new Map(),previous=null)=>{guard();const r=verify(bound,isPublic);const parent=n.branchCommit(r.full_name,r),tree=n.treeMap(r.full_name,parent.tree.sha);if(previous!==null)check(tree.get("README.md")===n.blobSha(previous),"Existing public index changed; reconcile before publishing");else check([...tree.keys()].every(p=>p==="README.md"),"New document repository changed; stop");const map=new Map(assets);map.set("README.md",content);return n.commitFiles(r.full_name,r,parent,map,"Publish reviewed document navigation",true)};
@@ -65,4 +64,4 @@ async function main(){
  check(JSON.stringify(n.readBoundJson(target,"registry/resources.json",commit))===JSON.stringify(next),"Document registry readback mismatch");
  n.verifyOwner(org,orgId,actorId);check(n.branchCommit(target,cfg).sha===commit&&n.api(lock).object.sha===head.sha,"Retain lock for reconciliation");n.api("repos/"+target+"/git/refs/tags/"+ownerPilotLock,"DELETE");receipt("DOCUMENT_CENTER_VERIFIED",{commit,action,documentation:d});
 }
-main().catch(e=>{console.error("STOPPED: "+e.message+". Preserve journal and any created resources; reconcile before retry.");process.exitCode=1});
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)runDocumentCenter().catch(e=>{console.error("STOPPED: "+e.message+". Preserve journal and any created resources; reconcile before retry.");process.exitCode=1});

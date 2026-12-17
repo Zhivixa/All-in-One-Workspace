@@ -7,7 +7,7 @@ try{
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Use the authenticated viewer CLI");
  const [org,orgId,...rest]=process.argv.slice(2);check(!rest.length&&/^[a-z0-9][a-z0-9-]{0,38}$/i.test(org??"")&&/^[1-9][0-9]*$/.test(orgId??""),"Usage: node core/tools/run-workspace-document-index.mjs ORGANIZATION ORG_ID");
  const owner=n.api("orgs/"+org);check(String(owner.id)===orgId&&owner.login.toLowerCase()===org.toLowerCase(),"Organization identity mismatch");
- const repos=n.inventory(org).filter(r=>r.private===true&&!r.archived&&!r.fork&&String(r.owner?.id)===orgId&&r.permissions?.pull===true&&!["aio-workspace-config","aio-workspace-ai-assistant","document-center"].includes(r.name));
+ const repos=n.inventory(org).filter(r=>r.private===true&&!r.archived&&!r.fork&&String(r.owner?.id)===orgId&&r.permissions?.pull===true&&!/^aio-workspace-/i.test(r.name)&&r.name!=="document-center");
  const references=[];let unreadable=0;
  for(const r of repos){
   try{

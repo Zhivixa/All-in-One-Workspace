@@ -25,7 +25,7 @@ flowchart TD
   Z --> R["Repository template assets"]
   Z --> P["Six Project workflow definitions"]
   Z --> I["Issue forms and checklist content"]
-  Z --> D["Document Center and Assistant source"]
+  Z --> D["Document Center and organization policy"]
   Z --> A["Optional approved provisioning Actions"]
   O["Target Organization: owner creates or selects"] --> B["Admin bootstrap"]
   C --> B
@@ -38,19 +38,19 @@ flowchart TD
   V --> H["Independent company installation"]
 ```
 
-A future package release should include repository roles (documentation, product planning, components, support and operations), six workflow profiles, 12 logical work types, eight documented field definitions, 11 views, six issue forms, five checklist equivalents, roles/permissions, product catalog, generic guides and skills-only assistant. Existing starter assets are partial; exact native settings, labels, Project template artifacts and Actions remain to implement.
+A future package release should include repository roles (documentation, product planning, components, support and operations), six workflow profiles, 12 logical work types, eight documented field definitions, 11 views, six issue forms, five checklist equivalents, roles/permissions, product catalog, generic operating guides. Existing starter assets are partial; exact native settings, labels, Project template artifacts and Actions remain to implement.
 
 The [v0.2.0 offline package](template-as-code.md) adds role definitions, product catalog, sample inventory and registry, and a dry-run planner. Native template registration, live inventory and apply remain pending.
 
 ## 3. Proposed installation experience
 
-1. Company owner creates or selects a target GitHub Organization, connects standard GitHub plugin to the user's ChatGPT account, and selects the desired master version. Verify plan, permissions and target; no source-org credentials or live data copied.
+1. Company owner creates or selects a target GitHub Organization, and selects the desired master version. Verify plan, permissions and target; no source-org credentials or live data copied.
 2. Bootstrap a private company configuration repository from a repository template or import reviewed starter files. Supply company name and actual product catalog; distinguish essential shared repos from optional product components. Use semantic keys, no fixed source IDs.
 3. Produce a dry-run inventory and deployment plan: create only missing approved repositories, teams/roles, labels/types, projects/fields/views and docs; identify conflicts and unsupported native features. Ask the owner to approve impact. Do not silently apply over existing production resources.
-4. Initial implementation may require native UI steps for repo/project creation. Target a native GitHub Actions workflow with fixed, allowlisted operations and administrator-authorized GitHub REST/GraphQL access. Owner can launch a reviewed workflow via native Run workflow when direct dispatch is unavailable; an ordinary user does not need API tokens, CLI or extra MCP. Avoid arbitrary API relays.
+4. Initial implementation may require native UI steps for repo/project creation. Target a native GitHub Actions workflow with fixed, allowlisted operations and administrator-authorized GitHub REST/GraphQL access. Owner can launch a reviewed workflow via native Run workflow when direct dispatch is unavailable; an ordinary user does not need API tokens, CLI . Avoid arbitrary API relays.
 5. Resolve newly created Organization, Repository, Project, Project Item, Field and Option IDs; build a per-company deployment registry. Rebind project membership, links, auto-add, scoped permissions and any automation. Native API coverage, cross-owner copy, triggers and workflow auth need validation. If direct cross-organization project copy is unavailable, reconstruct supported configuration inside target and document unsupported manual UI setup.
-6. Validate six workflows, logical fields/types/views, no real tasks or customer data, permissions by role, documentation links/assets, idempotence, no cross-org mutation and independent Assistant onboarding. Record per-object Pass/Fail/Not verified and installed version. No one-click or zero-config claim until end-to-end POC passes.
-7. Install Assistant separately through supported ChatGPT private-plugin mechanism if eligible, using only standard GitHub plugin for end-user actions. Source package and deployed organization do not auto-install the ChatGPT plugin. Existing company instances are independent snapshots; upgrades require explicit version review and approved migration, not live synchronization.
+6. Validate six workflows, logical fields/types/views, no real tasks or customer data, permissions by role, documentation links/assets, idempotence, no cross-org mutation and independent member access. Record per-object Pass/Fail/Not verified and installed version. No one-click or zero-config claim until end-to-end POC passes.
+7. Existing company instances are independent snapshots; upgrades require explicit version review and approved migration.
 
 ## 4. Automation choices and boundaries
 
@@ -61,11 +61,10 @@ The [v0.2.0 offline package](template-as-code.md) adds role definitions, product
 | Create Project | Target-native template/copy UI | Fixed REST/GraphQL API operations if verified |
 | Configure Project fields and views | Native copy / UI | Supported API operations; test coverage |
 | Configure auto-add, links, teams and access | Explicit target setup | Approved native Actions where supported |
-| Create and update Issues | Standard ChatGPT GitHub plugin | Native UI |
+| Create and update Issues | Native GitHub Issues | Native UI |
 | Project item stage projection | Native Project automation if adequate | Allowlisted Actions with verified event identity and scoped credential |
-| Install assistant | User-authorized private plugin | Guide in chat; report eligibility restrictions |
 
-Official REST endpoints for projects, fields, items and views and GraphQL create/copy operations are documented; API availability is not equivalent to tool availability in ChatGPT. The standard connector inspected in this project has no direct arbitrary GraphQL tool, project management or repository creation action. Never extract its token. No custom or self-hosted MCP, middleware, external DB, mandatory OpenAI API, or additional end-user tokens. Admin bootstrap credentials may be required for organization Projects; use least-privilege GitHub App installation or other approved method, protected secrets and verified actor identity. See [automation security](automation-and-security.md).
+Official REST and GraphQL endpoints support native Projects and associated resources. Use only reviewed fixed operations and appropriate credentials. Admin bootstrap may require a scoped GitHub App, protected secrets and verified actor identity. See [automation security](automation-and-security.md).
 
 ## 5. Release validation and independence
 
@@ -86,9 +85,9 @@ Validate clean target Organization on GitHub Free, including a second independen
 
 ## Administrator-only setup and ordinary-user access
 
-Company administrators own installation, configuration, credentials, permissions and maintenance. Every ordinary user (engineering, management, business/support) uses their own ChatGPT account, installs or receives All-in-One Workspace Assistant, and connects the standard GitHub plugin using normal GitHub sign-in/authorization. Users must have the appropriate company membership and resource permissions. No user is required to create, paste, copy, store, configure or renew a personal API token, App private key, installation token, Actions secret, custom MCP connection, CLI or OpenAI API key. Normal connector authorization or organization approval may still be required.
+Company administrators own installation, configuration, credentials, permissions and maintenance. Ordinary members use their own GitHub identity and assigned native role.
 
-A company-specific administrator-controlled private automation repository is the default production ownership boundary. The public distribution repository is not a shared cross-company credential store and must not host company credentials. Each company owns its dedicated GitHub App installation (when required), scoped permissions and protected Actions credentials. Short-lived installation tokens are minted inside the approved workflow and never returned to users or Assistant. Administrators maintain/rotate credentials and review permissions as needed; initial setup does not guarantee credentials never expire.
+A company-specific administrator-controlled private automation repository is the default production ownership boundary. The public distribution repository is not a shared cross-company credential store and must not host company credentials. Each company owns its dedicated GitHub App installation (when required), scoped permissions and protected Actions credentials. Short-lived installation tokens are minted inside the approved workflow and never returned to ordinary users. Administrators maintain/rotate credentials and review permissions as needed; initial setup does not guarantee credentials never expire.
 
 The direct connector uses the effective permissions of its actual connected identity. Actions using an App identity must independently verify trustworthy request provenance, caller authorization, allowed operation, target organization/resource IDs and current state. Organization membership alone is not authorization for elevated actions. If connector events cannot reliably identify the initiating user or no approved trigger exists, deny privileged execution and use administrator/native UI fallback. Ordinary users must not be asked to configure credentials as a workaround. Routine end-to-end chat-only operation is an acceptance requirement, not a currently proven capability.
 

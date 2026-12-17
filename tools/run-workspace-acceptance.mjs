@@ -1,20 +1,15 @@
 #!/usr/bin/env node
 // Read-only live acceptance. Fixed GraphQL queries and REST reads only; no privilege escalation.
 import * as n from "./workspace-native.mjs";
+import {pathToFileURL} from "node:url";
 import {docRegistry,renderPublicHub} from "./workspace-document-policy.mjs";
 import {verifyInstallationBinding,ownerPilotLock,verifiedVariablePages} from "./workspace-owner-pilot.mjs";
 import {runtimeSettings,runnerVariable} from "./workspace-runtime-settings.mjs";
-import {resolveAssistantRelease} from "./workspace-assistant-distribution.mjs";
+import {resolvePolicySnapshot} from "./workspace-policy.mjs";
 const check=(v,m)=>{if(!v)throw Error(m)},numeric=x=>/^[1-9][0-9]*$/.test(x??""),key=x=>/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(x??""),slug=x=>String(x).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 const equalSet=(a,b)=>a.length===b.length&&new Set(a).size===a.length&&a.every(x=>b.includes(x));
 const results=[];
 function pass(test,detail){results.push({test,result:"VERIFIED",detail});console.log(JSON.stringify(results.at(-1)))}
-function getSnapshot(org,orgId,assistantId){
- const target=org+"/aio-workspace-ai-assistant",r=n.api("repos/"+target),head=n.branchCommit(target,r);
- const get=p=>n.readBoundJson(target,p,head.sha),tree=n.treeMap(target,head.tree.sha),receipt=get("installed-version.json"),catalog=get("core/config/workspace-modules.json");
- const resolved=resolveAssistantRelease({repo:r,expected:{organization:org,organizationId:orgId,repositoryId:assistantId},commit:head.sha,receipt,manifest:get("core/references/repository-manifest.json"),catalog,index:get("core/references/skill-index.json"),policy:get("custom/assistant-policy.json"),treePaths:new Set(tree.keys())});
- return {r,head,receipt,catalog,resolved};
-}
 const ISSUE_QUERY='query($id:ID!){node(id:$id){... on Issue{id repository{id} projectItems(first:100,includeArchived:true){nodes{id isArchived project{id} content{... on Issue{id}} status:fieldValueByName(name:"Status"){... on ProjectV2ItemFieldSingleSelectValue{optionId field{... on ProjectV2SingleSelectField{id}}}} product:fieldValueByName(name:"Product"){... on ProjectV2ItemFieldSingleSelectValue{optionId field{... on ProjectV2SingleSelectField{id}}}}} pageInfo{hasNextPage}}}}}';
 function verifyIssue(org,registry,repoKey,number,master,blue,business){
  const r=registry.repositories[repoKey];check(r&&numeric(r.id),"Unregistered issue repository");
@@ -37,30 +32,32 @@ function verifyIssue(org,registry,repoKey,number,master,blue,business){
  if(p.productKey)field("Product",items[0].product,registry.products[p.productKey].name);
  pass("REGISTERED_ISSUE_CURRENT_STATE",{repositoryKey:repoKey,number:Number(number),projectKey:routes[0],stage,state:i.state,issueId:String(i.id),note:"Current labels, membership and field values only; actor history, automated transitions and completion evidence require separate live tests."});
 }
+export function verifyAcceptanceRevision(readHead,target,config,expected){
+ check(readHead(target,config).sha===expected,"System revision changed during acceptance");
+}
 async function main(){
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Use authenticated local GitHub CLI without token/debug overrides");
  const [mode,org,orgId,id,...args]=process.argv.slice(2);
- check(["owner","reader"].includes(mode)&&/^[a-z0-9][a-z0-9-]{0,38}$/i.test(org??"")&&org.toLowerCase()!=="zhivixa"&&numeric(orgId)&&orgId!=="362847975"&&numeric(id),"Usage: node core/tools/run-workspace-acceptance.mjs owner ORGANIZATION ORG_ID CONFIG_ID [--fresh | --issue REPO_KEY NUMBER] OR reader ORGANIZATION ORG_ID ASSISTANT_ID");
+ check(["owner","reader"].includes(mode)&&/^[a-z0-9][a-z0-9-]{0,38}$/i.test(org??"")&&org.toLowerCase()!=="zhivixa"&&numeric(orgId)&&orgId!=="362847975"&&numeric(id),"Usage: node core/tools/run-workspace-acceptance.mjs owner ORGANIZATION ORG_ID CONFIG_ID [--fresh | --issue REPO_KEY NUMBER] OR reader ORGANIZATION ORG_ID REPOSITORY_ID REPOSITORY_NAME");
  if(mode==="reader"){
-  check(!args.length,"Reader verification takes only Assistant identity");
-  const actor=n.api("user"),s=getSnapshot(org,orgId,id),p=s.r.permissions;
-  check(p?.pull===true&&!p.push&&!p.admin&&!p.maintain&&!p.triage,"Use a distinct read-only user account, not the owner or a writer");
+  check(args.length===1&&key(args[0])&&!args[0].startsWith("aio-workspace-"),"Reader verification requires an administrator-provided operational repository identity");
+  const actor=n.api("user"),r=n.api("repos/"+org+"/"+args[0]),p=r.permissions;
+  check(String(r.id)===id&&String(r.owner?.id)===orgId&&r.name===args[0]&&r.private===true&&!r.archived&&!r.fork&&p?.pull===true&&!p.push&&!p.admin&&!p.maintain&&!p.triage,"Use a distinct read-only user account with access to the exact operational repository");
   let denied=false;try{n.api("repos/"+org+"/aio-workspace-config")}catch(e){check(/HTTP 404\b/.test(e.message),"Config denial not proven (API error may be unrelated)");denied=true}
   check(denied,"Reader can access protected config repository");
-  check(n.branchCommit(s.r.full_name,s.r).sha===s.head.sha,"Assistant changed during verification");
-  pass("INDEPENDENT_READER",{actorId:String(actor.id),assistantId:id,version:s.resolved.version,commit:s.head.sha,protectedConfig:"HTTP 404",note:"Native GitHub read-only scope; not an AI/mobile or cross-organization access test."});return;
+  pass("INDEPENDENT_READER",{actorId:String(actor.id),repositoryId:id,repositoryName:r.name,protectedConfig:"HTTP 404",note:"Native operational repository access only; registry membership is independently verified by the owner."});return;
  }
  check(!args.length||args.length===1&&args[0]==="--fresh"||args.length===3&&args[0]==="--issue"&&key(args[1])&&numeric(args[2]),"Invalid acceptance option");
  const {actor,org:o}=n.verifyOwner(org,orgId),actorId=String(actor.id),target=org+"/aio-workspace-config",config=n.api("repos/"+target);
  n.verifyPrivateRepo(config,{organization:org,organizationId:orgId},"aio-workspace-config",{id});n.ownerOnlyRepository(target,actorId);
  const head=n.branchCommit(target,config),get=p=>n.readBoundJson(target,p,head.sha),registry=get("registry/resources.json"),installed=get("installed-version.json");
- const assistantId=registry.systemRepositories.assistant.id,s=getSnapshot(org,orgId,assistantId);n.verifyPrivateRepo(s.r,{organization:org,organizationId:orgId},"aio-workspace-ai-assistant",registry.systemRepositories.assistant);n.assistantReadOnlyAudience(s.r.full_name,actorId);
- verifyInstallationBinding({organization:org,organizationId:orgId,configId:id,config,assistant:s.r,registry,installed,av:s.receipt});
+ verifyInstallationBinding({organization:org,organizationId:orgId,configId:id,config,registry,installed});
  const catalog=get("core/config/workspace-modules.json"),settings=runtimeSettings(get("custom/runtime-settings.json"),catalog);
- check(JSON.stringify(catalog)===JSON.stringify(s.catalog)&&JSON.stringify(settings.modules)===JSON.stringify(s.resolved.local.enabledModules),"Catalog or module publication skew");
+ const snapshot=resolvePolicySnapshot({repo:config,expected:{organization:org,organizationId:orgId,repositoryId:id},commit:head.sha,receipt:installed,manifest:get("core/references/repository-manifest.json"),catalog,runtime:get("custom/runtime-settings.json"),treePaths:new Set(n.treeMap(target,head.tree.sha).keys())});
+ check(JSON.stringify(snapshot.settings)===JSON.stringify(settings),"Runtime policy mismatch");
  const vars=verifiedVariablePages(JSON.parse(n.gh(["api","--hostname","github.com","--method","GET","--paginate","--slurp","repos/"+target+"/actions/variables?per_page=100"])));
  check(vars.AIO_SECURITY_MODE===settings.securityMode&&vars.AIO_AUTOMATION_RUNNER===runnerVariable(settings.automation)&&vars.AIO_CICD_RUNNER===runnerVariable(settings.cicd)&&["true","false"].includes(vars.AIO_RUNTIME_READY),"Runtime variable readback mismatch");
- pass("SYSTEM_BINDINGS",{organizationId:orgId,configId:id,assistantId,version:installed.version,sourceCommit:installed.sourceCommit,configCommit:head.sha,assistantCommit:s.head.sha,enabledModules:settings.modules,runtimeReady:vars.AIO_RUNTIME_READY==="true"});
+ pass("SYSTEM_BINDINGS",{organizationId:orgId,configId:id,version:installed.version,sourceCommit:installed.sourceCommit,configCommit:head.sha,enabledModules:settings.modules,runtimeReady:vars.AIO_RUNTIME_READY==="true"});
  const repos=Object.entries(registry.repositories),projects=Object.entries(registry.projects),products=Object.entries(registry.products);
  const docs=docRegistry(registry),docIds=[];
  if(docs.internal){const r=n.api("repos/"+org+"/"+docs.internal.name);n.verifyPrivateRepo(r,{organization:org,organizationId:orgId},"document-center",docs.internal);check(r.node_id===docs.internal.nodeId&&!r.has_wiki,"Internal Document Center mismatch");docIds.push(docs.internal.id)}
@@ -71,7 +68,7 @@ async function main(){
  const lockRefs=n.api("repos/"+target+"/git/matching-refs/tags/"+ownerPilotLock);check(Array.isArray(lockRefs)&&!lockRefs.some(x=>x.ref==="refs/tags/"+ownerPilotLock),"Unreconciled owner-pilot lock; inspect journal before retry");
  if(args[0]==="--fresh"){
   check(!repos.length&&!projects.length&&!products.length&&!Object.keys(registry.teams).length,"Fresh registry is not empty");
-  if(/-sandbox$/i.test(org)){const inventory=n.inventory(org),nativeProjects=n.orgProjects(org);check(inventory.length===2+docIds.length&&inventory.every(x=>[id,assistantId,...docIds].includes(String(x.id)))&&nativeProjects.owner===o.node_id&&nativeProjects.all.length===0&&n.listRest("orgs/"+org+"/teams").length===0,"Disposable Sandbox has extra native repositories, Projects or teams; do not delete automatically")}
+  if(/-sandbox$/i.test(org)){const inventory=n.inventory(org),nativeProjects=n.orgProjects(org);check(inventory.length===1+docIds.length&&inventory.every(x=>[id,...docIds].includes(String(x.id)))&&nativeProjects.owner===o.node_id&&nativeProjects.all.length===0&&n.listRest("orgs/"+org+"/teams").length===0,"Disposable Sandbox has extra native repositories, Projects or teams; do not delete automatically")}
   pass("FRESH_REGISTRY",{repositories:0,projects:0,products:0,teams:0,documentRepositories:docIds.length,note:"Unrelated non-Sandbox resources are intentionally not examined or modified."});
  }
  for(const [k,b] of repos){const r=n.api("repos/"+org+"/"+b.name);n.verifyPrivateRepo(r,{organization:org,organizationId:orgId},b.name,b);check(r.node_id===b.nodeId&&b.key===k,"Registered repository drift")}
@@ -84,7 +81,7 @@ async function main(){
  for(const [k,p] of products)check(p.status==="active"&&p.projectKeys.every(x=>registry.projects[x]?.productKey===k)&&p.repositoryKeys.every(x=>Object.hasOwn(registry.repositories,x)),"Product association drift: "+k);
  pass("REGISTERED_NATIVE_RESOURCES",{repositories:repos.length,projects:projects.length,products:products.length,note:"Verified identity, links, fields, named view layouts and associations, not view filters or role grants."});
  if(args[0]==="--issue")verifyIssue(org,registry,args[1],args[2],get("core/config/workspace-template.json"),get("core/config/company-blueprint.json"),get("core/config/business-rules.json"));
- check(n.branchCommit(target,config).sha===head.sha&&n.branchCommit(s.r.full_name,s.r).sha===s.head.sha,"System revision changed during acceptance");
+ verifyAcceptanceRevision(n.branchCommit,target,config,head.sha);
  console.log("READ-ONLY ACCEPTANCE VERIFIED FOR CHECKED SCOPE; no writes or production certification.");
 }
-main().catch(e=>{console.error("ACCEPTANCE STOPPED: "+e.message);process.exitCode=1});
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error("ACCEPTANCE STOPPED: "+e.message);process.exitCode=1});

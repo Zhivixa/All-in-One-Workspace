@@ -1,6 +1,6 @@
 # GitHub Actions design and operation routing
 
-Status: proposed action contracts; no privileged workflows activated. GitHub REST/GraphQL already support many project operations; the gap is the standard ChatGPT connector's exposed tools, not necessarily the GitHub API itself. Actions cannot make an unsupported API operation possible; such cases remain UI-only or unsupported.
+Status: proposed action contracts; privileged workflows require explicit activation and verified scope. Use native GitHub REST/GraphQL or the approved owner procedures.
 
 ## Routing
 
@@ -43,7 +43,7 @@ flowchart TD
 - **support-escalation** — Link or create sanitized engineering issue; route: direct-partial; standard connector; native relation optional. Never elevate support into restricted code repo; handoff to authorized engineer.
 - **unsupported-api** — Operation unavailable in GitHub API and native automation; route: ui-only; native UI or explicit limitation. No generic shell/API bridge or claimed completion.
 
-[Machine-readable operation catalog](../config/operation-catalog.json) is the capability baseline; discover available tools on every supported ChatGPT client instead of assuming all installations expose the same tools.
+[Machine-readable operation catalog](../config/operation-catalog.json) is the capability baseline.
 
 ## Action contracts — implementation order
 
@@ -60,8 +60,8 @@ flowchart TD
 
 ## Security gates before any write Action
 
-- Use native project automation when sufficient. Verify actual plugin-triggered event actor and delivery. Do not rely on comment/body text for caller authentication. GITHUB_TOKEN recursion restrictions may prevent triggering another workflow; test the actual path.
-- Organization Projects may require a GitHub App installation token with Projects permissions, provisioned once by an administrator; no end-user token or extra MCP. Restrict secrets to protected execution paths. No user-supplied GraphQL, shell commands, arbitrary URLs or unreviewed script execution.
+- Use native project automation when sufficient. Verify the actual native event actor and delivery. Do not rely on comment/body text for caller authentication. GITHUB_TOKEN recursion restrictions may prevent triggering another workflow; test the actual path.
+- Organization Projects may require a GitHub App installation token with Projects permissions, provisioned once by an administrator; no extra ordinary-user token. Restrict secrets to protected execution paths. No user-supplied GraphQL, shell commands, arbitrary URLs or unreviewed script execution.
 - Separate admin provisioning from normal issue processing. Verify target ownership, repository membership, field/option mapping, expected prior state and approval. Deny cross-org requests and untrusted actor attribution. No elevated access for ordinary support users.
 - Validate idempotence, duplicate events, concurrency, stale updates, retries, partial failures, credential scope and readback. When verification is unavailable, report pending/unverified. Do not publish private data in logs or artifacts visible to unauthorized users.
 - The first implementation may use native UI for administrator dispatch because the standard connector does not currently expose general workflow dispatch. No external service or runtime server is required.
@@ -70,13 +70,13 @@ Official references: [GitHub Projects API](https://docs.github.com/en/issues/pla
 
 ## Implemented read-only Phase 1 planning components
 
-The product CLI and registry binding planner generate proposals, the label migration planner compares legacy generated names with authoritative business policy, the Project projection planner maps canonical issue state to receipt field/option identities, and the work-item report aggregates authorized snapshots. All are offline and return no permission grant or mutation receipt. Native Project GraphQL membership/readback, label migration execution and privileged provisioning still require live verification, reviewed actor authorization and explicit approval. See the [candidate Assistant operation contracts](../plugins/aio-workspace-assistant/references/phase1-operations.md).
+The product CLI and registry binding planner generate proposals, the label migration planner compares legacy generated names with authoritative business policy, the Project projection planner maps canonical issue state to receipt field/option identities, and the work-item report aggregates authorized snapshots. All are offline and return no permission grant or mutation receipt. Native Project GraphQL membership/readback, label migration execution and privileged provisioning still require live verification, reviewed actor authorization and explicit approval.
 
 ## Canonical policy and native Project reconciliation — candidate (2026-12-07)
 
 The shared tools/canonical-policy.mjs module is used by the offline company planner, migration comparison and new-source installer generation. It produces consistent role/type/product/select-field labels and generates a read-only snapshot audit using the same policy. Snapshot audit validates classification and native state, not historical transition evidence. Legacy immutable source pins retain their original assets and audit generation. The new launchers reference the canonical-capable engine at 82862ba849d5e1bfef5542a6cd766f84b15f8259; default source pin remains the original legacy source for existing-install compatibility. A fresh new-policy installation requires an explicit reviewed newer source pin. Existing installed content cannot be silently upgraded via resume. A reviewed, versioned migration must inspect actual labels, issue usage, audit content, registry/source compatibility and reset recovery before activation; no existing labels or workflows have been changed. Metadata drift and legacy classifications are retained for review, not overwritten or deleted.
 
-Added tools/project-projection-executor.mjs and tools/run-project-projection.mjs: administrator-operated sandbox acceptance CLI, using the existing authenticated GitHub CLI session. It reads the actual private bootstrap configuration at its current commit, verifies owner/repository/project identity and viewer write access, verifies native issue identity, project links, fields, options and membership, then previews the delta. Only explicit --apply with digest-bound interactive confirmation permits the fixed addProjectV2ItemById and updateProjectV2ItemFieldValue mutations; each operation is read back, unchanged values are skipped and ambiguous failures stop without automatic retry. No reverse writes, deletion, arbitrary GraphQL input, service credentials, or unattended Assistant execution. The CLI is limited to synthetic acceptance issues in registered disposable sandbox resources. It refuses incomplete inventory rather than assuming membership absence; concurrent writers must be stopped during acceptance because GitHub writes are not transactional or compare-and-swap. Adding a project item may introduce a new reset blocker, so record the item ID and review cleanup before any reset. This path is not yet live-tested or installed in the sandbox.
+Added tools/project-projection-executor.mjs and tools/run-project-projection.mjs: administrator-operated sandbox acceptance CLI, using the existing authenticated GitHub CLI session. It reads the actual private bootstrap configuration at its current commit, verifies owner/repository/project identity and viewer write access, verifies native issue identity, project links, fields, options and membership, then previews the delta. Only explicit --apply with digest-bound interactive confirmation permits the fixed addProjectV2ItemById and updateProjectV2ItemFieldValue mutations; each operation is read back, unchanged values are skipped and ambiguous failures stop without automatic retry. No reverse writes, deletion, arbitrary GraphQL input, service credentials, or unattended privileged execution. The CLI is limited to synthetic acceptance issues in registered disposable sandbox resources. It refuses incomplete inventory rather than assuming membership absence; concurrent writers must be stopped during acceptance because GitHub writes are not transactional or compare-and-swap. Adding a project item may introduce a new reset blocker, so record the item ID and review cleanup before any reset. This path is not yet live-tested or installed in the sandbox.
 
 19 canonical/reconciliation regression tests passed in an adapted JavaScript harness using fetched source, actual template definitions and a mocked mutation adapter. An initial test found option display names overriding canonical field names; corrected before final passing run. CLI syntax parsed; native GraphQL permissions, schema execution and live write/readback are unverified. CI configured to run the canonical suite, original planner regression and CLI syntax check. Next: confirm native candidate CI, run read-only Project preview with the pinned source package and the local owner gh session, review the exact delta, then separately execute and rerun to verify idempotency. Subsequent privileged event routing and independent-role authorization remain required.
 
@@ -88,7 +88,7 @@ From a reviewed checkout of the candidate source (not the legacy installed boots
 node tools/run-project-projection.mjs example-sandbox <verified-org-id> <verified-bootstrap-id> sample-software software 1
 ```
 
-The command defaults to read-only. Only after acceptance review and with no concurrent writers, rerun with `--apply` and enter the exact digest-bound confirmation. Keep the operation receipt and run the same preview again to verify no delta. This is a local Administrator test, not a mobile Assistant capability. No general-purpose privileged command bridge is introduced.
+The command defaults to read-only. Only after acceptance review and with no concurrent writers, rerun with `--apply` and enter the exact digest-bound confirmation. Keep the operation receipt and run the same preview again to verify no delta. This is a local Administrator test. No general-purpose privileged command bridge is introduced.
 
 ### Native CI and stale-run checkpoint
 
@@ -110,7 +110,7 @@ Implemented tools/additive-label-migration.mjs and tools/run-label-migration.mjs
 
 12 tests passed in an adapted JavaScript harness using actual template definitions and a mocked inventory/write adapter; the harness needed a substitute for structuredClone, which is available in native Node 20+. CLI syntax parsed. Native CI includes the new suite and syntax check at candidate commit c23491e79896a5ff86b31a938aaaaecb53e607aa. Live migration not yet executed: the standard connector exposes issue label attachment, not creation of repository label definitions. Owner CLI preview and explicit apply are the next live gate. Existing installation pin remains unchanged; audit asset migration and reset compatibility still require review. No changes to the sandbox in this checkpoint.
 
-From the reviewed candidate source directory, run `node tools/run-label-migration.mjs example-sandbox <verified-org-id> <verified-bootstrap-id>` for preview. Add `--apply` only after reviewing the plan; the CLI requests the exact digest-bound confirmation. Preserve all receipts and rerun the preview. This is a local administrator migration, not an unattended Assistant action.
+From the reviewed candidate source directory, run `node tools/run-label-migration.mjs example-sandbox <verified-org-id> <verified-bootstrap-id>` for preview. Add `--apply` only after reviewing the plan; the CLI requests the exact digest-bound confirmation. Preserve all receipts and rerun the preview. This is a local administrator migration.
 
 ## Reversible canonical audit upgrade candidate — 2026-12-07
 

@@ -60,7 +60,6 @@ flowchart TD
 | Document Center | Private documentation repository; technical docs beside code |
 | Attachments | Issue attachments, repository assets or Git LFS |
 | All-in-One Workspace | Versioned definitions, repository starters, Project settings and deployment instructions |
-| AI Assistant | Skills-only All-in-One Workspace Assistant |
 | Automation | Native Project workflows and GitHub Actions |
 
 ## Six workflows
@@ -132,4 +131,4 @@ One private customer-support repository per company, split only if permission or
 
 ## Source baseline
 
-Read from ClickUp Management & Onboarding Guide v3.3 and Administrator Guide sections Custom Fields, Workflow & Status, Views and Template Management. Source has 22 saved templates (1 Space, 1 Folder, 3 Lists, 6 Tasks, 6 Statuses, 5 Checklists); GitHub package adapts those categories instead of claiming identical native objects. The documented eight fields are the baseline, not a claim that the live archived Space has exactly eight field definitions. Preserve original 128 Assistant examples as a semantic regression source; translate to GitHub rather than copying ClickUp-specific tool calls.
+Read from ClickUp Management & Onboarding Guide v3.3 and Administrator Guide sections Custom Fields, Workflow & Status, Views and Template Management. Source has 22 saved templates (1 Space, 1 Folder, 3 Lists, 6 Tasks, 6 Statuses, 5 Checklists); GitHub package adapts those categories instead of claiming identical native objects. The documented eight fields are the baseline, not a claim that the live archived Space has exactly eight field definitions. Adapt business semantics to native GitHub objects and workflows.

@@ -11,19 +11,19 @@ assert.equal(parseOwnerProvisioningArgs(["example-sandbox",...a.slice(1),"--appl
 assert.throws(()=>parseOwnerProvisioningArgs(["Zhivixa",...a.slice(1)]),/non-publisher/);
 assert.throws(()=>parseOwnerProvisioningArgs(["example-company","123","456","pr:1@"+"a".repeat(40),"--owner-pilot","--apply"]),/local request/);
 assert.throws(()=>parseOwnerProvisioningArgs([...a,"--apply","--owner-pilot"]),/Usage/);
-const config={id:456,name:"aio-workspace-config",node_id:"C",owner:{id:123},private:true},assistant={id:789,name:"aio-workspace-ai-assistant",node_id:"A",owner:{id:123},private:true};
-const registry={schemaVersion:2,organization:"example-company",organizationId:"123",systemRepositories:{config:{id:"456",nodeId:"C"},assistant:{id:"789",nodeId:"A"}}};
-const installed={schemaVersion:2,repositoryKind:"config",repositoryId:"456",organizationId:"123",version:"0.3.0",sourceCommit:"a".repeat(40)},av={...installed,repositoryKind:"assistant",repositoryId:"789"};
-const x={organization:"example-company",organizationId:"123",configId:"456",config,assistant,registry,installed,av};
+const config={id:456,name:"aio-workspace-config",node_id:"C",owner:{id:123},private:true};
+const registry={schemaVersion:2,organization:"example-company",organizationId:"123",systemRepositories:{config:{id:"456",nodeId:"C"}}};
+const installed={schemaVersion:2,layout:"single-config",repositoryKind:"config",repositoryId:"456",organizationId:"123",version:"0.3.0",sourceCommit:"a".repeat(40)};
+const x={organization:"example-company",organizationId:"123",configId:"456",config,registry,installed};
 assert.equal(verifyInstallationBinding(x),true);
-assert.throws(()=>verifyInstallationBinding({...x,assistant:{...assistant,owner:{id:999}}}),/scope/);
-assert.throws(()=>verifyInstallationBinding({...x,av:{...av,sourceCommit:"b".repeat(40)}}),/receipt/);
+assert.throws(()=>verifyInstallationBinding({...x,config:{...config,owner:{id:999}}}),/scope/);
+assert.throws(()=>verifyInstallationBinding({...x,installed:{...installed,layout:undefined}}),/receipt/);
 assert.throws(()=>verifyInstallationBinding({...x,registry:{...registry,organization:"other"}}),/identity/);
-assert.equal(verifyPilotIsolation({}, {},new Set()),true);
-assert.throws(()=>verifyPilotIsolation({AIO_PROVISIONING_ENABLED:"true"},{},new Set()),/enabled/);
-assert.throws(()=>verifyPilotIsolation({}, {AIO_AUTOMATIC_UPDATES_ENABLED:"true"},new Set()),/enabled/);
-assert.throws(()=>verifyPilotIsolation({AIO_ACCESS_ENABLED:"true"}, {},new Set()),/enabled/);
-assert.throws(()=>verifyPilotIsolation({}, {},new Set(["registry/sync-policy.json"])),/partial/);
+assert.equal(verifyPilotIsolation({},new Set()),true);
+assert.throws(()=>verifyPilotIsolation({AIO_PROVISIONING_ENABLED:"true"},new Set()),/enabled/);
+assert.throws(()=>verifyPilotIsolation({AIO_AUTOMATIC_UPDATES_ENABLED:"true"},new Set()),/enabled/);
+assert.throws(()=>verifyPilotIsolation({AIO_ACCESS_ENABLED:"true"},new Set()),/enabled/);
+assert.throws(()=>verifyPilotIsolation({},new Set(["registry/sync-policy.json"])),/partial/);
 for(const path of ["tools/workspace-owner-pilot.mjs","tools/run-workspace-acceptance.mjs","docs/production-acceptance.md"])assert.deepEqual(bundlePath(path),["config","core/"+path]);
 console.log("Explicit owner pilot: scope, version identity, local request, isolated automation and bundle mapping passed.");
 
@@ -51,3 +51,10 @@ lockCalls.length=0;assert.equal(releaseOwnerOperationLock(lockApi,target,lockSha
 assert.deepEqual(lockCalls,[[root+"ref/tags/"+ownerPilotLock,"GET"],[root+"refs/tags/"+ownerPilotLock,"DELETE"],[root+"matching-refs/tags/"+ownerPilotLock,"GET"]]);
 assert.throws(()=>releaseOwnerOperationLock(lockApi,"other/repo",lockSha),/scope/);
 console.log("Operation lock release: exact GET/DELETE endpoints, drift denial and absence readback verified.");
+
+// Protocol 3 rechecks only the one authoritative configuration repository.
+const {verifyAcceptanceRevision}=await import("./run-workspace-acceptance.mjs");
+const reads=[];const readHead=(target,config)=>{reads.push([target,config]);return {sha:"a".repeat(40)}};
+verifyAcceptanceRevision(readHead,target,config,"a".repeat(40));assert.deepEqual(reads,[[target,config]]);
+assert.throws(()=>verifyAcceptanceRevision(readHead,target,config,"b".repeat(40)),/revision changed/);
+console.log("Acceptance final revision check uses only the single configuration repository.");
