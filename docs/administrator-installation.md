@@ -9,13 +9,13 @@ Use an organization owner account and an interactive terminal. Before starting, 
 ### Windows — PowerShell
 
 ```powershell
-$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/3ea964c2474c3bba33091f96d25cd7366fe2827a/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p
+$p = Join-Path $env:TEMP ('aio-install-' + [guid]::NewGuid().ToString('N') + '.ps1'); Invoke-WebRequest -UseBasicParsing -Uri 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/b5315b7f0a5fb4d7aba8b607ebace5a589712e68/installer/install.ps1' -OutFile $p -ErrorAction Stop; & $p
 ```
 
 ### Linux / Ubuntu / macOS — Bash
 
 ```bash
-f="$(mktemp)" && curl -fsSL 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/3ea964c2474c3bba33091f96d25cd7366fe2827a/installer/install.sh' -o "$f" && bash "$f"
+f="$(mktemp)" && curl -fsSL 'https://raw.githubusercontent.com/Zhivixa/All-in-One-Workspace/b5315b7f0a5fb4d7aba8b607ebace5a589712e68/installer/install.sh' -o "$f" && bash "$f"
 ```
 
 The launcher checks Node.js 20+ and GitHub CLI 2.65+ and offers to install or update missing prerequisites after your approval. Git itself is not required for this installer. Bash requires curl for the initial download; if a package manager cannot provide a supported prerequisite version, install it from its official source before retrying.
@@ -44,3 +44,7 @@ No sample users, products or projects should be created without approval. Keep c
 ## Reset a disposable test organization
 
 Use the same installer, not ad hoc deletion commands. Windows: `./install.ps1 -Reset` previews; `./install.ps1 -Reset -Apply` requests an interactive owner-approved reset. Unix: `bash install.sh --reset` previews; `bash install.sh --reset --apply` requests approval. With no organization arguments the installer asks for the target and resolves its ID. Only disposable sandbox organizations are supported. The reset checks the exact installation receipt, registered repositories (including public test documentation), Projects, native identities and complete live inventory, rejects unrelated repositories or Projects, active runs or draft/unbound Project items, and requires the displayed digest. All sandbox teams are previewed with their native identities, membership, hierarchy and repository grants. Legacy unregistered teams require an additional explicit INCLUDE LEGACY TEAMS confirmation. Organization membership is preserved. Stop other writers and back up any needed data before approving. The organization is preserved; reviewed resources are permanently deleted, with child teams before parent teams and the configuration repository last. A local metadata journal is not a restorable backup. Stop on partial failure and reconcile the journal before retrying. After verified empty inventory, run the ordinary installer again. This is not a production migration or a certified live reset.
+
+## Resume an interrupted Document Center setup
+
+If the core installation is verified but the optional private Document Center was not created, use the same installer with `-ResumeDocumentCenter` (Windows) or `--resume-document-center` (Unix) to preview, then add `-Apply` or `--apply` to review and confirm creation. The existing installation identity and registry are verified. The operation refuses an existing registered center or an unregistered repository name collision; reconcile partial writes rather than reinstalling. The installer keeps document and product approval prompts in its own terminal. No reset or core reinstall is required.
