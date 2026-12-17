@@ -20,15 +20,12 @@ async function main(){
  const {actor}=n.verifyOwner(organization,organizationId),actorId=String(actor.id),target=organization+"/aio-workspace-config",cfg=n.api("repos/"+target);
  n.verifyPrivateRepo(cfg,{organization,organizationId},"aio-workspace-config",{id:configId});n.ownerOnlyRepository(target,actorId);
  const head=n.branchCommit(target,cfg),get=p=>n.readBoundJson(target,p,head.sha),registry=get("registry/resources.json"),installed=get("installed-version.json");
- const policy=n.api("repos/"+organization+"/aio-workspace-policy");n.verifyPrivateRepo(policy,{organization,organizationId},"aio-workspace-policy",registry.systemRepositories.policy);
- const ah=n.branchCommit(policy.full_name,policy),av=n.readBoundJson(policy.full_name,"installed-version.json",ah.sha);
- verifyInstallationBinding({organization,organizationId,configId,config:cfg,policy,registry,installed,av});
- n.policyReadOnlyAudience(policy.full_name,actorId);
+ verifyInstallationBinding({organization,organizationId,configId,config:cfg,registry,installed});
  const lock="repos/"+target+"/git/ref/tags/"+ownerPilotLock;
  let locked=false;
  const guard=()=>{
-  n.verifyOwner(organization,organizationId,actorId);n.ownerOnlyRepository(target,actorId);n.policyReadOnlyAudience(policy.full_name,actorId);
-  check(n.branchCommit(target,cfg).sha===head.sha&&n.branchCommit(policy.full_name,policy).sha===ah.sha,"System revision changed");
+  n.verifyOwner(organization,organizationId,actorId);n.ownerOnlyRepository(target,actorId);
+  check(n.branchCommit(target,cfg).sha===head.sha,"System revision changed");
   if(locked)check(n.api(lock).object.sha===head.sha,"Access operation lock changed");
   else check(!n.api("repos/"+target+"/git/matching-refs/tags/"+ownerPilotLock).some(x=>x.ref==="refs/tags/"+ownerPilotLock),"Unreconciled workspace operation lock");
  };

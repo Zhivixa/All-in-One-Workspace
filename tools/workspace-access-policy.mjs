@@ -41,10 +41,10 @@ export function parseAccessRequest(x,{remote=false}={}){
  return structuredClone(x);
 }
 export function accessTargets(registry){
- check(registry?.schemaVersion===2&&numeric(registry.organizationId)&&login(registry.organization)&&numeric(registry.systemRepositories?.config?.id)&&numeric(registry.systemRepositories?.policy?.id),"Invalid workspace registry");
- const rows=[{...registry.systemRepositories.policy,key:"aio-workspace-policy",readOnly:true},...Object.entries(registry.repositories).map(([key,r])=>({...r,key,readOnly:false}))];
+ check(registry?.schemaVersion===2&&numeric(registry.organizationId)&&login(registry.organization)&&numeric(registry.systemRepositories?.config?.id)&&Object.keys(registry.systemRepositories??{}).length===1,"Invalid workspace registry");
+ const rows=Object.entries(registry.repositories).map(([key,r])=>({...r,key,readOnly:false}));
  if(registry.documentation?.internal)rows.push({...registry.documentation.internal,key:"document-center",readOnly:false});
- check(rows.every(r=>numeric(r.id)&&typeof r.nodeId==="string"&&slug(r.name)&&slug(r.key)&&r.id!==registry.systemRepositories.config.id&&r.name!=="aio-workspace-config")&&new Set(rows.map(r=>r.id)).size===rows.length&&new Set(rows.map(r=>r.key)).size===rows.length,"Invalid or protected target binding");
+ check(rows.every(r=>numeric(r.id)&&typeof r.nodeId==="string"&&slug(r.name)&&slug(r.key)&&r.id!==registry.systemRepositories.config.id&&!/^aio-workspace-/i.test(r.name))&&new Set(rows.map(r=>r.id)).size===rows.length&&new Set(rows.map(r=>r.key)).size===rows.length,"Invalid or protected target binding");
  return rows;
 }
 export function planAccess(request,ctx,a){
@@ -143,10 +143,10 @@ export function planAccess(request,ctx,a){
   if(op==="remove-team-member"&&before.membership)write(path,"DELETE",undefined,{kind:"team-member-absent",team:t,user:u});
   notice="Inherited membership may persist; the post-check must establish the requested result.";
  }else if(op==="grant-team-access"||op==="revoke-team-access"){
-  const t=team(q.team),r=target(q.repository);if(op==="grant-team-access")check(!r.readOnly||q.permission==="pull","Policy repository may only be shared read-only");before.team=t;before.repository=r;before.permission=teamPermission(t,r);before.affectedTeams=allTeams().filter(x=>String(x.id)===t.id||String(x.parent?.id)===t.id).map(x=>({id:String(x.id),slug:x.slug}));
+  const t=team(q.team),r=target(q.repository);if(op==="grant-team-access")check(!r.readOnly||q.permission==="pull","Protected repository may only be shared read-only");before.team=t;before.repository=r;before.permission=teamPermission(t,r);before.affectedTeams=allTeams().filter(x=>String(x.id)===t.id||String(x.parent?.id)===t.id).map(x=>({id:String(x.id),slug:x.slug}));
   const path=teamBase+"/"+enc(t.slug)+"/repos/"+enc(org)+"/"+enc(r.name);
   if(op==="grant-team-access"){
-   check(!r.readOnly||q.permission==="pull","Policy repository may only be shared read-only");
+   check(!r.readOnly||q.permission==="pull","Protected repository may only be shared read-only");
    if(before.permission!==q.permission)write(path,"PUT",{permission:q.permission},{kind:"team-repository",team:t,repository:r,permission:q.permission});
   }else if(before.permission!=="none")write(path,"DELETE",undefined,{kind:"team-repository",team:t,repository:r,permission:"none"});
   notice="Parent/child team inheritance may affect other users. Native effective access must be checked, not inferred from a grant.";
@@ -155,7 +155,7 @@ export function planAccess(request,ctx,a){
   before.user=u;before.repository=r;before.direct=Boolean(direct(r,u));before.effective=effective(r,u);
   const path=repoPath(r)+"/collaborators/"+enc(u.login);
   if(op==="grant-user-access"){
-   check(!r.readOnly||q.permission==="pull","Policy repository may only be shared read-only");
+   check(!r.readOnly||q.permission==="pull","Protected repository may only be shared read-only");
    if(!before.direct||before.effective!==normalizeRole(q.permission))write(path,"PUT",{permission:q.permission},{kind:"user-repository",user:u,repository:r,permission:q.permission});
   }else if(before.direct)write(path,"DELETE",undefined,{kind:"user-repository-removed",user:u,repository:r});
   notice="Removing a direct grant does not remove inherited or team access; report remaining effective access.";

@@ -3,8 +3,7 @@
   "version": "0.4.0",
   "status": "candidate",
   "repositories": {
-    "config": "aio-workspace-config",
-    "policy": "aio-workspace-policy"
+    "config": "aio-workspace-config"
   },
   "installation": {
     "createOperationalResources": false,
@@ -20,7 +19,8 @@
       "privateDocumentCenterDefault": true,
       "publicHelpDefault": false,
       "confirmation": "individual-owner-digest"
-    }
+    },
+    "layout": "single-config"
   },
   "updates": {
     "sourceRepository": "Zhivixa/All-in-One-Workspace",
@@ -53,10 +53,9 @@
     "moduleCatalog": "core/config/workspace-modules.json",
     "moduleSettings": "custom/runtime-settings.json",
     "optionalModulesDefault": "disabled",
-    "policyProtocol": 2,
+    "policyProtocol": 3,
     "manifest": "core/references/repository-manifest.json",
-    "publishedSettings": "custom/organization-policy.json",
-    "readerAccess": "explicit-read-only-policy-repository; no config access implied"
+    "access": "owner-only configuration; operational access through native repository and project permissions"
   },
   "runtime": {
     "minimumGitHubPlan": "free",

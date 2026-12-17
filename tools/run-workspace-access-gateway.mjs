@@ -21,7 +21,7 @@ async function main(){
  const target=process.env.GITHUB_REPOSITORY,event=read(process.env.GITHUB_EVENT_PATH);
  check(/^[a-z0-9][a-z0-9-]*-sandbox\/aio-workspace-config$/i.test(target??""),"Sandbox configuration repository required");
  const registry=read("registry/resources.json"),policy=read("registry/request-policy.json"),installed=read("installed-version.json"),runtime=read("custom/runtime-settings.json");
- check(runtime.securityMode==="standard"&&installed.organizationId===registry.organizationId&&installed.repositoryId===registry.systemRepositories.config.id,"Installed configuration receipt mismatch");
+ check(runtime.securityMode==="standard"&&installed.organizationId===registry.organizationId&&installed.repositoryId===registry.systemRepositories.config.id&&installed.layout==="single-config"&&Object.keys(registry.systemRepositories).length===1,"Installed configuration receipt mismatch");
  const get=p=>using(trusted,()=>n.api(p)),org=registry.organization,actorId=String(event.sender?.id);
  const inspect=()=>{
   const repository=get("repos/"+target),base=get("repos/"+target+"/git/ref/heads/"+encodeURIComponent(repository.default_branch)).object.sha;
@@ -40,15 +40,7 @@ async function main(){
    verifyOwnerMembership(m,actorId,registry.organizationId);
    const o=using(readToken,()=>n.api("orgs/"+org));check(String(o.id)===registry.organizationId&&same(o.login,org)&&o.default_repository_permission==="none","Organization access policy changed");
   };
-  const policyRepo=registry.systemRepositories.policy,policyName=org+"/"+policyRepo.name;
-  // The Access App intentionally has no Contents permission. The matching policy
-  // receipt cannot be read with this token; do not request broad Contents privileges.
-  // Verify its exact identity/audience using metadata and administration read instead.
-  const aiGuard=()=>using(readToken,()=>{
-   const r=n.api("repos/"+policyName);check(String(r.id)===policyRepo.id&&r.node_id===policyRepo.nodeId&&String(r.owner?.id)===registry.organizationId&&r.private===true&&r.visibility==="private"&&!r.archived&&!r.fork,"policy identity mismatch");
-   n.policyReadOnlyAudience(policyName,actorId);
-  });
-  actorGuard();aiGuard();
+  actorGuard();
   const binding={prNumber:b.prNumber,headSha:b.headSha,blobSha:b.blobSha,baseSha:b.baseSha,actorId:b.actorId};
   const ctx={registry,actorId,configId:b.configId,configHead:b.baseSha,remote:true,requestBinding:binding};
   const readAdapter=Object.fromEntries(Object.entries(ownerAccessAdapter()).filter(([k])=>["get","list","optional","teamRepository"].includes(k)).map(([k,fn])=>[k,(...args)=>using(readToken,()=>fn(...args))]));
@@ -59,7 +51,7 @@ async function main(){
   const lockRef="refs/tags/"+ownerPilotLock,lockPath="repos/"+target+"/git/ref/tags/"+ownerPilotLock,attempt="refs/tags/aio-access-attempt-"+plan.digest;
   let locked=false;
   const guard=()=>{
-   check(Date.now()<Number(process.env.AIO_EXECUTION_DEADLINE),"Access execution expired");actorGuard();aiGuard();
+   check(Date.now()<Number(process.env.AIO_EXECUTION_DEADLINE),"Access execution expired");actorGuard();
    const x=inspect();check(x.b.headSha===b.headSha&&x.b.blobSha===b.blobSha&&x.b.approvedDigest===b.approvedDigest,"Request or approval changed");
    if(locked)check(get(lockPath).object.sha===b.baseSha,"Access lock changed");
    else check(!get("repos/"+target+"/git/matching-refs/tags/"+ownerPilotLock).some(x=>x.ref===lockRef),"Existing operation lock; reconcile first");

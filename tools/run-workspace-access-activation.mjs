@@ -18,9 +18,7 @@ async function main(){
  const {actor}=n.verifyOwner(organization,organizationId),actorId=String(actor.id),target=organization+"/aio-workspace-config",cfg=n.api("repos/"+target);
  n.verifyPrivateRepo(cfg,{organization,organizationId},"aio-workspace-config",{id:configId});n.ownerOnlyRepository(target,actorId);
  const head=n.branchCommit(target,cfg),get=p=>n.readBoundJson(target,p,head.sha),tree=n.treeMap(target,head.tree.sha),registry=get("registry/resources.json"),installed=get("installed-version.json");
- const policyRepo=n.api("repos/"+organization+"/aio-workspace-policy");n.verifyPrivateRepo(policyRepo,{organization,organizationId},"aio-workspace-policy",registry.systemRepositories.policy);
- const ah=n.branchCommit(policyRepo.full_name,policyRepo),av=n.readBoundJson(policyRepo.full_name,"installed-version.json",ah.sha);
- verifyInstallationBinding({organization,organizationId,configId,config:cfg,policy:policyRepo,registry,installed,av});n.policyReadOnlyAudience(policyRepo.full_name,actorId);
+ verifyInstallationBinding({organization,organizationId,configId,config:cfg,registry,installed});
  const assets=["workspace-access-policy.mjs","workspace-access-native.mjs","workspace-access-event.mjs","workspace-access-broker.mjs","run-workspace-access-gateway.mjs","run-workspace-access-activation.mjs","workspace-native.mjs","workspace-owner-pilot.mjs","workflow-execution-guard.mjs","workspace-gateway-policy.mjs"];
  for(const asset of assets)check(tree.get("core/tools/"+asset)===n.blobSha(readFileSync(new URL("./"+asset,import.meta.url),"utf8")),"Install the exact reviewed managed access assets first: "+asset);
  check(tree.has(".github/workflows/aio-workspace-access.yml"),"Access workflow is not installed");
@@ -31,8 +29,8 @@ async function main(){
  check(["AIO_PROVISIONING_ENABLED","AIO_WORKSPACE_SYNC_ENABLED","AIO_AUTOMATIC_UPDATES_ENABLED"].every(k=>current[k]!=="true"),"Pause other privileged automation before the access acceptance pilot");
  check(current.AIO_ACCESS_ENABLED!=="true"&&!current.AIO_ACCESS_APP_ID&&!current.AIO_ACCESS_CLIENT_ID&&!secrets().some(s=>s.name==="AIO_ACCESS_PRIVATE_KEY"),"Existing or partial access setup; reconcile instead of overwriting");
  const guard=()=>{
-  n.verifyOwner(organization,organizationId,actorId);n.ownerOnlyRepository(target,actorId);n.policyReadOnlyAudience(policyRepo.full_name,actorId);
-  check(n.branchCommit(target,cfg).sha===head.sha&&n.branchCommit(policyRepo.full_name,policyRepo).sha===ah.sha,"System revision changed");
+  n.verifyOwner(organization,organizationId,actorId);n.ownerOnlyRepository(target,actorId);
+  check(n.branchCommit(target,cfg).sha===head.sha,"System revision changed");
   check(!n.api("repos/"+target+"/git/matching-refs/tags/"+ownerPilotLock).some(x=>x.ref==="refs/tags/"+ownerPilotLock),"Existing workspace operation lock");
  };
  guard();

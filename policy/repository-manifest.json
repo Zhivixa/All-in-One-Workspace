@@ -1,10 +1,10 @@
 {
-  "schemaVersion": 2,
-  "policyProtocol": 2,
+  "schemaVersion": 3,
+  "policyProtocol": 3,
   "paths": {
     "catalog": "core/config/workspace-modules.json",
     "contract": "core/references/operating-contract.md",
-    "policy": "custom/organization-policy.json",
+    "runtime": "custom/runtime-settings.json",
     "receipt": "installed-version.json"
   }
 }

@@ -6,7 +6,7 @@ const same=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
 const obj=x=>x&&typeof x==="object"&&!Array.isArray(x);
 export function emptyRegistry(organization,organizationId,systemRepositories){
  check(typeof organization==="string"&&/^[1-9][0-9]*$/.test(organizationId),"Invalid organization identity");
- check(systemRepositories&&["config","policy"].every(k=>/^[1-9][0-9]*$/.test(systemRepositories[k]?.id)&&typeof systemRepositories[k]?.name==="string"),"System repository receipts required");
+ check(systemRepositories&&Object.keys(systemRepositories).length===1&&["config"].every(k=>/^[1-9][0-9]*$/.test(systemRepositories[k]?.id)&&typeof systemRepositories[k]?.name==="string"),"System repository receipts required");
  return {schemaVersion:2,organization,organizationId,systemRepositories:structuredClone(systemRepositories),repositories:{},projects:{},products:{},teams:{}};
 }
 function validate(registry,definitions){
