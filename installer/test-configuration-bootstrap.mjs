@@ -51,3 +51,11 @@ assert.throws(()=>resetRegistryPlan(ro,rr,receipt,[repo],[{id:"unregistered"}],[
 assert.throws(()=>resetRegistryPlan(ro,rr,receipt,[repo],[],[{}]),/Teams/);
 assert.throws(()=>resetRegistryPlan(ro,rr,{...receipt,repositoryId:"999"},[repo],[],[]),/receipt/);
 console.log("Configuration reset registry and scope tests passed.");
+
+const legacy={...rr,systemRepositories:{...rr.systemRepositories,legacy:{id:"457",name:"aio-workspace-legacy",nodeId:"R2"}},documentation:{publicHub:{id:"458",name:"public-help",nodeId:"R3"}},projects:{fixture:{id:"P1",number:1,title:"Fixture"}}};
+const extra={...repo,id:457,name:"aio-workspace-legacy",node_id:"R2"};
+const hub={...repo,id:458,name:"public-help",node_id:"R3",visibility:"public",private:false};
+const prj={id:"P1",number:1,title:"Fixture",public:false,updatedAt:"2026-12-16"};
+assert.deepEqual(resetRegistryPlan(ro,legacy,receipt,[repo,extra,hub],[prj],[]).repositories.map(x=>x.id),["457","458","456"]);
+assert.throws(()=>resetRegistryPlan(ro,legacy,receipt,[repo,extra,{...hub,private:true}],[prj],[]),/visibility/);
+assert.throws(()=>resetRegistryPlan(ro,legacy,receipt,[repo,extra,hub],[{...prj,public:true}],[]),/Project/);

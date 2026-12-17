@@ -174,6 +174,7 @@ function resetSnapshot(o){
   check(runs.every(y=>y.status==="completed"),"Active workflow: "+x.name);
   return {...x,head:ref(r),pushedAt:r.pushed_at,updatedAt:r.updated_at};
  });
+ check(details.find(x=>x.id===plan.configId)?.head===commit,"Configuration changed during reset preview");
  const allowed=new Set(details.map(x=>x.nodeId));
  for(const p of plan.projects){
   let after=null;
@@ -221,16 +222,17 @@ async function main(){
  check(Number(process.versions.node.split(".")[0])>=20,"Node 20+ required");
  for(const k of ["GH_TOKEN","GITHUB_TOKEN","GH_ENTERPRISE_TOKEN","GHE_TOKEN","GH_DEBUG"])check(!process.env[k],"Remove token/debug environment overrides");
  let args=process.argv.slice(2);
- if(!args.length){
+ if(!args.length||args.every(a=>a==="--reset"||a==="--apply")&&args.includes("--reset")){
+  const reset=args.includes("--reset"),apply=!args.length||args.includes("--apply");
   check(stdin.isTTY,"Interactive terminal required");
   const auth=spawnSync("gh",["auth","status","--hostname","github.com","--active"],{encoding:"utf8"});
   if(auth.status!==0){
    const login=spawnSync("gh",["auth","login","--hostname","github.com","--web","--scopes","repo,read:org,workflow,admin:org"],{stdio:"inherit",env:{...process.env,GH_PROMPT_DISABLED:"1"}});
    check(login.status===0,"GitHub authentication incomplete");
   }
-  const organization=await ask("GitHub organization to install into (e.g. example-sandbox). Enter its login, not a URL (required; no default): ");
+  const organization=await ask("GitHub organization to "+(reset?"reset (disposable sandbox only)":"install into")+" (e.g. example-sandbox). Enter its login, not a URL (required; no default): ");
   check(/^[a-z0-9][a-z0-9-]{0,38}$/i.test(organization),"Invalid organization");
-  const m=api("user/memberships/orgs/"+organization);args=["--organization",organization,"--organization-id",String(m.organization?.id),"--apply"];
+  const m=api("user/memberships/orgs/"+organization);args=["--organization",organization,"--organization-id",String(m.organization?.id),...(reset?["--reset"]:[]),...(apply?["--apply"]:[])];
  }
  const o=parseConfigurationArgs(args);if(o.reset){await runConfigurationReset(o);return}const actor=owner(o);const plan=systemInventoryPlan(inventory(o.organization)),files=bundles();
  const policy=JSON.parse(files.config.get("core/config/system-installation.json"));
